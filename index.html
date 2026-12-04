@@ -314,7 +314,7 @@ const T = {
   occs:['Nessuna in particolare','Compleanno','Anniversario','Addio al celibato o nubilato','Serata di lavoro','Altro'],
   savedTxt:'Abbiamo ricompilato i tuoi dati dall\'ultima volta.',forget:'Cancellali',
   waMsg:(id,d)=>`Ciao! Ho appena inviato una richiesta di prenotazione per ${d}. Codice ${id}.`,
-  eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi: scegline un\'altra.',eDateRange:'Questa data non è prenotabile.',eTime:'Scegli a che ora arrivate.',eName:'Scrivi nome e cognome.',ePhone:'Scrivi il numero con il prefisso, per esempio +39 333 123 4567.',eEmail:'Controlla l\'email: manca qualcosa.',ePrivacy:'Per gestire la prenotazione serve il consenso.',eMkt:'Per ricevere le serate via email scrivi il tuo indirizzo email.',
+  eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi: scegline un\'altra.',eDateRange:'Questa data non è prenotabile.',eTime:'Scegli a che ora arrivate.',eName:'Scrivi nome e cognome.',ePhone:'Scrivi il numero con il prefisso, per esempio +39 333 123 4567.',ePhoneVenue:'Questo è il numero del locale: scrivi il tuo cellulare.',eEmail:'Controlla l\'email: manca qualcosa.',ePrivacy:'Per gestire la prenotazione serve il consenso.',eMkt:'Per ricevere le serate via email scrivi il tuo indirizzo email.',
   eSend:'La richiesta non è partita. Riprova tra un attimo o scrivici su WhatsApp.',eDup:id=>`Hai già una richiesta per quella serata (codice ${id}). Per cambiarla scrivici su WhatsApp.`,eLimit:'Oggi da questo numero sono arrivate troppe richieste. Scrivici su WhatsApp.',eSrv:'Qualche dato non torna: controlla il modulo.',
   locale:'it-IT'},
  en:{cta:'Book a table',addr:'Via Alfredo Testoni 5/A, Bologna. Open Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
@@ -333,7 +333,7 @@ const T = {
   occs:['Nothing special','Birthday','Anniversary','Stag or hen party','Work night out','Other'],
   savedTxt:'We filled in your details from last time.',forget:'Clear them',
   waMsg:(id,d)=>`Hi! I just sent a booking request for ${d}. Code ${id}.`,
-  eDate:'Pick a night.',eDateClosed:'We are closed that night: pick another one.',eDateRange:'This date cannot be booked.',eTime:'Pick your arrival time.',eName:'Enter your full name.',ePhone:'Enter the number with the country code, e.g. +39 333 123 4567.',eEmail:'Check the email address: something is missing.',ePrivacy:'We need your consent to handle the booking.',eMkt:'To get our nights by email, enter your email address.',
+  eDate:'Pick a night.',eDateClosed:'We are closed that night: pick another one.',eDateRange:'This date cannot be booked.',eTime:'Pick your arrival time.',eName:'Enter your full name.',ePhone:'Enter the number with the country code, e.g. +39 333 123 4567.',ePhoneVenue:'That is the venue number: enter your own mobile.',eEmail:'Check the email address: something is missing.',ePrivacy:'We need your consent to handle the booking.',eMkt:'To get our nights by email, enter your email address.',
   eSend:'The request did not go through. Try again in a moment or message us on WhatsApp.',eDup:id=>`You already have a request for that night (code ${id}). Message us on WhatsApp to change it.`,eLimit:'Too many requests from this number today. Message us on WhatsApp.',eSrv:'Some details do not add up: check the form.',
   locale:'en-GB'}
 };
@@ -458,15 +458,21 @@ function renderDates(){
  if (st.date && !inList) $('otherDate').value = st.date;
 }
 let advanceT;
+/* Avanzamento automatico solo se l'opzione è stata toccata o cliccata. Da tastiera le frecce scorrono e Invio conferma. */
+const ptr = {};
+['dates','times'].forEach(id => $(id).addEventListener('pointerdown', () => { ptr[id] = Date.now(); }));
+const byPointer = id => Date.now() - (ptr[id] || 0) < 1500;
+const advance = n => { clearTimeout(advanceT); advanceT = setTimeout(() => show(n), 260); };
 $('dates').addEventListener('click', e => {
  if (!e.target.matches('input[name=date]')) return;   /* click, non change: anche ritoccare la stessa serata fa andare avanti */
  st.date = e.target.value; err('date','');
- clearTimeout(advanceT); advanceT = setTimeout(() => show(2), 260);
+ if (byPointer('dates')) advance(2);
 });
+$('dates').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[name=date]')) { e.preventDefault(); st.date = e.target.value; e.target.checked = true; advance(2); } });
 $('more').addEventListener('click', () => { showMore = !showMore; renderDates(); });
 $('otherDate').addEventListener('change', e => {
  const m = checkDate(e.target.value); err('date', m);
- if (!m) { st.date = e.target.value; renderDates(); clearTimeout(advanceT); advanceT = setTimeout(() => show(2), 260); }
+ if (!m) { st.date = e.target.value; renderDates(); advance(2); }
 });
 
 /* ---------- 2. ospiti ---------- */
@@ -493,8 +499,9 @@ function renderTimes(){
 $('times').addEventListener('click', e => {
  if (!e.target.matches('input[name=time]')) return;
  st.time = e.target.value; err('time','');
- clearTimeout(advanceT); advanceT = setTimeout(() => show(4), 260);
+ if (byPointer('times')) advance(4);
 });
+$('times').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[name=time]')) { e.preventDefault(); st.time = e.target.value; e.target.checked = true; advance(4); } });
 
 /* ---------- 4. dati ---------- */
 ['name','phone','email'].forEach(k => $(k).addEventListener('input', () => err(k,'')));
@@ -526,7 +533,8 @@ function validate(){
  let first = null;
  const fail = (k, m, el) => { err(k, m); if (m && !first) first = el; };
  fail('name', $('name').value.trim().length >= 2 ? '' : t.eName, $('name'));
- fail('phone', normPhone($('phone').value) ? '' : t.ePhone, $('phone'));
+ const ph = normPhone($('phone').value);
+ fail('phone', !ph ? t.ePhone : (CONTACT_WA && ph.replace(/\D/g,'') === CONTACT_WA) ? t.ePhoneVenue : '', $('phone'));
  const em = $('email').value.trim();
  fail('email', em ? (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) ? '' : t.eEmail) : ($('mkt').checked ? t.eMkt : ''), $('email'));
  fail('privacy', $('privacy').checked ? '' : t.ePrivacy, $('privacy'));
@@ -609,7 +617,7 @@ $('f').addEventListener('submit', async e => {
   let res;
   if (!ENDPOINT) { await new Promise(r => setTimeout(r, 600)); res = {ok:true, id:'DEMO', demo:true}; }
   else res = await (await fetch(ENDPOINT, {method:'POST', body:JSON.stringify(data)})).json();   /* text/plain: nessun preflight CORS */
-  if (!res.ok) { sendErr(res.error === 'dup' ? t.eDup(res.id) : res.error === 'limit' ? t.eLimit : res.error === 'invalid' ? t.eSrv : t.eSend); return; }
+  if (!res.ok) { sendErr(res.error === 'dup' ? t.eDup(res.id) : res.error === 'limit' ? t.eLimit : res.error === 'invalid' ? (res.field === 'phone' ? t.ePhone : res.field === 'date' ? t.eDateClosed : t.eSrv) : t.eSend); return; }
   last = data;
   store.set('bamboo-guest', {name:data.name, phone:$('phone').value.trim(), email:data.email});
   $('code').textContent = res.id;
