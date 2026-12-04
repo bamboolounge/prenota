@@ -74,6 +74,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 /* ---------- passi ---------- */
 .step{padding-top:30px;padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 .step>h2{font:500 21px/1.3 var(--sans);text-align:center;margin:0 0 6px}
+.step>h2:focus,.done:focus{outline:none}
 .step.in{animation:stepIn .26s var(--ease)}
 .step.back-in{animation:stepBack .26s var(--ease)}
 @keyframes stepIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
