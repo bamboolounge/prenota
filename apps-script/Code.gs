@@ -14,7 +14,7 @@ const CFG = {
   REPORT_HOUR: 16,            // ora invio report .xlsx (0-23, ora italiana)
   REPORT_DAYS: 7,             // il report copre oggi + N giorni
   ACK_EMAIL: false,           // true = manda al cliente (se ha messo l'email) "richiesta ricevuta"
-  MAX_PEOPLE: 20,             // allineato a MAX_PEOPLE della pagina
+  MAX_PEOPLE: 99,             // limite tecnico, allineato a MAX_PEOPLE della pagina
   MAX_AHEAD_DAYS: 90,
   MAX_PER_PHONE_PER_DAY: 3,   // anti-spam: richieste per numero nelle 24 ore
   MIN_FILL_MS: 2500,          // anti-bot: moduli compilati più in fretta vengono scartati in silenzio
@@ -24,6 +24,7 @@ const CFG = {
 /* ============================================================== */
 
 const SH = { BOOK: 'Prenotazioni', NIGHT: 'Serata' };
+const PAL = { HEAD: '#0F4C5C', HEAD_TXT: '#E8F3F4', PICK: '#D4EBEE' };   // palette gestionale: blu petrolio
 const STATI = ['Da confermare', 'Confermata', "Lista d'attesa", 'Rifiutata', 'Annullata', 'Arrivati', 'No-show'];
 const COLS = ['ID', 'Ricevuta il', 'Serata', 'Orario', 'Persone', 'Nome', 'Telefono', 'Email', 'Tipo tavolo', 'Occasione',
   'Note cliente', 'Stato', 'Tavolo', 'Note staff', 'Gestita da', 'Aggiornata il', 'WhatsApp', 'Lingua', 'Consenso marketing', '_ord'];
@@ -196,7 +197,7 @@ function notify_(v, id) {
     ['Telefono', v.phone], ['Email', v.email || '—'], ['Tipo tavolo', v.type || '—'], ['Occasione', OCC[v.occasion] || '—'], ['Note', v.notes || '—'],
     ['Lingua', v.lang.toUpperCase()], ['Marketing', v.marketing ? 'Sì' : 'No']];
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px">
-    <h2 style="color:#520E0F;margin:0 0 12px">Nuova richiesta tavolo</h2>
+    <h2 style="color:#0F4C5C;margin:0 0 12px">Nuova richiesta tavolo</h2>
     <table cellpadding="6" style="border-collapse:collapse">${rows.map(r => `<tr><td style="color:#777">${esc_(r[0])}</td><td><b>${esc_(r[1])}</b></td></tr>`).join('')}</table>
     <p><a href="${waUrl_(v, id)}" style="background:#25D366;color:#fff;padding:10px 16px;border-radius:20px;text-decoration:none;font-weight:bold">Conferma su WhatsApp</a></p>
     <p><a href="${ss.getUrl()}">Apri il gestionale</a> e metti lo stato su <b>Confermata</b> dopo aver scritto al cliente.</p></div>`;
@@ -253,7 +254,7 @@ function sendReport_(to) {
     return `<tr><td>${esc_(niceDate_(k, 'it'))}</td><td align="right">${x.req}</td><td align="right">${x.conf}</td><td align="right">${x.pax}</td><td align="right"${x.todo ? ' style="color:#b00;font-weight:bold"' : ''}>${x.todo}</td></tr>`;
   }).join('');
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px">
-    <h2 style="color:#520E0F">Prenotazioni Bamboo · prossimi ${CFG.REPORT_DAYS} giorni</h2>
+    <h2 style="color:#0F4C5C">Prenotazioni Bamboo · prossimi ${CFG.REPORT_DAYS} giorni</h2>
     ${lines ? `<table cellpadding="6" style="border-collapse:collapse" border="1"><tr><th>Serata</th><th>Richieste</th><th>Confermate</th><th>Persone attese</th><th>Da confermare</th></tr>${lines}</table>` : '<p>Nessuna prenotazione.</p>'}
     <p>In allegato l'Excel. <a href="${SpreadsheetApp.getActiveSpreadsheet().getUrl()}">Apri il gestionale</a></p></div>`;
   MailApp.sendEmail({ to: to, subject: `Bamboo · prenotazioni dal ${niceDate_(from, 'it')} (${keep.length})`, htmlBody: html, attachments: [blob], name: 'Bamboo Prenotazioni' });
@@ -269,7 +270,7 @@ function toXlsx_(data, name) {
     s.getRange(1, 1, data.length, w).setNumberFormat('@');
     const fmt = (c, h) => c instanceof Date ? Utilities.formatDate(c, CFG.TZ, h === 'Ricevuta il' ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy') : String(c);
     s.getRange(1, 1, data.length, w).setValues(data.map((r, i) => i === 0 ? r : r.map((c, j) => fmt(c, data[0][j]))));
-    s.getRange(1, 1, 1, w).setFontWeight('bold').setBackground('#520E0F').setFontColor('#F4EAD6');
+    s.getRange(1, 1, 1, w).setFontWeight('bold').setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT);
     s.setFrozenRows(1);
     s.autoResizeColumns(1, w);
     SpreadsheetApp.flush();
@@ -329,7 +330,7 @@ function setup() {
 
   // --- Prenotazioni
   let b = ss.getSheetByName(SH.BOOK) || ss.insertSheet(SH.BOOK, 0);
-  b.getRange(1, 1, 1, COLS.length).setValues([COLS]).setFontWeight('bold').setBackground('#520E0F').setFontColor('#F4EAD6');
+  b.getRange(1, 1, 1, COLS.length).setValues([COLS]).setFontWeight('bold').setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT);
   b.setFrozenRows(1);
   b.setFrozenColumns(1);
   const N = b.getMaxRows() - 1;
@@ -362,7 +363,7 @@ function setup() {
   n.getRange('A1').setValue('Serata').setFontWeight('bold');
   n.getRange('B1').setValue(Utilities.parseDate(todayNight_(), CFG.TZ, 'yyyy-MM-dd')).setNumberFormat('dddd dd/MM/yyyy')
     .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build())
-    .setBackground('#FFF1C2').setFontWeight('bold');
+    .setBackground(PAL.PICK).setFontWeight('bold');
   n.getRange('D1').setValue('← cambia la data per vedere un\'altra serata').setFontColor('#888888');
   const P = SH.BOOK;
   n.getRange('A2:A5').setValues([['Richieste'], ['Da confermare'], ['Persone confermate'], ['Arrivati']]);
@@ -376,7 +377,7 @@ function setup() {
   n.getRange('B2:B5').setFontWeight('bold').setHorizontalAlignment('left');
   const q = F(`=IFERROR(QUERY(${P}!A1:T§"select D,E,F,G,L,M,I,J,K,N,A where C = date '"&TEXT(YEAR(B1)§"0000")&"-"&TEXT(MONTH(B1)§"00")&"-"&TEXT(DAY(B1)§"00")&"' and L <> 'Annullata' and L <> 'Rifiutata' order by T"§1)§"Nessuna prenotazione per questa serata")`);
   n.getRange('A7').setFormula(q);
-  n.getRange('A7:K7').setFontWeight('bold').setBackground('#520E0F').setFontColor('#F4EAD6');
+  n.getRange('A7:K7').setFontWeight('bold').setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT);
   n.setFrozenRows(7);
   [60, 65, 170, 130, 120, 70, 110, 110, 220, 200, 95].forEach((w, i) => n.setColumnWidth(i + 1, w));
 
