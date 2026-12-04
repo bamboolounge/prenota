@@ -55,7 +55,8 @@ legend,.lbl{font-family:"Bodoni Moda",Didot,Georgia,serif;font-style:italic;font
 .step{display:flex;align-items:center;gap:14px}
 .step button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--chip);font-size:26px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .step button:disabled{opacity:.35;cursor:default}
-.step output{font-size:34px;font-weight:700;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}
+.step input{width:3.2ch;font-size:34px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;background:none;border:0;border-bottom:1px solid var(--line);padding:0;-moz-appearance:textfield}
+.step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .step .u{color:var(--mut)}
 
 .f{display:block;margin-bottom:14px}
@@ -124,7 +125,7 @@ input[type=date]{color-scheme:dark}
   <legend data-t="people">Quante persone</legend>
   <div class="step">
    <button type="button" id="minus" aria-label="−1">−</button>
-   <output id="pp" aria-live="polite">2</output>
+   <input id="pp" type="number" inputmode="numeric" min="1" max="99" value="2" aria-label="Numero di persone">
    <button type="button" id="plus" aria-label="+1">+</button>
    <span class="u" data-t="ppl">persone</span>
   </div>
@@ -177,12 +178,13 @@ input[type=date]{color-scheme:dark}
 {
 /* ================= CONFIGURAZIONE: modifica qui ================= */
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyup0K-Ax47_W6V7t8PPlKfhcSndTQp_Dv0ziS3rJmuCmx7FhwI0ik1_knVBswGGTTM/exec';                 /* URL della web app Apps Script (finisce con /exec). Vuoto = modalità prova */
-const OPEN_DAYS = [0,1,2,3,4,5,6];   /* serate aperte: 0=dom 1=lun 2=mar 3=mer 4=gio 5=ven 6=sab  ← DA CONFERMARE */
+const OPEN_DAYS = [0,3,4,5,6];       /* serate aperte: 0=dom 1=lun 2=mar 3=mer 4=gio 5=ven 6=sab (lun e mar chiusi) */
 const TIMES = ['19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30','23:00','23:30','00:00','00:30']; /* ← DA CONFERMARE */
 const SAME_DAY_UNTIL = '21:00';      /* oltre quest'ora non si prenota per la sera stessa */
 const DAYS_SHOWN = 14;               /* quante serate mostrare nei bottoni */
 const MAX_AHEAD_DAYS = 90;           /* fino a quanti giorni avanti si può prenotare */
-const MAX_PEOPLE = 20;               /* oltre: gruppo, ci scrivono direttamente */
+const MAX_PEOPLE = 99;               /* limite tecnico, allineato a Code.gs */
+const BIG_GROUP = 20;                /* da qui in su: si prenota lo stesso, ma consigliamo di contattarci */
 const CLOSED = [];                   /* date chiuse, es. ['2026-12-24','2026-12-25'] */
 const CONTACT_WA = '393716609596';   /* WhatsApp del locale (solo cifre, con 39): gruppi grandi, errori, footer */
 const TABLE_TYPES = [];              /* es. [{id:'lounge',it:'Tavolo lounge',en:'Lounge table'},{id:'bottiglia',it:'Tavolo con bottiglia',en:'Bottle table'}]; vuoto = campo nascosto */
@@ -195,7 +197,7 @@ const T = {
   okT:'Richiesta inviata',okP:'Ti scriviamo su WhatsApp per confermare il tavolo. Tieni questo codice per eventuali modifiche.',again:'Nuova richiesta',menu:'Drink list',priv:'Privacy',
   demo:'Modalità prova: il collegamento al gestionale non è ancora attivo, la richiesta NON è stata salvata.',
   today:'Stasera',tomorrow:'Domani',
-  big:n=>`Per gruppi oltre ${n} persone scrivici direttamente`,bigWa:'su WhatsApp',
+  big:n=>`Per gruppi da ${n} persone in su puoi inviare la richiesta, ma ti consigliamo di contattarci anche direttamente`,bigWa:'su WhatsApp',
   occs:['Nessuna in particolare','Compleanno','Anniversario','Addio al celibato / nubilato','Serata di lavoro','Altro'],
   rDate:'Serata',rTime:'Arrivo',rPeople:'Persone',rName:'Nome',
   eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi: scegline un\'altra.',eDateRange:'Data non disponibile.',eTime:'Scegli un orario.',eName:'Scrivi nome e cognome.',ePhone:'Numero non valido: usa il prefisso, es. +39 333 123 4567.',eEmail:'Email non valida.',ePrivacy:'Serve il consenso per gestire la prenotazione.',
@@ -207,7 +209,7 @@ const T = {
   okT:'Request sent',okP:'We will message you on WhatsApp to confirm your table. Keep this code in case you need to change it.',again:'New request',menu:'Drink list',priv:'Privacy',
   demo:'Test mode: the booking system is not connected yet, this request was NOT saved.',
   today:'Tonight',tomorrow:'Tomorrow',
-  big:n=>`For groups over ${n} people, message us directly`,bigWa:'on WhatsApp',
+  big:n=>`For groups of ${n} or more you can still send the request, but we recommend also contacting us directly`,bigWa:'on WhatsApp',
   occs:['Nothing special','Birthday','Anniversary','Stag / hen party','Work night out','Other'],
   rDate:'Night',rTime:'Arrival',rPeople:'People',rName:'Name',
   eDate:'Pick a night.',eDateClosed:'We are closed that night: pick another one.',eDateRange:'Date not available.',eTime:'Pick a time.',eName:'Enter your full name.',ePhone:'Invalid number: include the country code, e.g. +39 333 123 4567.',eEmail:'Invalid email.',ePrivacy:'We need your consent to handle the booking.',
@@ -275,12 +277,12 @@ function renderTypes(){
  $('types').innerHTML = TABLE_TYPES.map(x => `<label class="chip"><input type="radio" name="type" value="${esc(x.id)}" ${st.type===x.id?'checked':''}><span>${esc(x[lang])}</span></label>`).join('');
 }
 function renderPeople(){
- $('pp').value = st.people; $('pp').textContent = st.people;
+ if (document.activeElement !== $('pp')) $('pp').value = st.people;
  $('minus').disabled = st.people <= 1;
  $('plus').disabled = st.people >= MAX_PEOPLE;
  const t = T[lang], b = $('bigGroup');
- b.hidden = st.people < MAX_PEOPLE;
- b.innerHTML = esc(t.big(MAX_PEOPLE)) + (CONTACT_WA ? ` <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">${esc(t.bigWa)}</a>` : '') + '.';
+ b.hidden = st.people < BIG_GROUP;
+ b.innerHTML = esc(t.big(BIG_GROUP)) + (CONTACT_WA ? ` <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">${esc(t.bigWa)}</a>` : '') + '.';
 }
 function render(){
  const t = T[lang];
@@ -313,6 +315,8 @@ $('privacy').addEventListener('change', () => err('privacy',''));
 $('types').addEventListener('change', e => { st.type = e.target.value; });
 $('minus').addEventListener('click', () => { st.people = Math.max(1, st.people-1); renderPeople(); });
 $('plus').addEventListener('click', () => { st.people = Math.min(MAX_PEOPLE, st.people+1); renderPeople(); });
+$('pp').addEventListener('input', e => { const n = parseInt(e.target.value, 10); if (n >= 1) { st.people = Math.min(MAX_PEOPLE, n); renderPeople(); } });
+$('pp').addEventListener('blur', () => { $('pp').value = st.people; });
 
 function err(k, msg){
  const el = $('e-'+k); if (el) el.textContent = msg || '';
