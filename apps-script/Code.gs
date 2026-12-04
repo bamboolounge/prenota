@@ -177,7 +177,13 @@ function waText_(v, id) {
     : `Ciao ${first}, ti confermiamo il tavolo al Bamboo Lounge ✱ serata di ${niceDate_(v.date, 'it')}, arrivo alle ${v.time}, ${v.people} persone. Codice ${id}. Ti aspettiamo! Via Alfredo Testoni 5/A, Bologna`;
 }
 function waUrl_(v, id) { return 'https://wa.me/' + v.phone.replace('+', '') + '?text=' + encodeURIComponent(waText_(v, id)); }
-function waFormula_(v, id) { return '=HYPERLINK("' + waUrl_(v, id).replace(/"/g, '""') + '","Conferma su WhatsApp")'; }
+function waFormula_(v, id) { return '=HYPERLINK("' + waUrl_(v, id).replace(/"/g, '""') + '"' + sep_() + '"Conferma su WhatsApp")'; }
+
+/** Separatore argomenti delle formule: ';' nei locale con la virgola decimale (it_IT), ',' in inglese. */
+function sep_() {
+  const l = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetLocale() || '';
+  return /^(en|ja|zh|ko|th|he|iw)/.test(l) ? ',' : ';';
+}
 
 /* ------------------------------ EMAIL ------------------------------ */
 
@@ -317,6 +323,9 @@ function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   ss.setSpreadsheetTimeZone(CFG.TZ);
   ss.setSpreadsheetLocale('it_IT');
+  SpreadsheetApp.flush();
+  const S = sep_();                 // separatore formule del locale (';' in italiano)
+  const F = f => f.replace(/§/g, S);  // nelle formule sotto § = separatore
 
   // --- Prenotazioni
   let b = ss.getSheetByName(SH.BOOK) || ss.insertSheet(SH.BOOK, 0);
@@ -344,7 +353,7 @@ function setup() {
     rule('=$L2="Arrivati"', '#D6E8FB'),
     rule('=$L2="Lista d\'attesa"', '#EDE3F7'),
     rule('=$L2="No-show"', '#F8D0CC'),
-    rule('=OR($L2="Rifiutata",$L2="Annullata")', '#EEEEEE', '#999999')
+    rule(F('=OR($L2="Rifiutata"§$L2="Annullata")'), '#EEEEEE', '#999999')
   ]);
 
   // --- Serata (vista di lavoro per la sera)
@@ -356,15 +365,16 @@ function setup() {
     .setBackground('#FFF1C2').setFontWeight('bold');
   n.getRange('D1').setValue('← cambia la data per vedere un\'altra serata').setFontColor('#888888');
   const P = SH.BOOK;
-  n.getRange('A2:B5').setValues([
-    ['Richieste', `=COUNTIFS(${P}!C:C,B1,${P}!L:L,"<>Annullata",${P}!L:L,"<>Rifiutata")`],
-    ['Da confermare', `=COUNTIFS(${P}!C:C,B1,${P}!L:L,"Da confermare")`],
-    ['Persone confermate', `=SUMIFS(${P}!E:E,${P}!C:C,B1,${P}!L:L,"Confermata")+SUMIFS(${P}!E:E,${P}!C:C,B1,${P}!L:L,"Arrivati")`],
-    ['Arrivati', `=SUMIFS(${P}!E:E,${P}!C:C,B1,${P}!L:L,"Arrivati")`]
+  n.getRange('A2:A5').setValues([['Richieste'], ['Da confermare'], ['Persone confermate'], ['Arrivati']]);
+  n.getRange('B2:B5').setFormulas([
+    [F(`=COUNTIFS(${P}!C:C§B1§${P}!L:L§"<>Annullata"§${P}!L:L§"<>Rifiutata")`)],
+    [F(`=COUNTIFS(${P}!C:C§B1§${P}!L:L§"Da confermare")`)],
+    [F(`=SUMIFS(${P}!E:E§${P}!C:C§B1§${P}!L:L§"Confermata")+SUMIFS(${P}!E:E§${P}!C:C§B1§${P}!L:L§"Arrivati")`)],
+    [F(`=SUMIFS(${P}!E:E§${P}!C:C§B1§${P}!L:L§"Arrivati")`)]
   ]);
   n.getRange('A2:A5').setFontColor('#666666');
   n.getRange('B2:B5').setFontWeight('bold').setHorizontalAlignment('left');
-  const q = `=IFERROR(QUERY(${P}!A1:T,"select D,E,F,G,L,M,I,J,K,N,A where C = date '"&TEXT(YEAR(B1),"0000")&"-"&TEXT(MONTH(B1),"00")&"-"&TEXT(DAY(B1),"00")&"' and L <> 'Annullata' and L <> 'Rifiutata' order by T",1),"Nessuna prenotazione per questa serata")`;
+  const q = F(`=IFERROR(QUERY(${P}!A1:T§"select D,E,F,G,L,M,I,J,K,N,A where C = date '"&TEXT(YEAR(B1)§"0000")&"-"&TEXT(MONTH(B1)§"00")&"-"&TEXT(DAY(B1)§"00")&"' and L <> 'Annullata' and L <> 'Rifiutata' order by T"§1)§"Nessuna prenotazione per questa serata")`);
   n.getRange('A7').setFormula(q);
   n.getRange('A7:K7').setFontWeight('bold').setBackground('#520E0F').setFontColor('#F4EAD6');
   n.setFrozenRows(7);
