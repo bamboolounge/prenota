@@ -183,9 +183,9 @@ h1{font:italic 500 min(9.6vw,60px)/1 var(--serif);letter-spacing:-.015em;margin:
   <p class="saved" id="saved" hidden></p>
   <label class="f"><span data-t="name">Nome e cognome</span><input type="text" id="name" autocomplete="name" autocapitalize="words" maxlength="80" enterkeyhint="next" required></label>
   <p class="err" id="e-name"></p>
-  <label class="f"><span data-t="phone">Telefono WhatsApp</span><input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" enterkeyhint="next" required></label>
+  <label class="f"><span data-t="phone">Cellulare</span><input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" enterkeyhint="next" required></label>
   <p class="err" id="e-phone"></p>
-  <label class="f"><span data-t="email">Email, se vuoi</span><input type="email" id="email" autocomplete="email" autocapitalize="none" autocorrect="off" maxlength="120" enterkeyhint="next"></label>
+  <label class="f"><span data-t="email">Email</span><input type="email" id="email" autocomplete="email" autocapitalize="none" autocorrect="off" maxlength="120" enterkeyhint="next"></label>
   <p class="err" id="e-email"></p>
   <label class="f"><span data-t="occ">Occasione</span><select id="occ"></select></label>
   <label class="f"><span data-t="notes">Richieste particolari</span><textarea id="notes" maxlength="500"></textarea></label>
@@ -242,7 +242,7 @@ const CONTACT_WA = '393716609596';   /* WhatsApp del locale (solo cifre, con 39)
 /* ================================================================ */
 
 const T = {
- it:{title:'Prenota un tavolo',sub:'Il tuo tavolo per le serate di Bamboo. Mandaci la richiesta, al resto pensiamo noi.',when:'Scegli la serata',more:'Altre date',less:'Meno date',otherDate:"Un'altra data",time:'A che ora arrivate',after:'Dopo mezzanotte resta la serata che hai scelto.',people:'Quanti siete',ppl:'persone',ppl1:'persona',you:'I tuoi dati',name:'Nome e cognome',phone:'Telefono WhatsApp',email:'Email, se vuoi',occ:'Occasione',notes:'Richieste particolari',
+ it:{title:'Prenota un tavolo',sub:'Il tuo tavolo per le serate di Bamboo. Mandaci la richiesta, al resto pensiamo noi.',when:'Scegli la serata',more:'Altre date',less:'Meno date',otherDate:"Un'altra data",time:'A che ora arrivate',after:'Dopo mezzanotte resta la serata che hai scelto.',people:'Quanti siete',ppl:'persone',ppl1:'persona',you:'I tuoi dati',name:'Nome e cognome',phone:'Cellulare',email:'Email',occ:'Occasione',notes:'Richieste particolari',
   privacy:'Ho letto l\'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.',
   mkt:'Voglio ricevere via email le serate e gli eventi di Bamboo (facoltativo).',send:'Invia richiesta',sending:'Invio in corso…',
   fine:"Si avvisa la gentile clientela che l'invio del modulo non garantisce il tavolo: la prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
@@ -257,7 +257,7 @@ const T = {
   eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi: scegline un\'altra.',eDateRange:'Questa data non è prenotabile.',eTime:'Scegli a che ora arrivate.',eName:'Scrivi nome e cognome.',ePhone:'Scrivi il numero con il prefisso, per esempio +39 333 123 4567.',eEmail:'Controlla l\'email: manca qualcosa.',ePrivacy:'Per gestire la prenotazione serve il consenso.',eMkt:'Per ricevere le serate via email scrivi il tuo indirizzo email.',
   eSend:'La richiesta non è partita. Riprova tra un attimo o scrivici su WhatsApp.',eDup:id=>`Hai già una richiesta per quella serata (codice ${id}). Per cambiarla scrivici su WhatsApp.`,eLimit:'Oggi da questo numero sono arrivate troppe richieste. Scrivici su WhatsApp.',eSrv:'Qualche dato non torna: controlla il modulo.',
   locale:'it-IT'},
- en:{title:'Book a table',sub:"Your table for Bamboo nights. Send us your request, we'll take care of the rest.",when:'Pick a night',more:'More dates',less:'Fewer dates',otherDate:'Another date',time:'What time are you arriving',after:'After midnight it still counts as the night you picked.',people:'How many of you',ppl:'people',ppl1:'person',you:'Your details',name:'Full name',phone:'WhatsApp number',email:'Email, if you like',occ:'Occasion',notes:'Special requests',
+ en:{title:'Book a table',sub:"Your table for Bamboo nights. Send us your request, we'll take care of the rest.",when:'Pick a night',more:'More dates',less:'Fewer dates',otherDate:'Another date',time:'What time are you arriving',after:'After midnight it still counts as the night you picked.',people:'How many of you',ppl:'people',ppl1:'person',you:'Your details',name:'Full name',phone:'Mobile',email:'Email',occ:'Occasion',notes:'Special requests',
   privacy:'I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a> and agree to my data being used to handle the booking.',
   mkt:'Send me Bamboo nights and events by email (optional).',send:'Send request',sending:'Sending…',
   fine:'Please note: sending this form does not guarantee a table. Your booking is valid only once we confirm it on WhatsApp — please show the confirmation at the door.',
