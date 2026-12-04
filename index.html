@@ -152,7 +152,7 @@ input[type=date]{color-scheme:dark}
 
  <label class="ck"><input type="checkbox" id="privacy" required><span data-t-html="privacy">Ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.</span></label>
  <p class="err" id="e-privacy"></p>
- <label class="ck"><input type="checkbox" id="mkt"><span data-t="mkt">Voglio ricevere su WhatsApp le serate e gli eventi del Bamboo (facoltativo).</span></label>
+ <label class="ck"><input type="checkbox" id="mkt"><span data-t="mkt">Voglio ricevere via email le serate e gli eventi di Bamboo (facoltativo).</span></label>
 
  <button class="send" id="send" type="submit" data-t="send">Invia richiesta</button>
  <p class="fine" data-t="fine">È una richiesta, non ancora una conferma.</p>
@@ -193,7 +193,7 @@ const TABLE_TYPES = [];              /* es. [{id:'lounge',it:'Tavolo lounge',en:
 const T = {
  it:{title:'Prenota un tavolo',sub:'Mandaci la richiesta: ti confermiamo il tavolo su WhatsApp.',when:'Quando',other:'Altra data',otherDate:'Scegli la data',time:'Orario di arrivo',people:'Quante persone',ppl:'persone',type:'Tipo di tavolo',you:'I tuoi dati',name:'Nome e cognome',phone:'Telefono (WhatsApp)',email:'Email',opt:'(facoltativa)',occ:'Occasione',notes:'Richieste particolari',
   privacy:'Ho letto l\'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.',
-  mkt:'Voglio ricevere su WhatsApp le serate e gli eventi del Bamboo (facoltativo).',send:'Invia richiesta',sending:'Invio…',fine:'È una richiesta, non ancora una conferma.',
+  mkt:'Voglio ricevere via email le serate e gli eventi di Bamboo (facoltativo).',eMkt:'Per ricevere le serate via email scrivi il tuo indirizzo email.',send:'Invia richiesta',sending:'Invio…',fine:'È una richiesta, non ancora una conferma.',
   okT:'Richiesta inviata',okP:'Ti scriviamo su WhatsApp per confermare il tavolo. Tieni questo codice per eventuali modifiche.',again:'Nuova richiesta',menu:'Drink list',priv:'Privacy',
   demo:'Modalità prova: il collegamento al gestionale non è ancora attivo, la richiesta NON è stata salvata.',
   today:'Stasera',tomorrow:'Domani',
@@ -205,7 +205,7 @@ const T = {
   locale:'it-IT'},
  en:{title:'Book a table',sub:'Send us your request: we confirm your table on WhatsApp.',when:'When',other:'Other date',otherDate:'Pick a date',time:'Arrival time',people:'How many',ppl:'people',type:'Table type',you:'Your details',name:'Full name',phone:'Phone (WhatsApp)',email:'Email',opt:'(optional)',occ:'Occasion',notes:'Special requests',
   privacy:'I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a> and agree to my data being used to handle the booking.',
-  mkt:'Send me Bamboo nights and events on WhatsApp (optional).',send:'Send request',sending:'Sending…',fine:'This is a request, not a confirmation yet.',
+  mkt:'Send me Bamboo nights and events by email (optional).',eMkt:'To get our nights by email, enter your email address.',send:'Send request',sending:'Sending…',fine:'This is a request, not a confirmation yet.',
   okT:'Request sent',okP:'We will message you on WhatsApp to confirm your table. Keep this code in case you need to change it.',again:'New request',menu:'Drink list',priv:'Privacy',
   demo:'Test mode: the booking system is not connected yet, this request was NOT saved.',
   today:'Tonight',tomorrow:'Tomorrow',
@@ -312,6 +312,7 @@ $('otherDate').addEventListener('change', e => { st.date = e.target.value; err('
 $('times').addEventListener('change', e => { st.time = e.target.value; err('time',''); });
 ['name','phone','email'].forEach(k => $(k).addEventListener('input', () => err(k,'')));
 $('privacy').addEventListener('change', () => err('privacy',''));
+$('mkt').addEventListener('change', () => { if (!$('mkt').checked) err('email',''); });
 $('types').addEventListener('change', e => { st.type = e.target.value; });
 $('minus').addEventListener('click', () => { st.people = Math.max(1, st.people-1); renderPeople(); });
 $('plus').addEventListener('click', () => { st.people = Math.min(MAX_PEOPLE, st.people+1); renderPeople(); });
@@ -347,7 +348,7 @@ function validate(){
  fail('name', name.length >= 2 ? '' : t.eName, $('name'));
  fail('phone', normPhone($('phone').value) ? '' : t.ePhone, $('phone'));
  const em = $('email').value.trim();
- fail('email', !em || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) ? '' : t.eEmail, $('email'));
+ fail('email', em ? (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) ? '' : t.eEmail) : ($('mkt').checked ? t.eMkt : ''), $('email'));
  fail('privacy', $('privacy').checked ? '' : t.ePrivacy, $('privacy'));
  if (first) { first.scrollIntoView({behavior:'smooth', block:'center'}); if (first.focus) first.focus({preventScroll:true}); }
  return !first;
