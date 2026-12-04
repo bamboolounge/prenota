@@ -19,7 +19,9 @@ const CFG = {
   MAX_PER_PHONE_PER_DAY: 3,   // anti-spam: richieste per numero nelle 24 ore
   MIN_FILL_MS: 2500,          // anti-bot: moduli compilati più in fretta vengono scartati in silenzio
   RETENTION_DAYS: 365,        // cancellazione automatica (GDPR), allineata all'informativa
-  PAGE_URL: 'https://bamboolounge.github.io/prenota/'
+  PAGE_URL: 'https://bamboolounge.github.io/prenota/',
+  CLOSED_WEEKDAYS: [1, 2],    // 1 = lunedì, 2 = martedì: giorni di riposo, rifiutati anche lato server
+  EVENTS_ID: '1TWq5wpbPpnppEpJ691IKOzHIdxfh3tJQ-z_b9pTJ1B0'   // foglio "Calendario EVENTI Bamboo" (letto, mai modificato)
 };
 /* ============================================================== */
 
@@ -33,7 +35,8 @@ const OCC = { compleanno: 'Compleanno', anniversario: 'Anniversario', addio: 'Ad
 
 /* ---------------------------- WEB APP ---------------------------- */
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.events) return json_({ ok: true, events: events_() });
   return json_({ ok: true, service: 'bamboo-prenota' });
 }
 
@@ -112,6 +115,8 @@ function validate_(d) {
   const today = todayNight_();
   const diff = daysBetween_(today, v.date);
   if (diff < 0 || diff > CFG.MAX_AHEAD_DAYS) return { ok: false, field: 'date' };
+  const wd = new Date(Date.UTC(+v.date.slice(0, 4), +v.date.slice(5, 7) - 1, +v.date.slice(8, 10))).getUTCDay();
+  if (CFG.CLOSED_WEEKDAYS.indexOf(wd) >= 0) return { ok: false, field: 'date' };
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)) return { ok: false, field: 'time' };
   if (!Number.isInteger(v.people) || v.people < 1 || v.people > CFG.MAX_PEOPLE) return { ok: false, field: 'people' };
   if (v.name.length < 2) return { ok: false, field: 'name' };
@@ -174,8 +179,8 @@ function niceDate_(iso, lang) {
 function waText_(v, id) {
   const first = v.name.split(/\s+/)[0];
   return v.lang === 'en'
-    ? `Hi ${first}, your table at Bamboo Lounge is confirmed ✱ ${niceDate_(v.date, 'en')} night, arriving at ${v.time}, ${v.people} people. Booking code ${id}. See you there! Via Alfredo Testoni 5/A, Bologna`
-    : `Ciao ${first}, ti confermiamo il tavolo al Bamboo Lounge ✱ serata di ${niceDate_(v.date, 'it')}, arrivo alle ${v.time}, ${v.people} persone. Codice ${id}. Ti aspettiamo! Via Alfredo Testoni 5/A, Bologna`;
+    ? `Hi ${first}, your table at Bamboo Lounge is confirmed ✱ ${niceDate_(v.date, 'en')} night, arriving at ${v.time}, ${v.people} people. Booking code ${id}. Please show this message at the door. See you there! Via Alfredo Testoni 5/A, Bologna`
+    : `Ciao ${first}, ti confermiamo il tavolo al Bamboo Lounge ✱ serata di ${niceDate_(v.date, 'it')}, arrivo alle ${v.time}, ${v.people} persone. Codice ${id}. Mostra questo messaggio all'ingresso. Ti aspettiamo! Via Alfredo Testoni 5/A, Bologna`;
 }
 function waUrl_(v, id) { return 'https://wa.me/' + v.phone.replace('+', '') + '?text=' + encodeURIComponent(waText_(v, id)); }
 function waFormula_(v, id) { return '=HYPERLINK("' + waUrl_(v, id).replace(/"/g, '""') + '"' + sep_() + '"Conferma su WhatsApp")'; }
@@ -196,6 +201,7 @@ function notify_(v, id) {
   const rows = [['Codice', id], ['Serata', niceDate_(v.date, 'it')], ['Arrivo', v.time], ['Persone', v.people], ['Nome', v.name],
     ['Telefono', v.phone], ['Email', v.email || '—'], ['Tipo tavolo', v.type || '—'], ['Occasione', OCC[v.occasion] || '—'], ['Note', v.notes || '—'],
     ['Lingua', v.lang.toUpperCase()], ['Marketing', v.marketing ? 'Sì' : 'No']];
+  try { const ev = events_()[v.date]; if (ev) rows.splice(2, 0, ['Evento', ev.n.join(' / ') + (ev.t ? ' (' + ev.t + ')' : '')]); } catch (err) { /* il calendario è facoltativo */ }
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px">
     <h2 style="color:#0F4C5C;margin:0 0 12px">Nuova richiesta tavolo</h2>
     <table cellpadding="6" style="border-collapse:collapse">${rows.map(r => `<tr><td style="color:#777">${esc_(r[0])}</td><td><b>${esc_(r[1])}</b></td></tr>`).join('')}</table>
@@ -412,4 +418,64 @@ function testInsert() {
   const d = Utilities.formatDate(new Date(Date.now() + 864e5), CFG.TZ, 'yyyy-MM-dd');
   const res = doPost({ postData: { contents: JSON.stringify({ date: d, time: '22:30', people: 4, name: 'Test Prova', phone: '+393330000000', privacy: true, lang: 'it', ms: 9999 }) } });
   console.log(res.getContent());
+}
+
+/* ------------------------- CALENDARIO EVENTI ------------------------- */
+
+/** Eventi per serata letti dal foglio "Calendario EVENTI" (cache 10 minuti). Formato: { 'yyyy-MM-dd': { n: [format...], t: 'nota' } } */
+function events_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('events_v1');
+  if (hit) return JSON.parse(hit);
+  let out = {};
+  try {
+    const vals = SpreadsheetApp.openById(CFG.EVENTS_ID).getSheets()[0].getDataRange().getDisplayValues();
+    out = parseEvents_(vals, new Date());
+  } catch (err) { console.error('events', err); }
+  cache.put('events_v1', JSON.stringify(out), 600);
+  return out;
+}
+
+/**
+ * Il calendario è un foglio "a blocchi": riga "MESE: DICEMBRE", righe intestazione con "GIOVEDÌ 3",
+ * sotto righe con "FORMAT:" seguito dal nome. Il format appartiene all'intestazione più vicina
+ * a sinistra (colonna <= colonna di "FORMAT:") dell'ultima riga intestazione sopra.
+ */
+function parseEvents_(rows, now) {
+  const MESI = { GENNAIO: 1, FEBBRAIO: 2, MARZO: 3, APRILE: 4, MAGGIO: 5, GIUGNO: 6, LUGLIO: 7, AGOSTO: 8, SETTEMBRE: 9, OTTOBRE: 10, NOVEMBRE: 11, DICEMBRE: 12 };
+  const DAY = /^(LUNED[IÌ]|MARTED[IÌ]|MERCOLED[IÌ]|GIOVED[IÌ]|VENERD[IÌ]|SABATO|DOMENICA)\s+(\d{1,2})\s*(?:\((.+)\))?/i;
+  const out = {};
+  let month = 0, heads = [];
+  const nowY = now.getFullYear(), nowT = now.getTime();
+  const iso = (m, d) => {
+    let y = nowY;
+    const t = Date.UTC(y, m - 1, d);
+    if (t < nowT - 120 * 864e5) y++;
+    else if (t > nowT + 240 * 864e5) y--;
+    return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+  };
+  const add = (h, name) => {
+    if (!month) return;
+    const k = iso(month, h.day);
+    const e = out[k] = out[k] || { n: [], t: '' };
+    if (h.note) e.t = h.note.charAt(0).toUpperCase() + h.note.slice(1).toLowerCase();
+    if (name && e.n.indexOf(name) < 0) e.n.push(name);
+  };
+  rows.forEach(row => {
+    const c = row.map(x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim());
+    const mi = c.findIndex(x => /^MESE:?$/i.test(x));
+    if (mi >= 0) { month = MESI[(c[mi + 1] || '').toUpperCase()] || 0; heads = []; return; }
+    const hs = [];
+    c.forEach((x, i) => { const m = x.match(DAY); if (m) hs.push({ col: i, day: +m[2], note: (m[3] || '').trim() }); });
+    if (hs.length) { heads = hs; hs.forEach(h => { if (h.note) add(h, ''); }); return; }
+    c.forEach((x, i) => {
+      if (/^FORMAT:?$/i.test(x) && c[i + 1] && !/^(FORMAT|CENA|DJ SET):?$/i.test(c[i + 1])) {
+        const h = heads.filter(h => h.col <= i).pop();
+        if (h) add(h, c[i + 1]);
+      }
+    });
+  });
+  const from = Utilities.formatDate(new Date(nowT - 864e5), CFG.TZ, 'yyyy-MM-dd');
+  Object.keys(out).forEach(k => { if (k < from || (!out[k].n.length && !out[k].t)) delete out[k]; });
+  return out;
 }
