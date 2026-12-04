@@ -14,11 +14,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Bodoni+Moda:ital,opsz,wght@1,6..96,400..600&display=swap">
 <style>
-/* Idea: il programma delle serate come un flyer da club. Data condensata (eco del logo) + nome dell'evento
-   in Bodoni corsivo (come i poster). Tutto il resto è un modulo stampato, sobrio. La conferma è un biglietto. */
+/* Struttura come le app di prenotazione dei locali: copertina con un solo pulsante, poi una domanda per schermata.
+   Identità Bamboo: petrolio e avorio, data condensata (eco del logo), eventi in Bodoni corsivo come i poster. */
 :root{color-scheme:dark;
  --petrol:#0E4552;--deep:#0B3743;--ivory:#F4EAD6;--mut:#B9C7C4;--rule:rgba(244,234,214,.2);--azz:#62B1F6;--err:#FFB4A8;--paper-mut:#5B6E6B;
- --sans:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif;--serif:"Bodoni Moda",Didot,"Bodoni 72",Georgia,serif}
+ --sans:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif;--serif:"Bodoni Moda",Didot,"Bodoni 72",Georgia,serif;
+ --ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--petrol);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ivory);font:400 17px/1.5 var(--sans);overflow-x:clip;
@@ -27,32 +28,62 @@ a{color:inherit;text-underline-offset:3px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 :focus-visible{outline:2px solid var(--azz);outline-offset:2px}
+[hidden]{display:none!important}
 .ast{color:var(--azz);font-style:normal}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.wrap{max-width:640px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
-
-/* testata */
-.hero{padding-top:calc(16px + env(safe-area-inset-top,0px))}
-.lang{display:flex;justify-content:flex-end;gap:2px;margin-bottom:22px}
-.lang button{background:none;border:0;min-width:44px;min-height:40px;font-size:14px;font-weight:600;color:var(--mut)}
+.wrap{max-width:600px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+.lang{display:flex;gap:0}
+.lang button{background:none;border:0;min-width:40px;min-height:44px;font-size:14px;font-weight:600;color:var(--mut)}
 .lang button[aria-pressed=true]{color:var(--ivory);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
-.logo{color:var(--ivory);line-height:0}
-.logo svg{width:100%;height:auto;max-height:210px}
-h1{font:italic 500 min(9.6vw,60px)/1 var(--serif);letter-spacing:-.015em;margin:22px 0 0;white-space:nowrap}
-.sub{margin:12px 0 0;color:var(--mut);max-width:34ch}
 
-/* sezioni del modulo */
-.sec{margin-top:44px}
-.sec>h2{font:600 15px/1.3 var(--sans);color:var(--mut);margin:0 0 10px}
+/* ---------- copertina ---------- */
+.land{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow:hidden}
+.land .media{position:absolute;inset:0;z-index:0}
+.land .media img,.land .media video{width:100%;height:100%;object-fit:cover}
+.land .media::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(14,69,82,.35),rgba(14,69,82,.85))}
+.land-top{width:100%;position:relative;z-index:1;display:flex;justify-content:flex-end;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.land-mid{width:100%;position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:4vh}
+.land .logo{color:var(--ivory);line-height:0}
+.land .logo svg{width:100%;height:auto;max-height:230px}
+.land-bot{width:100%;position:relative;z-index:1;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.next{margin:0 0 14px;font-size:15px;color:var(--mut)}
+.next b{font:italic 500 20px/1.2 var(--serif);color:var(--ivory)}
+.cta{display:block;width:100%;min-height:58px;border:0;border-radius:6px;background:var(--ivory);color:var(--petrol);font:700 18px/1 var(--sans)}
+.cta:active{background:#E4D9C3}
+.addr{margin:14px 0 0;font-size:14px;color:var(--mut);text-align:center}
+
+/* ---------- app a passi ---------- */
+.bar{position:sticky;top:0;z-index:10;background:var(--petrol);padding-top:env(safe-area-inset-top,0px)}
+.bar-in{display:grid;grid-template-columns:48px 1fr auto;align-items:center;min-height:56px}
+.back{background:none;border:0;width:48px;height:48px;margin-left:-12px;font-size:22px;line-height:1}
+.brand{justify-self:center;color:var(--ivory);line-height:0}
+.brand svg{height:22px;width:auto}
+.prog-bar{height:2px;background:var(--rule)}
+.prog-bar i{display:block;height:100%;width:25%;background:var(--ivory);transition:width .35s var(--ease)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding-top:10px;padding-bottom:6px;list-style:none;margin:0}
+.steps button{background:none;border:0;padding:6px 0;min-height:36px;text-align:left;font-size:13px;color:rgba(244,234,214,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps button span{font-variant-numeric:tabular-nums;margin-right:4px}
+.steps button[aria-current=step]{color:var(--ivory);font-weight:600}
+.steps button.ok{color:var(--mut)}
+.steps button:disabled{cursor:default}
+
+.step{padding-top:26px;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+.step>h2{font:italic 500 clamp(32px,8.6vw,44px)/1.05 var(--serif);letter-spacing:-.01em;margin:0 0 20px}
+.step.in{animation:stepIn .28s var(--ease)}
+.step.back-in{animation:stepBack .28s var(--ease)}
+@keyframes stepIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes stepBack{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.pick{margin:-10px 0 20px;color:var(--mut);font-size:15px}
+.pick b{color:var(--ivory);font-weight:600}
 
 /* programma delle serate */
 .prog{list-style:none;margin:0;padding:0}
 .prog .mo{font:600 15px/1 var(--sans);color:var(--mut);padding:22px 0 8px;border-bottom:1px solid var(--rule)}
-.prog .mo:first-child{padding-top:4px}
+.prog .mo:first-child{padding-top:0}
 .night{position:relative;display:grid;grid-template-columns:3.6rem 1fr auto;align-items:center;gap:0 14px;min-height:70px;padding:10px 12px 10px 4px;margin:0 -4px;border-bottom:1px solid var(--rule);cursor:pointer;-webkit-user-select:none;user-select:none}
 .night input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .night .d{display:flex;flex-direction:column;align-items:flex-start;line-height:1}
-.night .d b{font:800 42px/0.9 var(--sans);font-stretch:68%;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.night .d b{font:800 42px/.9 var(--sans);font-stretch:68%;font-variant-numeric:tabular-nums}
 .night .d i{font:500 14px/1.2 var(--sans);font-style:normal;color:var(--mut);margin-top:3px}
 .night .e{font:italic 500 24px/1.15 var(--serif);overflow-wrap:anywhere}
 .night .e.none{font:400 15px/1.3 var(--sans);color:var(--mut)}
@@ -62,34 +93,33 @@ h1{font:italic 500 min(9.6vw,60px)/1 var(--serif);letter-spacing:-.015em;margin:
 .night:has(input:checked) .d i,.night:has(input:checked) .w,.night:has(input:checked) .e.none,.night:has(input:checked) .e small{color:var(--paper-mut)}
 .night:has(input:focus-visible){outline:2px solid var(--azz);outline-offset:-2px}
 .night:active{background:rgba(244,234,214,.08)}
-.night:has(input:checked):active{background:var(--ivory)}
 @media (hover:hover) and (pointer:fine){.night:not(:has(input:checked)):hover{background:rgba(244,234,214,.06)}}
 .more{display:block;background:none;border:0;padding:14px 0 0;min-height:44px;font-weight:600;color:var(--ivory);text-decoration:underline;text-underline-offset:4px}
-.other{margin-top:14px}
+
+/* persone */
+.count{display:flex;align-items:center;justify-content:space-between;max-width:340px;margin:10px 0 0}
+.count button{width:64px;height:64px;border:1px solid var(--rule);border-radius:50%;background:none;font:300 32px/1 var(--sans)}
+.count button:active{background:rgba(244,234,214,.08)}
+.count button:disabled{opacity:.3;cursor:default}
+.count .n{display:flex;flex-direction:column;align-items:center}
+.count input{width:3ch;text-align:center;background:none;border:0;padding:0;font:800 88px/1 var(--sans);font-stretch:62%;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.count input::-webkit-outer-spin-button,.count input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.count .u{color:var(--mut);font-size:15px}
+.note{margin:22px 0 0;padding-left:12px;border-left:2px solid var(--azz);font-size:15px;max-width:44ch}
 
 /* orari */
-.times{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 4px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
-.times::-webkit-scrollbar{display:none}
-.slot{position:relative;flex:none;scroll-snap-align:start}
+.times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{position:relative}
 .slot input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.slot span{display:flex;align-items:center;justify-content:center;width:70px;height:52px;border:1px solid var(--rule);border-radius:4px;font:600 18px/1 var(--sans);font-stretch:85%;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
+.slot span{display:flex;align-items:center;justify-content:center;height:58px;border:1px solid var(--rule);border-radius:4px;font:600 20px/1 var(--sans);font-stretch:85%;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
 .slot input:checked+span{background:var(--ivory);color:var(--petrol);border-color:var(--ivory)}
 .slot input:focus-visible+span{outline:2px solid var(--azz);outline-offset:2px}
 .slot input:active+span{background:rgba(244,234,214,.08)}
-.after{font-size:14px;color:var(--mut);margin:8px 0 0}
+.after{font-size:14px;color:var(--mut);margin:14px 0 0}
 
-/* persone */
-.count{display:flex;align-items:center;gap:6px}
-.count button{width:52px;height:52px;border:1px solid var(--rule);border-radius:4px;background:none;font:400 28px/1 var(--sans)}
-.count button:active{background:rgba(244,234,214,.08)}
-.count button:disabled{opacity:.3;cursor:default}
-.count input{width:2.6ch;text-align:center;background:none;border:0;padding:0;font:800 48px/1 var(--sans);font-stretch:68%;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
-.count input::-webkit-outer-spin-button,.count input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.count .u{margin-left:8px;color:var(--mut)}
-.note{margin:14px 0 0;padding-left:12px;border-left:2px solid var(--azz);font-size:15px}
-
-/* campi: linea sotto, come un modulo stampato */
-.f{display:block;margin-top:22px}
+/* dati */
+.f{display:block;margin-top:20px}
+.f:first-of-type{margin-top:0}
 .f>span{display:block;font-size:15px;color:var(--mut);margin-bottom:2px}
 .f input,.f select,.f textarea{display:block;width:100%;background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:10px 0;min-height:48px;font-size:18px}
 .f textarea{min-height:76px;resize:vertical}
@@ -101,21 +131,20 @@ h1{font:italic 500 min(9.6vw,60px)/1 var(--serif);letter-spacing:-.015em;margin:
 ::placeholder{color:rgba(244,234,214,.35)}
 .err{color:var(--err);font-size:15px;margin:8px 0 0}
 .err:empty{display:none}
-.saved{font-size:15px;color:var(--mut);margin:0}
+.saved{font-size:15px;color:var(--mut);margin:0 0 6px}
 .saved button{background:none;border:0;padding:0;min-height:32px;color:var(--ivory);text-decoration:underline;text-underline-offset:3px}
-
 .ck{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start;margin-top:22px;cursor:pointer;font-size:15px;line-height:1.45}
 .ck input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--ivory)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 
-.send{display:block;width:100%;margin-top:36px;min-height:58px;border:0;border-radius:6px;background:var(--ivory);color:var(--petrol);font:700 18px/1 var(--sans)}
-.send:active{background:#E4D9C3}
-.send[aria-busy=true]{cursor:progress;opacity:.8}
+.go{display:block;width:100%;margin-top:32px;min-height:58px;border:0;border-radius:6px;background:var(--ivory);color:var(--petrol);font:700 18px/1 var(--sans)}
+.go:active{background:#E4D9C3}
+.go[aria-busy=true]{cursor:progress;opacity:.8}
 .fine{font-size:14px;line-height:1.5;color:var(--mut);margin:16px 0 0;max-width:56ch}
 
-/* conferma: un biglietto da mostrare all'ingresso */
-.done{padding-top:36px}
-.ticket{position:relative;background:var(--ivory);color:var(--petrol);border-radius:6px;padding:22px 22px 18px;animation:print .7s cubic-bezier(.2,.8,.2,1) both}
+/* biglietto */
+.done{padding-top:30px;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+.ticket{position:relative;background:var(--ivory);color:var(--petrol);border-radius:6px;padding:22px 22px 18px;animation:print .7s var(--ease) both}
 @keyframes print{from{clip-path:inset(0 0 100% 0);transform:translateY(-14px)}to{clip-path:inset(0 0 0 0);transform:none}}
 .t-brand{display:flex;justify-content:space-between;align-items:center;font:600 14px/1 var(--sans);color:var(--paper-mut)}
 .t-brand .ast{font-size:22px}
@@ -135,106 +164,128 @@ h1{font:italic 500 min(9.6vw,60px)/1 var(--serif);letter-spacing:-.015em;margin:
 .wa{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border:1px solid var(--ivory);border-radius:6px;font-weight:700;text-decoration:none}
 .wa:active{background:rgba(244,234,214,.08)}
 .again{background:none;border:0;min-height:48px;color:var(--mut);text-decoration:underline;text-underline-offset:4px}
-
-.foot{margin-top:64px;border-top:1px solid var(--rule);padding-top:24px;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px));font-size:15px;color:var(--mut)}
+.foot{border-top:1px solid var(--rule);padding-top:20px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));font-size:14px;color:var(--mut)}
 .foot p{margin:4px 0}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="hero wrap">
- <div class="lang" role="group" aria-label="Lingua / Language"><button type="button" id="b-it" aria-pressed="true">IT</button><button type="button" id="b-en" aria-pressed="false">EN</button></div>
- <div class="logo"><svg viewBox="0 0 3900 1429" xmlns="http://www.w3.org/2000/svg" fill="currentColor" role="img" aria-label="Bamboo Lounge" style="fill-rule:evenodd"><g transform="matrix(1,0,0,1,-5008.0375,-1982.054583)"><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,6864.04,1982.054583)"><path d="M0,227.197L47.491,227.197L47.491,0L-12.35,0L-43.765,115.094L-75.18,0L-132.595,0L-132.595,227.197L-85.104,227.197L-85.104,137.633L-67.819,200.957L-19.711,200.957L0,128.744L0,227.197Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M160.152,390.454L119.5,390.454L119.5,354.361L160.152,354.361L160.152,390.454ZM119.5,443.382L160.152,443.382L160.152,480.496L119.5,480.496L119.5,443.382ZM191.395,303.83L72.009,303.83L72.009,531.027L191.395,531.027C200.788,531.027 208.404,523.412 208.404,514.018L208.404,437.564L208.402,437.564L208.402,424.332C208.402,420.934 206.26,418.044 203.255,416.918C206.26,415.791 208.402,412.901 208.402,409.503L208.402,397.292L208.404,397.292L208.404,320.838C208.404,311.445 200.788,303.83 191.395,303.83"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M623.794,443.382L664.446,443.382L664.446,480.496L623.794,480.496L623.794,443.382ZM664.446,390.454L623.794,390.454L623.794,354.361L664.446,354.361L664.446,390.454ZM695.689,531.027C705.082,531.027 712.697,523.412 712.697,514.018L712.697,437.564L712.696,437.564L712.696,424.332C712.696,420.934 710.553,418.044 707.548,416.918C710.553,415.791 712.696,412.901 712.696,409.503L712.696,397.292L712.697,397.292L712.697,320.838C712.697,311.445 705.082,303.83 695.689,303.83L576.303,303.83L576.303,531.027L695.689,531.027Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,5977.132083,2389.8275)"><path d="M0,31.466L-19.882,31.466L-9.941,-6.887L0,31.466ZM-33.136,82.6L13.254,82.6L25.366,129.331L72.857,129.331L13.969,-97.865L-33.851,-97.865L-92.74,129.331L-45.249,129.331L-33.136,82.6Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M770.301,354.36L811.903,354.36L811.903,480.496L770.301,480.496L770.301,354.36ZM752.747,531.027L831.737,531.027C847.536,531.027 860.344,518.219 860.344,502.42L860.344,332.437C860.344,316.638 847.536,303.83 831.737,303.83L752.747,303.83C736.947,303.83 724.14,316.638 724.14,332.437L724.14,502.42C724.14,518.219 736.947,531.027 752.747,531.027"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M917.948,354.36L959.55,354.36L959.55,480.496L917.948,480.496L917.948,354.36ZM900.394,531.027L979.384,531.027C995.183,531.027 1007.991,518.219 1007.991,502.42L1007.991,332.437C1007.991,316.638 995.183,303.83 979.384,303.83L900.394,303.83C884.594,303.83 871.786,316.638 871.786,332.437L871.786,502.42C871.786,518.219 884.594,531.027 900.394,531.027"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,5105.71436,3410.204213)"><path d="M0,-111.68L-23.345,-111.68L-23.345,0L43.701,0L43.701,-23.344L0,-23.344L0,-111.68Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6527.758384,3410.204213)"><path d="M0,-111.68L0,0L67.045,0L67.045,-23.344L23.344,-23.344L23.344,-44.168L58.487,-44.168L58.487,-67.512L23.344,-67.512L23.344,-88.335L67.045,-88.335L67.045,-111.68L0,-111.68Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6104.33385,3217.932107)"><path d="M0,-17.646L-16.788,-64.663L-45.01,-64.663L-45.01,47.017L-21.666,47.017L-21.666,-12.944L-0.256,47.017L23.345,47.017L23.345,-64.663L0,-64.663L0,-17.646Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M187.82,125.846L167.37,125.846L167.37,63.843L187.82,63.843L187.82,125.846ZM197.57,39.004L158.741,39.004C150.975,39.004 144.68,45.3 144.68,53.066L144.68,136.622C144.68,144.389 150.975,150.684 158.741,150.684L197.57,150.684C205.336,150.684 211.632,144.389 211.632,136.622L211.632,53.066C211.632,45.3 205.336,39.004 197.57,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,5793.907449,3308.629213)"><path d="M0,-86.842L0,0L-20.45,0L-20.45,-86.842L-43.141,-86.842L-43.141,10.777C-43.141,18.543 -36.845,24.839 -29.079,24.839L9.75,24.839C17.516,24.839 23.812,18.543 23.812,10.777L23.812,-86.842L0,-86.842Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6445.669166,3410.203804)"><path d="M0,-111.68L-38.828,-111.68C-46.594,-111.68 -52.89,-105.384 -52.89,-97.618L-52.89,-14.062C-52.89,-6.296 -46.594,0 -38.828,0L0,0C7.766,0 14.062,-6.296 14.062,-14.062L14.062,-57.801L-24.362,-57.801L-24.362,-34.456L-9.749,-34.456L-9.749,-24.838L-30.199,-24.838L-30.199,-86.841L-9.749,-86.841L-9.749,-64.776L14.062,-64.776L14.062,-97.618C14.062,-105.384 7.766,-111.68 0,-111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,9904.677668,2793.991514)"><rect x="610.048" y="39.004" width="26.149" height="111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,10962.346671,2793.991514)"><rect x="736.874" y="39.004" width="26.148" height="111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,12834.0444,2802.452554)"><rect x="961.552" y="39.004" width="25.664" height="109.611"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M580.765,81.585L560.23,81.585L560.23,63.843L580.765,63.843L580.765,81.585ZM560.23,107.602L580.765,107.602L580.765,125.846L560.23,125.846L560.23,107.602ZM593.843,39.004L536.241,39.004L536.241,150.684L593.843,150.684C600.081,150.684 605.138,145.763 605.138,139.692L605.138,104.742L605.137,104.742L605.137,100.21C605.137,97.53 603.28,95.295 600.759,94.593C603.28,93.891 605.137,91.656 605.137,88.976L605.137,84.946L605.138,84.946L605.138,49.996C605.138,43.925 600.081,39.004 593.843,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M912.568,125.846L891.553,125.846L891.553,63.843L912.568,63.843L912.568,125.846ZM922.587,39.004L882.686,39.004C874.706,39.004 868.236,45.3 868.236,53.066L868.236,136.622C868.236,144.388 874.706,150.684 882.686,150.684L922.587,150.684C930.568,150.684 937.037,144.388 937.037,136.622L937.037,53.066C937.037,45.3 930.568,39.004 922.587,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,7605.853474,3267.305072)"><path d="M0,-41.793L15.347,-41.793C16.412,-41.793 17.275,-42.647 17.275,-43.7L17.275,-73.838C17.275,-75.439 15.963,-76.737 14.344,-76.737L-43.979,-76.737C-49.098,-76.737 -53.248,-72.586 -53.248,-67.467L-53.248,-11.9C-53.248,-9.884 -51.596,-8.249 -49.558,-8.249L-37.736,-8.249C-37.586,-8.249 -37.443,-8.276 -37.298,-8.293L-3.365,-8.293C-2.574,-8.293 -1.927,-7.646 -1.927,-6.855L-1.927,8.271C-1.927,9.056 -2.564,9.693 -3.35,9.693L-34.046,9.693L-34.046,2.003C-34.046,1.004 -34.865,0.194 -35.875,0.194L-51.42,0.194C-52.43,0.194 -53.248,1.004 -53.248,2.003L-53.248,31.293C-53.248,33.309 -51.596,34.944 -49.558,34.944L8.005,34.944C13.125,34.944 17.275,30.793 17.275,25.674L17.275,-30.645C17.275,-32.246 15.963,-33.544 14.344,-33.544L-32.624,-33.544C-33.409,-33.544 -34.046,-34.18 -34.046,-34.966L-34.046,-50.048C-34.046,-50.842 -33.402,-51.486 -32.608,-51.486L-1.927,-51.486L-1.927,-43.7C-1.927,-42.647 -1.065,-41.793 0,-41.793"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M837.588,95.432L812.521,95.432L812.521,60.046L837.588,60.046L837.588,95.432ZM853.349,107.871L852.252,107.871L852.252,107.162C858.797,104.923 863.496,98.873 863.496,91.739L863.496,53.396C863.496,45.509 856.926,39.115 848.821,39.115L813.783,39.115L813.783,39.004L787.635,39.004L787.635,150.684L813.783,150.684L813.783,122.267L837.641,122.267L837.641,150.684L863.79,150.684L863.79,118.031C863.79,112.42 859.115,107.871 853.349,107.871"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.077229,0,0,3.448943,4783.240683,2521.558288)"><rect x="715.707" y="125.238" width="68.482" height="25.446"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.077229,0,0,3.448943,5710.97787,2522.971044)"><rect x="715.707" y="125.238" width="68.482" height="25.446"/></g></g></g></svg></div>
- <h1><span data-t="title">Prenota un tavolo</span> <span class="ast" aria-hidden="true">✱</span></h1>
- <p class="sub" data-t="sub">Il tuo tavolo per le serate di Bamboo. Mandaci la richiesta, al resto pensiamo noi.</p>
-</header>
 
-<main class="wrap">
-<form id="f" novalidate>
- <section class="sec" id="s-date">
-  <h2 id="h-date" data-t="when">Scegli la serata</h2>
-  <ol class="prog" id="dates" role="radiogroup" aria-labelledby="h-date"></ol>
-  <button type="button" class="more" id="more" data-t="more">Altre date</button>
-  <label class="f other" id="otherBox" hidden><span data-t="otherDate">Un'altra data</span><input type="date" id="otherDate"></label>
-  <p class="err" id="e-date"></p>
- </section>
-
- <section class="sec" id="s-time">
-  <h2 id="h-time" data-t="time">A che ora arrivate</h2>
-  <div class="times" id="times" role="radiogroup" aria-labelledby="h-time"></div>
-  <p class="after" id="after" hidden data-t="after">Dopo mezzanotte resta la serata che hai scelto.</p>
-  <p class="err" id="e-time"></p>
- </section>
-
- <section class="sec" id="s-ppl">
-  <h2 id="h-ppl" data-t="people">Quanti siete</h2>
-  <div class="count">
-   <button type="button" id="minus" aria-label="−1">−</button>
-   <input id="pp" type="number" inputmode="numeric" min="1" max="99" value="2" aria-labelledby="h-ppl" enterkeyhint="done">
-   <button type="button" id="plus" aria-label="+1">+</button>
-   <span class="u" id="ppU" data-t="ppl">persone</span>
-  </div>
-  <p class="note" id="bigGroup" hidden></p>
- </section>
-
- <section class="sec" id="s-you">
-  <h2 data-t="you">I tuoi dati</h2>
-  <p class="saved" id="saved" hidden></p>
-  <label class="f"><span data-t="name">Nome e cognome</span><input type="text" id="name" autocomplete="name" autocapitalize="words" maxlength="80" enterkeyhint="next" required></label>
-  <p class="err" id="e-name"></p>
-  <label class="f"><span data-t="phone">Cellulare</span><input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" enterkeyhint="next" required></label>
-  <p class="err" id="e-phone"></p>
-  <label class="f"><span data-t="email">Email</span><input type="email" id="email" autocomplete="email" autocapitalize="none" autocorrect="off" maxlength="120" enterkeyhint="next"></label>
-  <p class="err" id="e-email"></p>
-  <label class="f"><span data-t="occ">Occasione</span><select id="occ"></select></label>
-  <label class="f"><span data-t="notes">Richieste particolari</span><textarea id="notes" maxlength="500"></textarea></label>
-  <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
-
-  <label class="ck"><input type="checkbox" id="privacy" required><span data-t-html="privacy">Ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.</span></label>
-  <p class="err" id="e-privacy"></p>
-  <label class="ck"><input type="checkbox" id="mkt"><span data-t="mkt">Voglio ricevere via email le serate e gli eventi di Bamboo (facoltativo).</span></label>
- </section>
-
- <button class="send" id="send" type="submit" data-t="send">Invia richiesta</button>
- <p class="fine" data-t="fine">Si avvisa la gentile clientela che l'invio del modulo non garantisce il tavolo: la prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.</p>
- <p class="err" id="e-send" role="alert"></p>
-</form>
-
-<section class="done" id="done" hidden tabindex="-1" aria-labelledby="t-head">
- <h2 class="sr" id="t-head" data-t="okT">Richiesta inviata</h2>
- <div class="ticket">
-  <div class="t-brand"><span>Bamboo Lounge Bistrot</span><span class="ast" aria-hidden="true">✱</span></div>
-  <p class="t-date" id="tDate"></p>
-  <p class="t-ev" id="tEv"></p>
-  <p class="t-meta" id="tMeta"></p>
-  <div class="t-cut" aria-hidden="true"></div>
-  <div class="t-code"><span data-t="code">Codice</span><b id="code"></b><button type="button" id="copy" data-t="copy">Copia</button></div>
+<!-- ============ COPERTINA ============ -->
+<section class="land" id="land">
+ <div class="media" id="media" hidden></div>
+ <div class="land-top wrap"><div class="lang" role="group" aria-label="Lingua / Language"><button type="button" data-lang="it" aria-pressed="true">IT</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div></div>
+ <div class="land-mid wrap">
+  <h1 class="logo"><span class="sr">Bamboo Lounge Bistrot</span><svg viewBox="0 0 3900 1429" xmlns="http://www.w3.org/2000/svg" fill="currentColor" role="img" aria-label="Bamboo Lounge" style="fill-rule:evenodd"><g transform="matrix(1,0,0,1,-5008.0375,-1982.054583)"><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,6864.04,1982.054583)"><path d="M0,227.197L47.491,227.197L47.491,0L-12.35,0L-43.765,115.094L-75.18,0L-132.595,0L-132.595,227.197L-85.104,227.197L-85.104,137.633L-67.819,200.957L-19.711,200.957L0,128.744L0,227.197Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M160.152,390.454L119.5,390.454L119.5,354.361L160.152,354.361L160.152,390.454ZM119.5,443.382L160.152,443.382L160.152,480.496L119.5,480.496L119.5,443.382ZM191.395,303.83L72.009,303.83L72.009,531.027L191.395,531.027C200.788,531.027 208.404,523.412 208.404,514.018L208.404,437.564L208.402,437.564L208.402,424.332C208.402,420.934 206.26,418.044 203.255,416.918C206.26,415.791 208.402,412.901 208.402,409.503L208.402,397.292L208.404,397.292L208.404,320.838C208.404,311.445 200.788,303.83 191.395,303.83"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M623.794,443.382L664.446,443.382L664.446,480.496L623.794,480.496L623.794,443.382ZM664.446,390.454L623.794,390.454L623.794,354.361L664.446,354.361L664.446,390.454ZM695.689,531.027C705.082,531.027 712.697,523.412 712.697,514.018L712.697,437.564L712.696,437.564L712.696,424.332C712.696,420.934 710.553,418.044 707.548,416.918C710.553,415.791 712.696,412.901 712.696,409.503L712.696,397.292L712.697,397.292L712.697,320.838C712.697,311.445 705.082,303.83 695.689,303.83L576.303,303.83L576.303,531.027L695.689,531.027Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,5977.132083,2389.8275)"><path d="M0,31.466L-19.882,31.466L-9.941,-6.887L0,31.466ZM-33.136,82.6L13.254,82.6L25.366,129.331L72.857,129.331L13.969,-97.865L-33.851,-97.865L-92.74,129.331L-45.249,129.331L-33.136,82.6Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M770.301,354.36L811.903,354.36L811.903,480.496L770.301,480.496L770.301,354.36ZM752.747,531.027L831.737,531.027C847.536,531.027 860.344,518.219 860.344,502.42L860.344,332.437C860.344,316.638 847.536,303.83 831.737,303.83L752.747,303.83C736.947,303.83 724.14,316.638 724.14,332.437L724.14,502.42C724.14,518.219 736.947,531.027 752.747,531.027"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M917.948,354.36L959.55,354.36L959.55,480.496L917.948,480.496L917.948,354.36ZM900.394,531.027L979.384,531.027C995.183,531.027 1007.991,518.219 1007.991,502.42L1007.991,332.437C1007.991,316.638 995.183,303.83 979.384,303.83L900.394,303.83C884.594,303.83 871.786,316.638 871.786,332.437L871.786,502.42C871.786,518.219 884.594,531.027 900.394,531.027"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,5105.71436,3410.204213)"><path d="M0,-111.68L-23.345,-111.68L-23.345,0L43.701,0L43.701,-23.344L0,-23.344L0,-111.68Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6527.758384,3410.204213)"><path d="M0,-111.68L0,0L67.045,0L67.045,-23.344L23.344,-23.344L23.344,-44.168L58.487,-44.168L58.487,-67.512L23.344,-67.512L23.344,-88.335L67.045,-88.335L67.045,-111.68L0,-111.68Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6104.33385,3217.932107)"><path d="M0,-17.646L-16.788,-64.663L-45.01,-64.663L-45.01,47.017L-21.666,47.017L-21.666,-12.944L-0.256,47.017L23.345,47.017L23.345,-64.663L0,-64.663L0,-17.646Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M187.82,125.846L167.37,125.846L167.37,63.843L187.82,63.843L187.82,125.846ZM197.57,39.004L158.741,39.004C150.975,39.004 144.68,45.3 144.68,53.066L144.68,136.622C144.68,144.389 150.975,150.684 158.741,150.684L197.57,150.684C205.336,150.684 211.632,144.389 211.632,136.622L211.632,53.066C211.632,45.3 205.336,39.004 197.57,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,5793.907449,3308.629213)"><path d="M0,-86.842L0,0L-20.45,0L-20.45,-86.842L-43.141,-86.842L-43.141,10.777C-43.141,18.543 -36.845,24.839 -29.079,24.839L9.75,24.839C17.516,24.839 23.812,18.543 23.812,10.777L23.812,-86.842L0,-86.842Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6445.669166,3410.203804)"><path d="M0,-111.68L-38.828,-111.68C-46.594,-111.68 -52.89,-105.384 -52.89,-97.618L-52.89,-14.062C-52.89,-6.296 -46.594,0 -38.828,0L0,0C7.766,0 14.062,-6.296 14.062,-14.062L14.062,-57.801L-24.362,-57.801L-24.362,-34.456L-9.749,-34.456L-9.749,-24.838L-30.199,-24.838L-30.199,-86.841L-9.749,-86.841L-9.749,-64.776L14.062,-64.776L14.062,-97.618C14.062,-105.384 7.766,-111.68 0,-111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,9904.677668,2793.991514)"><rect x="610.048" y="39.004" width="26.149" height="111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,10962.346671,2793.991514)"><rect x="736.874" y="39.004" width="26.148" height="111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,12834.0444,2802.452554)"><rect x="961.552" y="39.004" width="25.664" height="109.611"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M580.765,81.585L560.23,81.585L560.23,63.843L580.765,63.843L580.765,81.585ZM560.23,107.602L580.765,107.602L580.765,125.846L560.23,125.846L560.23,107.602ZM593.843,39.004L536.241,39.004L536.241,150.684L593.843,150.684C600.081,150.684 605.138,145.763 605.138,139.692L605.138,104.742L605.137,104.742L605.137,100.21C605.137,97.53 603.28,95.295 600.759,94.593C603.28,93.891 605.137,91.656 605.137,88.976L605.137,84.946L605.138,84.946L605.138,49.996C605.138,43.925 600.081,39.004 593.843,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M912.568,125.846L891.553,125.846L891.553,63.843L912.568,63.843L912.568,125.846ZM922.587,39.004L882.686,39.004C874.706,39.004 868.236,45.3 868.236,53.066L868.236,136.622C868.236,144.388 874.706,150.684 882.686,150.684L922.587,150.684C930.568,150.684 937.037,144.388 937.037,136.622L937.037,53.066C937.037,45.3 930.568,39.004 922.587,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,7605.853474,3267.305072)"><path d="M0,-41.793L15.347,-41.793C16.412,-41.793 17.275,-42.647 17.275,-43.7L17.275,-73.838C17.275,-75.439 15.963,-76.737 14.344,-76.737L-43.979,-76.737C-49.098,-76.737 -53.248,-72.586 -53.248,-67.467L-53.248,-11.9C-53.248,-9.884 -51.596,-8.249 -49.558,-8.249L-37.736,-8.249C-37.586,-8.249 -37.443,-8.276 -37.298,-8.293L-3.365,-8.293C-2.574,-8.293 -1.927,-7.646 -1.927,-6.855L-1.927,8.271C-1.927,9.056 -2.564,9.693 -3.35,9.693L-34.046,9.693L-34.046,2.003C-34.046,1.004 -34.865,0.194 -35.875,0.194L-51.42,0.194C-52.43,0.194 -53.248,1.004 -53.248,2.003L-53.248,31.293C-53.248,33.309 -51.596,34.944 -49.558,34.944L8.005,34.944C13.125,34.944 17.275,30.793 17.275,25.674L17.275,-30.645C17.275,-32.246 15.963,-33.544 14.344,-33.544L-32.624,-33.544C-33.409,-33.544 -34.046,-34.18 -34.046,-34.966L-34.046,-50.048C-34.046,-50.842 -33.402,-51.486 -32.608,-51.486L-1.927,-51.486L-1.927,-43.7C-1.927,-42.647 -1.065,-41.793 0,-41.793"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M837.588,95.432L812.521,95.432L812.521,60.046L837.588,60.046L837.588,95.432ZM853.349,107.871L852.252,107.871L852.252,107.162C858.797,104.923 863.496,98.873 863.496,91.739L863.496,53.396C863.496,45.509 856.926,39.115 848.821,39.115L813.783,39.115L813.783,39.004L787.635,39.004L787.635,150.684L813.783,150.684L813.783,122.267L837.641,122.267L837.641,150.684L863.79,150.684L863.79,118.031C863.79,112.42 859.115,107.871 853.349,107.871"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.077229,0,0,3.448943,4783.240683,2521.558288)"><rect x="715.707" y="125.238" width="68.482" height="25.446"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.077229,0,0,3.448943,5710.97787,2522.971044)"><rect x="715.707" y="125.238" width="68.482" height="25.446"/></g></g></g></svg></h1>
  </div>
- <p class="status" data-t="okP">Richiesta inviata. Ti scriviamo su WhatsApp per confermare: mostra la conferma all'ingresso.</p>
- <p class="demo" id="demo" hidden data-t="demo">Modalità prova: il collegamento al gestionale non è ancora attivo, la richiesta NON è stata salvata.</p>
- <div class="acts">
-  <a class="wa" id="waBtn" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg><span data-t="waBtn">Scrivici su WhatsApp</span></a>
-  <button class="again" id="again" type="button" data-t="again">Prenota un'altra serata</button>
+ <div class="land-bot wrap">
+  <p class="next" id="next" hidden></p>
+  <button type="button" class="cta" id="start" data-t="cta">Prenota un tavolo</button>
+  <p class="addr" data-t="addr">Via Alfredo Testoni 5/A, Bologna. Aperti da mercoledì a domenica.</p>
  </div>
 </section>
-</main>
 
-<footer class="foot wrap">
- <p>Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, 40123 Bologna</p>
- <p><a href="https://bamboolounge.github.io/" data-t="menu">Drink list</a>, <a href="privacy.html" data-t="priv">privacy</a><span id="waFoot"></span></p>
-</footer>
+<!-- ============ PRENOTAZIONE A PASSI ============ -->
+<div id="app" hidden>
+ <header class="bar">
+  <div class="wrap bar-in">
+   <button type="button" class="back" id="back" aria-label="Indietro">←</button>
+   <span class="brand" aria-hidden="true"><svg viewBox="0 0 3900 1429" xmlns="http://www.w3.org/2000/svg" fill="currentColor" role="img" aria-label="Bamboo Lounge" style="fill-rule:evenodd"><g transform="matrix(1,0,0,1,-5008.0375,-1982.054583)"><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,6864.04,1982.054583)"><path d="M0,227.197L47.491,227.197L47.491,0L-12.35,0L-43.765,115.094L-75.18,0L-132.595,0L-132.595,227.197L-85.104,227.197L-85.104,137.633L-67.819,200.957L-19.711,200.957L0,128.744L0,227.197Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M160.152,390.454L119.5,390.454L119.5,354.361L160.152,354.361L160.152,390.454ZM119.5,443.382L160.152,443.382L160.152,480.496L119.5,480.496L119.5,443.382ZM191.395,303.83L72.009,303.83L72.009,531.027L191.395,531.027C200.788,531.027 208.404,523.412 208.404,514.018L208.404,437.564L208.402,437.564L208.402,424.332C208.402,420.934 206.26,418.044 203.255,416.918C206.26,415.791 208.402,412.901 208.402,409.503L208.402,397.292L208.404,397.292L208.404,320.838C208.404,311.445 200.788,303.83 191.395,303.83"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M623.794,443.382L664.446,443.382L664.446,480.496L623.794,480.496L623.794,443.382ZM664.446,390.454L623.794,390.454L623.794,354.361L664.446,354.361L664.446,390.454ZM695.689,531.027C705.082,531.027 712.697,523.412 712.697,514.018L712.697,437.564L712.696,437.564L712.696,424.332C712.696,420.934 710.553,418.044 707.548,416.918C710.553,415.791 712.696,412.901 712.696,409.503L712.696,397.292L712.697,397.292L712.697,320.838C712.697,311.445 705.082,303.83 695.689,303.83L576.303,303.83L576.303,531.027L695.689,531.027Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,5977.132083,2389.8275)"><path d="M0,31.466L-19.882,31.466L-9.941,-6.887L0,31.466ZM-33.136,82.6L13.254,82.6L25.366,129.331L72.857,129.331L13.969,-97.865L-33.851,-97.865L-92.74,129.331L-45.249,129.331L-33.136,82.6Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M770.301,354.36L811.903,354.36L811.903,480.496L770.301,480.496L770.301,354.36ZM752.747,531.027L831.737,531.027C847.536,531.027 860.344,518.219 860.344,502.42L860.344,332.437C860.344,316.638 847.536,303.83 831.737,303.83L752.747,303.83C736.947,303.83 724.14,316.638 724.14,332.437L724.14,502.42C724.14,518.219 736.947,531.027 752.747,531.027"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M917.948,354.36L959.55,354.36L959.55,480.496L917.948,480.496L917.948,354.36ZM900.394,531.027L979.384,531.027C995.183,531.027 1007.991,518.219 1007.991,502.42L1007.991,332.437C1007.991,316.638 995.183,303.83 979.384,303.83L900.394,303.83C884.594,303.83 871.786,316.638 871.786,332.437L871.786,502.42C871.786,518.219 884.594,531.027 900.394,531.027"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,5105.71436,3410.204213)"><path d="M0,-111.68L-23.345,-111.68L-23.345,0L43.701,0L43.701,-23.344L0,-23.344L0,-111.68Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6527.758384,3410.204213)"><path d="M0,-111.68L0,0L67.045,0L67.045,-23.344L23.344,-23.344L23.344,-44.168L58.487,-44.168L58.487,-67.512L23.344,-67.512L23.344,-88.335L67.045,-88.335L67.045,-111.68L0,-111.68Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6104.33385,3217.932107)"><path d="M0,-17.646L-16.788,-64.663L-45.01,-64.663L-45.01,47.017L-21.666,47.017L-21.666,-12.944L-0.256,47.017L23.345,47.017L23.345,-64.663L0,-64.663L0,-17.646Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M187.82,125.846L167.37,125.846L167.37,63.843L187.82,63.843L187.82,125.846ZM197.57,39.004L158.741,39.004C150.975,39.004 144.68,45.3 144.68,53.066L144.68,136.622C144.68,144.389 150.975,150.684 158.741,150.684L197.57,150.684C205.336,150.684 211.632,144.389 211.632,136.622L211.632,53.066C211.632,45.3 205.336,39.004 197.57,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,5793.907449,3308.629213)"><path d="M0,-86.842L0,0L-20.45,0L-20.45,-86.842L-43.141,-86.842L-43.141,10.777C-43.141,18.543 -36.845,24.839 -29.079,24.839L9.75,24.839C17.516,24.839 23.812,18.543 23.812,10.777L23.812,-86.842L0,-86.842Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6445.669166,3410.203804)"><path d="M0,-111.68L-38.828,-111.68C-46.594,-111.68 -52.89,-105.384 -52.89,-97.618L-52.89,-14.062C-52.89,-6.296 -46.594,0 -38.828,0L0,0C7.766,0 14.062,-6.296 14.062,-14.062L14.062,-57.801L-24.362,-57.801L-24.362,-34.456L-9.749,-34.456L-9.749,-24.838L-30.199,-24.838L-30.199,-86.841L-9.749,-86.841L-9.749,-64.776L14.062,-64.776L14.062,-97.618C14.062,-105.384 7.766,-111.68 0,-111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,9904.677668,2793.991514)"><rect x="610.048" y="39.004" width="26.149" height="111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,10962.346671,2793.991514)"><rect x="736.874" y="39.004" width="26.148" height="111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,12834.0444,2802.452554)"><rect x="961.552" y="39.004" width="25.664" height="109.611"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M580.765,81.585L560.23,81.585L560.23,63.843L580.765,63.843L580.765,81.585ZM560.23,107.602L580.765,107.602L580.765,125.846L560.23,125.846L560.23,107.602ZM593.843,39.004L536.241,39.004L536.241,150.684L593.843,150.684C600.081,150.684 605.138,145.763 605.138,139.692L605.138,104.742L605.137,104.742L605.137,100.21C605.137,97.53 603.28,95.295 600.759,94.593C603.28,93.891 605.137,91.656 605.137,88.976L605.137,84.946L605.138,84.946L605.138,49.996C605.138,43.925 600.081,39.004 593.843,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M912.568,125.846L891.553,125.846L891.553,63.843L912.568,63.843L912.568,125.846ZM922.587,39.004L882.686,39.004C874.706,39.004 868.236,45.3 868.236,53.066L868.236,136.622C868.236,144.388 874.706,150.684 882.686,150.684L922.587,150.684C930.568,150.684 937.037,144.388 937.037,136.622L937.037,53.066C937.037,45.3 930.568,39.004 922.587,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,7605.853474,3267.305072)"><path d="M0,-41.793L15.347,-41.793C16.412,-41.793 17.275,-42.647 17.275,-43.7L17.275,-73.838C17.275,-75.439 15.963,-76.737 14.344,-76.737L-43.979,-76.737C-49.098,-76.737 -53.248,-72.586 -53.248,-67.467L-53.248,-11.9C-53.248,-9.884 -51.596,-8.249 -49.558,-8.249L-37.736,-8.249C-37.586,-8.249 -37.443,-8.276 -37.298,-8.293L-3.365,-8.293C-2.574,-8.293 -1.927,-7.646 -1.927,-6.855L-1.927,8.271C-1.927,9.056 -2.564,9.693 -3.35,9.693L-34.046,9.693L-34.046,2.003C-34.046,1.004 -34.865,0.194 -35.875,0.194L-51.42,0.194C-52.43,0.194 -53.248,1.004 -53.248,2.003L-53.248,31.293C-53.248,33.309 -51.596,34.944 -49.558,34.944L8.005,34.944C13.125,34.944 17.275,30.793 17.275,25.674L17.275,-30.645C17.275,-32.246 15.963,-33.544 14.344,-33.544L-32.624,-33.544C-33.409,-33.544 -34.046,-34.18 -34.046,-34.966L-34.046,-50.048C-34.046,-50.842 -33.402,-51.486 -32.608,-51.486L-1.927,-51.486L-1.927,-43.7C-1.927,-42.647 -1.065,-41.793 0,-41.793"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M837.588,95.432L812.521,95.432L812.521,60.046L837.588,60.046L837.588,95.432ZM853.349,107.871L852.252,107.871L852.252,107.162C858.797,104.923 863.496,98.873 863.496,91.739L863.496,53.396C863.496,45.509 856.926,39.115 848.821,39.115L813.783,39.115L813.783,39.004L787.635,39.004L787.635,150.684L813.783,150.684L813.783,122.267L837.641,122.267L837.641,150.684L863.79,150.684L863.79,118.031C863.79,112.42 859.115,107.871 853.349,107.871"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.077229,0,0,3.448943,4783.240683,2521.558288)"><rect x="715.707" y="125.238" width="68.482" height="25.446"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.077229,0,0,3.448943,5710.97787,2522.971044)"><rect x="715.707" y="125.238" width="68.482" height="25.446"/></g></g></g></svg></span>
+   <div class="lang" role="group" aria-label="Lingua / Language"><button type="button" data-lang="it" aria-pressed="true">IT</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+  </div>
+  <div class="prog-bar"><i id="progFill"></i></div>
+  <ol class="steps wrap" id="steps"></ol>
+ </header>
+
+ <main class="wrap">
+ <form id="f" novalidate>
+  <section class="step" data-step="1" aria-labelledby="h1s">
+   <h2 id="h1s" data-t="s1">Scegli la serata</h2>
+   <ol class="prog" id="dates" role="radiogroup" aria-labelledby="h1s"></ol>
+   <button type="button" class="more" id="more" data-t="more">Altre date</button>
+   <label class="f" id="otherBox" hidden style="margin-top:16px"><span data-t="otherDate">Un'altra data</span><input type="date" id="otherDate"></label>
+   <p class="err" id="e-date"></p>
+  </section>
+
+  <section class="step" data-step="2" aria-labelledby="h2s" hidden>
+   <h2 id="h2s" data-t="s2">Quanti siete</h2>
+   <p class="pick" id="pick2"></p>
+   <div class="count">
+    <button type="button" id="minus" aria-label="−1">−</button>
+    <div class="n"><input id="pp" type="number" inputmode="numeric" min="1" max="99" value="2" aria-labelledby="h2s" enterkeyhint="done"><span class="u" id="ppU" data-t="ppl">persone</span></div>
+    <button type="button" id="plus" aria-label="+1">+</button>
+   </div>
+   <p class="note" id="bigGroup" hidden></p>
+   <button type="button" class="go" id="go2" data-t="next">Avanti</button>
+  </section>
+
+  <section class="step" data-step="3" aria-labelledby="h3s" hidden>
+   <h2 id="h3s" data-t="s3">A che ora arrivate</h2>
+   <p class="pick" id="pick3"></p>
+   <div class="times" id="times" role="radiogroup" aria-labelledby="h3s"></div>
+   <p class="after" data-t="after">Dopo mezzanotte resta la serata che hai scelto.</p>
+   <p class="err" id="e-time"></p>
+  </section>
+
+  <section class="step" data-step="4" aria-labelledby="h4s" hidden>
+   <h2 id="h4s" data-t="s4">I tuoi dati</h2>
+   <p class="pick" id="pick4"></p>
+   <p class="saved" id="saved" hidden></p>
+   <label class="f"><span data-t="name">Nome e cognome</span><input type="text" id="name" autocomplete="name" autocapitalize="words" maxlength="80" enterkeyhint="next" required></label>
+   <p class="err" id="e-name"></p>
+   <label class="f"><span data-t="phone">Cellulare</span><input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" enterkeyhint="next" required></label>
+   <p class="err" id="e-phone"></p>
+   <label class="f"><span data-t="email">Email</span><input type="email" id="email" autocomplete="email" autocapitalize="none" autocorrect="off" maxlength="120" enterkeyhint="next"></label>
+   <p class="err" id="e-email"></p>
+   <label class="f"><span data-t="occ">Occasione</span><select id="occ"></select></label>
+   <label class="f"><span data-t="notes">Richieste particolari</span><textarea id="notes" maxlength="500"></textarea></label>
+   <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
+   <label class="ck"><input type="checkbox" id="privacy" required><span data-t-html="privacy">Ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.</span></label>
+   <p class="err" id="e-privacy"></p>
+   <label class="ck"><input type="checkbox" id="mkt"><span data-t="mkt">Voglio ricevere via email le serate e gli eventi di Bamboo (facoltativo).</span></label>
+   <button class="go" id="send" type="submit" data-t="send">Invia richiesta</button>
+   <p class="fine" data-t="fine">Si avvisa la gentile clientela che l'invio del modulo non garantisce il tavolo: la prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.</p>
+   <p class="err" id="e-send" role="alert"></p>
+  </section>
+ </form>
+
+ <section class="done" id="done" hidden tabindex="-1" aria-labelledby="t-head">
+  <h2 class="sr" id="t-head" data-t="okT">Richiesta inviata</h2>
+  <div class="ticket">
+   <div class="t-brand"><span>Bamboo Lounge Bistrot</span><span class="ast" aria-hidden="true">✱</span></div>
+   <p class="t-date" id="tDate"></p>
+   <p class="t-ev" id="tEv"></p>
+   <p class="t-meta" id="tMeta"></p>
+   <div class="t-cut" aria-hidden="true"></div>
+   <div class="t-code"><span data-t="code">Codice</span><b id="code"></b><button type="button" id="copy" data-t="copy">Copia</button></div>
+  </div>
+  <p class="status" data-t="okP">Richiesta inviata. Ti scriviamo su WhatsApp per confermare: mostra la conferma all'ingresso.</p>
+  <p class="demo" id="demo" hidden data-t="demo">Modalità prova: il collegamento al gestionale non è ancora attivo, la richiesta NON è stata salvata.</p>
+  <div class="acts">
+   <a class="wa" id="waBtn" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg><span data-t="waBtn">Scrivici su WhatsApp</span></a>
+   <button class="again" id="again" type="button" data-t="again">Prenota un'altra serata</button>
+  </div>
+ </section>
+ </main>
+
+ <footer class="foot wrap">
+  <p>Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, 40123 Bologna</p>
+  <p><a href="https://bamboolounge.github.io/" data-t="menu">Drink list</a>, <a href="privacy.html" data-t="priv">privacy</a><span class="waFoot"></span></p>
+ </footer>
+</div>
 
 <script>
 {
 /* ================= CONFIGURAZIONE: modifica qui ================= */
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyup0K-Ax47_W6V7t8PPlKfhcSndTQp_Dv0ziS3rJmuCmx7FhwI0ik1_knVBswGGTTM/exec';     /* URL della web app Apps Script (finisce con /exec). Vuoto = modalità prova */
+const HERO_MEDIA = '';               /* foto o video del locale per la copertina, es. 'img/bamboo.jpg' o 'img/bamboo.mp4'. Vuoto = solo logo */
 const OPEN_DAYS = [0,3,4,5,6];       /* serate aperte: 0=dom 1=lun 2=mar 3=mer 4=gio 5=ven 6=sab (lun e mar chiusi) */
 const TIMES = ['19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30','23:00','23:30','00:00','00:30'];
 const SAME_DAY_UNTIL = '21:00';      /* oltre quest'ora non si prenota per la sera stessa */
 const DAYS_SHOWN = 8;                /* serate visibili subito */
 const DAYS_MORE = 21;                /* serate visibili dopo "Altre date" */
-const MAX_AHEAD_DAYS = 90;           /* fino a quanti giorni avanti si può prenotare */
+const MAX_AHEAD_DAYS = 90;
 const MAX_PEOPLE = 99;               /* limite tecnico, allineato a Code.gs */
 const BIG_GROUP = 20;                /* da qui in su: si prenota lo stesso, ma consigliamo di contattarci */
 const CLOSED = [];                   /* date chiuse, es. ['2026-12-24'] */
@@ -242,13 +293,17 @@ const CONTACT_WA = '393716609596';   /* WhatsApp del locale (solo cifre, con 39)
 /* ================================================================ */
 
 const T = {
- it:{title:'Prenota un tavolo',sub:'Il tuo tavolo per le serate di Bamboo. Mandaci la richiesta, al resto pensiamo noi.',when:'Scegli la serata',more:'Altre date',less:'Meno date',otherDate:"Un'altra data",time:'A che ora arrivate',after:'Dopo mezzanotte resta la serata che hai scelto.',people:'Quanti siete',ppl:'persone',ppl1:'persona',you:'I tuoi dati',name:'Nome e cognome',phone:'Cellulare',email:'Email',occ:'Occasione',notes:'Richieste particolari',
+ it:{cta:'Prenota un tavolo',addr:'Via Alfredo Testoni 5/A, Bologna. Aperti da mercoledì a domenica.',tonight:'Stasera',tomorrowCap:'Domani',
+  steps:['Serata','Ospiti','Orario','Dati'],s1:'Scegli la serata',s2:'Quanti siete',s3:'A che ora arrivate',s4:'I tuoi dati',next:'Avanti',back:'Indietro',
+  more:'Altre date',less:'Meno date',otherDate:"Un'altra data",after:'Dopo mezzanotte resta la serata che hai scelto.',ppl:'persone',ppl1:'persona',
+  name:'Nome e cognome',phone:'Cellulare',email:'Email',occ:'Occasione',notes:'Richieste particolari',
   privacy:'Ho letto l\'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.',
   mkt:'Voglio ricevere via email le serate e gli eventi di Bamboo (facoltativo).',send:'Invia richiesta',sending:'Invio in corso…',
   fine:"Si avvisa la gentile clientela che l'invio del modulo non garantisce il tavolo: la prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
   okT:'Richiesta inviata',okP:"Richiesta inviata. Ti scriviamo su WhatsApp per confermare: mostra la conferma all'ingresso.",again:"Prenota un'altra serata",menu:'Drink list',priv:'privacy',code:'Codice',copy:'Copia',copied:'Copiato',waBtn:'Scrivici su WhatsApp',
   demo:'Modalità prova: il collegamento al gestionale non è ancora attivo, la richiesta NON è stata salvata.',
   today:'stasera',tomorrow:'domani',noEvent:'Serata Bamboo',
+  pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'persona':'persone'}`,pickTime:t=>`alle ${t}`,
   meta:(time,n,name)=>`Arrivo alle ${time}, ${n} ${n===1?'persona':'persone'}, a nome ${name}`,
   big:n=>`Per gruppi da ${n} persone in su puoi inviare la richiesta, ma ti consigliamo di scriverci anche`,bigWa:'su WhatsApp',
   occs:['Nessuna in particolare','Compleanno','Anniversario','Addio al celibato o nubilato','Serata di lavoro','Altro'],
@@ -257,13 +312,17 @@ const T = {
   eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi: scegline un\'altra.',eDateRange:'Questa data non è prenotabile.',eTime:'Scegli a che ora arrivate.',eName:'Scrivi nome e cognome.',ePhone:'Scrivi il numero con il prefisso, per esempio +39 333 123 4567.',eEmail:'Controlla l\'email: manca qualcosa.',ePrivacy:'Per gestire la prenotazione serve il consenso.',eMkt:'Per ricevere le serate via email scrivi il tuo indirizzo email.',
   eSend:'La richiesta non è partita. Riprova tra un attimo o scrivici su WhatsApp.',eDup:id=>`Hai già una richiesta per quella serata (codice ${id}). Per cambiarla scrivici su WhatsApp.`,eLimit:'Oggi da questo numero sono arrivate troppe richieste. Scrivici su WhatsApp.',eSrv:'Qualche dato non torna: controlla il modulo.',
   locale:'it-IT'},
- en:{title:'Book a table',sub:"Your table for Bamboo nights. Send us your request, we'll take care of the rest.",when:'Pick a night',more:'More dates',less:'Fewer dates',otherDate:'Another date',time:'What time are you arriving',after:'After midnight it still counts as the night you picked.',people:'How many of you',ppl:'people',ppl1:'person',you:'Your details',name:'Full name',phone:'Mobile',email:'Email',occ:'Occasion',notes:'Special requests',
+ en:{cta:'Book a table',addr:'Via Alfredo Testoni 5/A, Bologna. Open Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
+  steps:['Night','Guests','Time','Details'],s1:'Pick a night',s2:'How many of you',s3:'What time are you arriving',s4:'Your details',next:'Next',back:'Back',
+  more:'More dates',less:'Fewer dates',otherDate:'Another date',after:'After midnight it still counts as the night you picked.',ppl:'people',ppl1:'person',
+  name:'Full name',phone:'Mobile',email:'Email',occ:'Occasion',notes:'Special requests',
   privacy:'I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a> and agree to my data being used to handle the booking.',
   mkt:'Send me Bamboo nights and events by email (optional).',send:'Send request',sending:'Sending…',
   fine:'Please note: sending this form does not guarantee a table. Your booking is valid only once we confirm it on WhatsApp — please show the confirmation at the door.',
   okT:'Request sent',okP:'Request sent. We will message you on WhatsApp to confirm: show the confirmation at the door.',again:'Book another night',menu:'Drink list',priv:'privacy',code:'Code',copy:'Copy',copied:'Copied',waBtn:'Message us on WhatsApp',
   demo:'Test mode: the booking system is not connected yet, this request was NOT saved.',
   today:'tonight',tomorrow:'tomorrow',noEvent:'Bamboo night',
+  pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'person':'people'}`,pickTime:t=>`at ${t}`,
   meta:(time,n,name)=>`Arriving at ${time}, ${n} ${n===1?'person':'people'}, under ${name}`,
   big:n=>`For groups of ${n} or more you can still send the request, but we recommend also messaging us`,bigWa:'on WhatsApp',
   occs:['Nothing special','Birthday','Anniversary','Stag or hen party','Work night out','Other'],
@@ -276,6 +335,7 @@ const T = {
 const OCC_KEYS = ['','compleanno','anniversario','addio','lavoro','altro'];
 
 const $ = id => document.getElementById(id);
+const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const pad = n => String(n).padStart(2,'0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -286,14 +346,13 @@ const t0 = Date.now();
 
 let lang = 'it';
 try { lang = localStorage.getItem('bamboo-lang') || ((navigator.language||'it').toLowerCase().startsWith('it') ? 'it' : 'en'); } catch(e) {}
-const st = {date:'', time:'', people:2};
+const st = {date:'', time:'', people:2, step:0};   /* step 0 = copertina */
 let EVENTS = {}, showMore = false;
 
-/* Nomi dal calendario: "PIZZA PARADISE" diventa "Pizza Paradise", "Karaoke in the Mix" resta com'è */
 const tidy = s => /[a-zà-ù]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s(\-\/])([a-zà-ù])/g, (m,a,b) => a + b.toUpperCase());
 const evOf = s => { const e = EVENTS[s]; if (!e) return null; return {name: (e.n||[]).map(tidy).join(', '), note: e.t || ''}; };
+const evText = s => { const e = evOf(s); return e ? (e.name || e.note) : ''; };
 
-/* Serata = data della sera: chi arriva alle 00:30 di sabato notte prenota la serata di sabato. */
 function nowRome(){ return new Date(new Date().toLocaleString('en-US', {timeZone:'Europe/Rome'})); }
 function firstNight(){
  const n = nowRome(), d = new Date(n.getFullYear(), n.getMonth(), n.getDate());
@@ -308,21 +367,79 @@ function nights(count){
  for (let i=0; out.length < count && i < MAX_AHEAD_DAYS; i++, d.setDate(d.getDate()+1)) if (isOpen(d)) out.push(new Date(d));
  return out;
 }
-function relDay(d){
- const n = nowRome(), diff = Math.round((d - new Date(n.getFullYear(), n.getMonth(), n.getDate()))/864e5);
- return diff === 0 ? T[lang].today : diff === 1 ? T[lang].tomorrow : '';
-}
+function relDiff(d){ const n = nowRome(); return Math.round((d - new Date(n.getFullYear(), n.getMonth(), n.getDate()))/864e5); }
 const longDate = s => cap(fromIso(s).toLocaleDateString(T[lang].locale, {weekday:'long', day:'numeric', month:'long'}));
 
+/* ---------- copertina ---------- */
+function renderLanding(){
+ const t = T[lang], first = nights(1)[0];
+ if (!first) { $('next').hidden = true; return; }
+ const v = iso(first), ev = evText(v), diff = relDiff(first);
+ const when = diff === 0 ? t.tonight : diff === 1 ? t.tomorrowCap : cap(first.toLocaleDateString(t.locale,{weekday:'long', day:'numeric'}));
+ $('next').hidden = !ev;
+ $('next').innerHTML = ev ? `${esc(when)} <b>${esc(ev)}</b>` : '';
+}
+if (HERO_MEDIA) {
+ $('media').hidden = false;
+ $('media').innerHTML = /\.(mp4|webm|mov)$/i.test(HERO_MEDIA)
+  ? `<video src="${HERO_MEDIA}" autoplay muted loop playsinline aria-hidden="true"></video>`
+  : `<img src="${HERO_MEDIA}" alt="">`;
+}
+
+/* ---------- passi ---------- */
+const MAX_STEP = () => st.date ? (st.time ? 4 : 3) : 1;
+function renderSteps(){
+ const t = T[lang];
+ $('steps').innerHTML = t.steps.map((s,i) => {
+  const n = i+1, cur = n === st.step, ok = n < st.step || (n <= MAX_STEP() && n !== st.step);
+  return `<li><button type="button" data-go="${n}" ${cur ? 'aria-current="step"' : ''} class="${ok ? 'ok' : ''}" ${n > MAX_STEP() ? 'disabled' : ''}><span>${pad(n)}</span>${esc(s)}</button></li>`;
+ }).join('');
+ $('progFill').style.width = (st.step / 4 * 100) + '%';
+}
+function renderPicks(){
+ const t = T[lang];
+ const d = st.date ? t.pickDate(esc(longDate(st.date)), esc(evText(st.date))) : '';
+ $('pick2').innerHTML = d;
+ $('pick3').innerHTML = d ? `${d}. ${esc(t.pickPpl(st.people))}` : '';
+ $('pick4').innerHTML = d && st.time ? `${d}. ${esc(t.pickPpl(st.people))} ${esc(t.pickTime(st.time))}` : '';
+}
+function show(step, opts = {}){
+ const prev = st.step;
+ st.step = step;
+ $('land').hidden = step !== 0;
+ $('app').hidden = step === 0;
+ $$('.step').forEach(s => {
+  const on = +s.dataset.step === step;
+  s.hidden = !on;
+  s.classList.remove('in','back-in');
+  if (on && prev && prev !== step) { void s.offsetWidth; s.classList.add(step > prev ? 'in' : 'back-in'); }
+ });
+ $('done').hidden = true; $('f').hidden = step === 0;
+ renderSteps(); renderPicks();
+ if (!opts.fromHistory) history.pushState({step}, '', step ? '#' + step : location.pathname + location.search);
+ window.scrollTo(0, 0);
+ const h = document.querySelector(`.step[data-step="${step}"] h2`);
+ if (h && !opts.noFocus) { h.setAttribute('tabindex','-1'); h.focus({preventScroll:true}); }
+}
+window.addEventListener('popstate', e => {
+ if (!$('done').hidden) { show(0, {fromHistory:true}); return; }
+ const s = e.state && typeof e.state.step === 'number' ? e.state.step : 0;
+ show(Math.min(s, MAX_STEP()), {fromHistory:true});
+});
+$('start').addEventListener('click', () => show(1));
+$('back').addEventListener('click', () => history.back());
+$('steps').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b && !b.disabled) show(+b.dataset.go); });
+
+/* ---------- 1. serata ---------- */
 function renderDates(){
  const t = T[lang], list = nights(showMore ? DAYS_MORE : DAYS_SHOWN);
  let month = -1, html = '';
  for (const d of list) {
   if (d.getMonth() !== month) { month = d.getMonth(); html += `<li class="mo" aria-hidden="true">${esc(cap(d.toLocaleDateString(t.locale,{month:'long'})))}</li>`; }
-  const v = iso(d), ev = evOf(v), rel = relDay(d);
+  const v = iso(d), ev = evOf(v), diff = relDiff(d), rel = diff === 0 ? t.today : diff === 1 ? t.tomorrow : '';
   const wd = d.toLocaleDateString(t.locale,{weekday:'short'}).replace('.','');
   const name = ev && ev.name ? esc(ev.name) + (ev.note ? `<small>${esc(ev.note)}</small>` : '') : ev && ev.note ? esc(ev.note) : '';
-  const label = `${cap(d.toLocaleDateString(t.locale,{weekday:'long',day:'numeric',month:'long'}))}${ev ? ', ' + (ev.name || ev.note) : ''}`;
+  const label = `${longDate(v)}${ev ? ', ' + (ev.name || ev.note) : ''}`;
   html += `<li><label class="night"><input type="radio" name="date" value="${v}" aria-label="${esc(label)}" ${st.date===v?'checked':''}><span class="d" aria-hidden="true"><b>${d.getDate()}</b><i>${esc(wd)}</i></span><span class="e${name ? '' : ' none'}" aria-hidden="true">${name || esc(t.noEvent)}</span><span class="w" aria-hidden="true">${esc(rel)}</span></label></li>`;
  }
  $('dates').innerHTML = html;
@@ -333,9 +450,19 @@ function renderDates(){
  $('otherBox').hidden = !showMore && !(st.date && !inList);
  if (st.date && !inList) $('otherDate').value = st.date;
 }
-function renderTimes(){
- $('times').innerHTML = TIMES.map(v => `<label class="slot"><input type="radio" name="time" value="${v}" ${st.time===v?'checked':''}><span>${v}</span></label>`).join('');
-}
+let advanceT;
+$('dates').addEventListener('click', e => {
+ if (!e.target.matches('input[name=date]')) return;   /* click, non change: anche ritoccare la stessa serata fa andare avanti */
+ st.date = e.target.value; err('date','');
+ clearTimeout(advanceT); advanceT = setTimeout(() => show(2), 260);
+});
+$('more').addEventListener('click', () => { showMore = !showMore; renderDates(); });
+$('otherDate').addEventListener('change', e => {
+ const m = checkDate(e.target.value); err('date', m);
+ if (!m) { st.date = e.target.value; renderDates(); clearTimeout(advanceT); advanceT = setTimeout(() => show(2), 260); }
+});
+
+/* ---------- 2. ospiti ---------- */
 function renderPeople(){
  const t = T[lang];
  if (document.activeElement !== $('pp')) $('pp').value = st.people;
@@ -346,38 +473,26 @@ function renderPeople(){
  b.hidden = st.people < BIG_GROUP;
  b.innerHTML = esc(t.big(BIG_GROUP)) + (CONTACT_WA ? ` <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">${esc(t.bigWa)}</a>` : '') + '.';
 }
-function render(){
- const t = T[lang];
- document.documentElement.lang = lang;
- $('b-it').setAttribute('aria-pressed', lang==='it'); $('b-en').setAttribute('aria-pressed', lang==='en');
- document.querySelectorAll('[data-t]').forEach(el => { const v = t[el.dataset.t]; if (typeof v === 'string') el.textContent = v; });
- document.querySelectorAll('[data-t-html]').forEach(el => { el.innerHTML = t[el.dataset.tHtml]; });
- document.title = 'Bamboo Lounge · ' + t.title;
- const occ = $('occ').value;
- $('occ').innerHTML = t.occs.map((o,i) => `<option value="${OCC_KEYS[i]}">${esc(o)}</option>`).join('');
- $('occ').value = occ;
- $('waFoot').innerHTML = CONTACT_WA ? `, <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">WhatsApp</a>` : '';
- $('after').hidden = !(st.time && +st.time.slice(0,2) < 6);
- renderDates(); renderTimes(); renderPeople(); renderSaved();
- if (!$('done').hidden) renderDone();
-}
-function setLang(l){ lang = l; try { localStorage.setItem('bamboo-lang', l); } catch(e) {} render(); }
-$('b-it').addEventListener('click', () => setLang('it'));
-$('b-en').addEventListener('click', () => setLang('en'));
-
-/* ---- interazioni ---- */
-$('dates').addEventListener('change', e => { if (e.target.name === 'date') { st.date = e.target.value; err('date',''); } });
-$('more').addEventListener('click', () => { showMore = !showMore; renderDates(); });
-$('otherDate').addEventListener('change', e => { st.date = e.target.value; err('date', checkDate(st.date)); renderDates(); });
-$('times').addEventListener('change', e => { st.time = e.target.value; err('time',''); $('after').hidden = !(+st.time.slice(0,2) < 6); });
 $('minus').addEventListener('click', () => { st.people = Math.max(1, st.people-1); renderPeople(); });
 $('plus').addEventListener('click', () => { st.people = Math.min(MAX_PEOPLE, st.people+1); renderPeople(); });
 $('pp').addEventListener('input', e => { const n = parseInt(e.target.value, 10); if (n >= 1) { st.people = Math.min(MAX_PEOPLE, n); renderPeople(); } });
 $('pp').addEventListener('blur', () => { $('pp').value = st.people; });
+$('go2').addEventListener('click', () => show(3));
+
+/* ---------- 3. orario ---------- */
+function renderTimes(){
+ $('times').innerHTML = TIMES.map(v => `<label class="slot"><input type="radio" name="time" value="${v}" ${st.time===v?'checked':''}><span>${v}</span></label>`).join('');
+}
+$('times').addEventListener('click', e => {
+ if (!e.target.matches('input[name=time]')) return;
+ st.time = e.target.value; err('time','');
+ clearTimeout(advanceT); advanceT = setTimeout(() => show(4), 260);
+});
+
+/* ---------- 4. dati ---------- */
 ['name','phone','email'].forEach(k => $(k).addEventListener('input', () => err(k,'')));
 $('privacy').addEventListener('change', () => err('privacy',''));
 $('mkt').addEventListener('change', () => { if (!$('mkt').checked) err('email',''); });
-
 function err(k, msg){
  const el = $('e-'+k); if (el) el.textContent = msg || '';
  if (['name','phone','email'].includes(k)) $(k).setAttribute('aria-invalid', msg ? 'true' : 'false');
@@ -398,10 +513,11 @@ function normPhone(raw){
  return /^\+\d{8,15}$/.test(p) ? p : '';
 }
 function validate(){
- const t = T[lang]; let first = null;
+ const t = T[lang];
+ if (checkDate(st.date)) { show(1); err('date', checkDate(st.date)); return false; }
+ if (!st.time) { show(3); err('time', t.eTime); return false; }
+ let first = null;
  const fail = (k, m, el) => { err(k, m); if (m && !first) first = el; };
- fail('date', checkDate(st.date), $('s-date'));
- fail('time', st.time ? '' : t.eTime, $('s-time'));
  fail('name', $('name').value.trim().length >= 2 ? '' : t.eName, $('name'));
  fail('phone', normPhone($('phone').value) ? '' : t.ePhone, $('phone'));
  const em = $('email').value.trim();
@@ -410,8 +526,6 @@ function validate(){
  if (first) { first.scrollIntoView({behavior:'smooth', block:'center'}); if (first.matches('input')) setTimeout(() => first.focus({preventScroll:true}), 350); }
  return !first;
 }
-
-/* ---- dati ricordati solo sul telefono del cliente ---- */
 function renderSaved(){
  const g = store.get('bamboo-guest'), t = T[lang];
  $('saved').hidden = !(g && g.name && $('name').value === g.name);
@@ -423,30 +537,48 @@ $('saved').addEventListener('click', e => {
 });
 (() => { const g = store.get('bamboo-guest'); if (g) { $('name').value = g.name || ''; $('phone').value = g.phone || ''; $('email').value = g.email || ''; } })();
 
-/* ---- eventi dal calendario del locale ---- */
+/* ---------- lingua ---------- */
+function render(){
+ const t = T[lang];
+ document.documentElement.lang = lang;
+ $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+ $$('[data-t]').forEach(el => { const v = t[el.dataset.t]; if (typeof v === 'string') el.textContent = v; });
+ $$('[data-t-html]').forEach(el => { el.innerHTML = t[el.dataset.tHtml]; });
+ document.title = 'Bamboo Lounge · ' + t.cta;
+ $('back').setAttribute('aria-label', t.back);
+ const occ = $('occ').value;
+ $('occ').innerHTML = t.occs.map((o,i) => `<option value="${OCC_KEYS[i]}">${esc(o)}</option>`).join('');
+ $('occ').value = occ;
+ $$('.waFoot').forEach(el => el.innerHTML = CONTACT_WA ? `, <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">WhatsApp</a>` : '');
+ renderLanding(); renderDates(); renderTimes(); renderPeople(); renderSaved(); renderSteps(); renderPicks();
+ if (!$('done').hidden) renderDone();
+}
+$$('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; try { localStorage.setItem('bamboo-lang', lang); } catch(e) {} render(); }));
+
+/* ---------- eventi dal calendario del locale ---------- */
 async function loadEvents(){
  if (!ENDPOINT) return;
  try {
   const c = JSON.parse(sessionStorage.getItem('bamboo-events') || 'null');
-  if (c && Date.now() - c.at < 6e5) { EVENTS = c.ev; renderDates(); return; }
+  if (c && Date.now() - c.at < 6e5) { EVENTS = c.ev; renderLanding(); renderDates(); renderPicks(); return; }
  } catch(e) {}
  try {
   const j = await (await fetch(ENDPOINT + '?events=1')).json();
   if (j && j.ok && j.events) {
    EVENTS = j.events;
    try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), ev:EVENTS})); } catch(e) {}
-   renderDates();
+   renderLanding(); renderDates(); renderPicks();
   }
  } catch(e) { /* senza eventi la pagina funziona uguale */ }
 }
 
-/* ---- invio ---- */
+/* ---------- invio ---------- */
 let last = null;
 function renderDone(){
  if (!last) return;
- const t = T[lang], ev = evOf(last.date);
+ const t = T[lang];
  $('tDate').textContent = longDate(last.date);
- $('tEv').textContent = ev ? (ev.name || ev.note) : t.noEvent;
+ $('tEv').textContent = evText(last.date) || t.noEvent;
  $('tMeta').textContent = t.meta(last.time, last.people, last.name);
  $('waBtn').hidden = !CONTACT_WA;
  $('waBtn').href = `https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(t.waMsg($('code').textContent, longDate(last.date) + ', ' + last.time))}`;
@@ -462,7 +594,7 @@ $('f').addEventListener('submit', async e => {
  $('e-send').textContent = '';
  if (!validate()) return;
  const t = T[lang];
- const data = {v:3, date:st.date, time:st.time, people:st.people, type:'', name:$('name').value.trim(), phone:normPhone($('phone').value),
+ const data = {v:4, date:st.date, time:st.time, people:st.people, type:'', name:$('name').value.trim(), phone:normPhone($('phone').value),
   email:$('email').value.trim(), occasion:$('occ').value, notes:$('notes').value.trim(), lang, privacy:true, marketing:$('mkt').checked,
   hp:$('website').value, ms:Date.now()-t0};
  const btn = $('send'); busy = true; btn.setAttribute('aria-busy','true'); btn.textContent = t.sending;
@@ -477,7 +609,9 @@ $('f').addEventListener('submit', async e => {
   $('demo').hidden = !res.demo;
   renderDone();
   $('f').hidden = true; $('done').hidden = false;
-  window.scrollTo({top: $('done').offsetTop - 12, behavior:'smooth'});
+  $('progFill').style.width = '100%';
+  $$('#steps button').forEach(b => { b.disabled = true; b.removeAttribute('aria-current'); b.className = 'ok'; });
+  window.scrollTo(0, 0);
   $('done').focus({preventScroll:true});
  } catch(ex) {
   sendErr(t.eSend);
@@ -487,9 +621,10 @@ $('f').addEventListener('submit', async e => {
 });
 $('again').addEventListener('click', () => {
  st.date = ''; st.time = ''; $('notes').value = ''; $('occ').value = ''; $('privacy').checked = false;
- $('done').hidden = true; $('f').hidden = false; render(); window.scrollTo({top:0, behavior:'smooth'});
+ render(); show(1);
 });
 
+history.replaceState({step:0}, '', location.pathname + location.search);
 render();
 loadEvents();
 }
