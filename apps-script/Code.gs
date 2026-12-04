@@ -20,6 +20,7 @@ const CFG = {
   MIN_FILL_MS: 2500,          // anti-bot: moduli compilati più in fretta vengono scartati in silenzio
   RETENTION_DAYS: 365,        // cancellazione automatica (GDPR), allineata all'informativa
   PAGE_URL: 'https://bamboolounge.github.io/prenota/',
+  VENUE_PHONE: '+393716609596',   // numero WhatsApp del locale: non accettato come numero del cliente
   CLOSED_WEEKDAYS: [1, 2],    // 1 = lunedì, 2 = martedì: giorni di riposo, rifiutati anche lato server
   EVENTS_ID: '1TWq5wpbPpnppEpJ691IKOzHIdxfh3tJQ-z_b9pTJ1B0'   // foglio "Calendario EVENTI Bamboo" (letto, mai modificato)
 };
@@ -121,6 +122,7 @@ function validate_(d) {
   if (!Number.isInteger(v.people) || v.people < 1 || v.people > CFG.MAX_PEOPLE) return { ok: false, field: 'people' };
   if (v.name.length < 2) return { ok: false, field: 'name' };
   if (!v.phone) return { ok: false, field: 'phone' };
+  if (CFG.VENUE_PHONE && v.phone.replace(/\D/g, '') === CFG.VENUE_PHONE.replace(/\D/g, '')) return { ok: false, field: 'phone' };   // numero del locale
   if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) return { ok: false, field: 'email' };
   v.ok = true;
   return v;
@@ -273,8 +275,10 @@ function toXlsx_(data, name) {
   try {
     const s = tmp.getSheets()[0].setName('Prenotazioni');
     const w = data[0].length;
-    s.getRange(1, 1, data.length, w).setNumberFormat('@');
-    const fmt = (c, h) => c instanceof Date ? Utilities.formatDate(c, CFG.TZ, h === 'Ricevuta il' ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy') : String(c);
+    s.getRange(1, 1, data.length, w).setNumberFormat('@');                      // testo: orari, telefoni e codici restano come sono
+    const nCol = data[0].indexOf('Persone');
+    if (nCol >= 0) s.getRange(1, nCol + 1, data.length, 1).setNumberFormat('0');  // persone come numero, così in Excel si sommano
+    const fmt = (c, h) => c instanceof Date ? Utilities.formatDate(c, CFG.TZ, h === 'Ricevuta il' ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy') : h === 'Persone' ? (Number(c) || 0) : String(c);
     s.getRange(1, 1, data.length, w).setValues(data.map((r, i) => i === 0 ? r : r.map((c, j) => fmt(c, data[0][j]))));
     s.getRange(1, 1, 1, w).setFontWeight('bold').setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT);
     s.setFrozenRows(1);
@@ -291,6 +295,11 @@ function toXlsx_(data, name) {
 /* ----------------------------- GESTIONALE ----------------------------- */
 
 function onOpen() {
+  // il foglio "Serata" si apre sempre sulla serata di oggi
+  try {
+    const n = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.NIGHT);
+    if (n) n.getRange('B1').setValue(Utilities.parseDate(todayNight_(), CFG.TZ, 'yyyy-MM-dd'));
+  } catch (e) { /* solo lettura o foglio mancante: si va avanti */ }
   SpreadsheetApp.getUi().createMenu('Bamboo')
     .addItem('Vai alla serata di oggi', 'goTonight')
     .addItem('Mandami l\'Excel dei prossimi giorni', 'reportToMe')
