@@ -393,10 +393,12 @@ function setup() {
 
   // --- Trigger
   ScriptApp.getProjectTriggers().forEach(t => {
-    if (['dailyReport', 'purgeOld'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['dailyReport', 'purgeOld', 'onCalendarEdit'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('dailyReport').timeBased().everyDays(1).atHour(CFG.REPORT_HOUR).inTimezone(CFG.TZ).create();
   ScriptApp.newTrigger('purgeOld').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(5).inTimezone(CFG.TZ).create();
+  try { ScriptApp.newTrigger('onCalendarEdit').forSpreadsheet(CFG.EVENTS_ID).onEdit().create(); } catch (e) { console.error('trigger calendario', e); }
+  CacheService.getScriptCache().remove('events_v1');
 
   try { SpreadsheetApp.getUi().alert('Setup completato. Ora: Distribuisci > Nuova distribuzione > App web (vedi README).'); } catch (e) { /* lanciato dall'editor */ }
 }
@@ -422,7 +424,7 @@ function testInsert() {
 
 /* ------------------------- CALENDARIO EVENTI ------------------------- */
 
-/** Eventi per serata letti dal foglio "Calendario EVENTI" (cache 10 minuti). Formato: { 'yyyy-MM-dd': { n: [format...], t: 'nota' } } */
+/** Eventi per serata letti dal foglio "Calendario EVENTI" (cache 5 minuti, svuotata a ogni modifica del calendario). Formato: { 'yyyy-MM-dd': { n: [format...], t: 'nota' } } */
 function events_() {
   const cache = CacheService.getScriptCache();
   const hit = cache.get('events_v1');
@@ -432,7 +434,7 @@ function events_() {
     const vals = SpreadsheetApp.openById(CFG.EVENTS_ID).getSheets()[0].getDataRange().getDisplayValues();
     out = parseEvents_(vals, new Date());
   } catch (err) { console.error('events', err); }
-  cache.put('events_v1', JSON.stringify(out), 600);
+  cache.put('events_v1', JSON.stringify(out), 300);
   return out;
 }
 
@@ -441,11 +443,15 @@ function events_() {
  * sotto righe con "FORMAT:" seguito dal nome. Il format appartiene all'intestazione più vicina
  * a sinistra (colonna <= colonna di "FORMAT:") dell'ultima riga intestazione sopra.
  */
+/** Trigger su modifica del calendario: il sito vede subito la nuova versione. */
+function onCalendarEdit() { CacheService.getScriptCache().remove('events_v1'); }
+
 function parseEvents_(rows, now) {
   const MESI = { GENNAIO: 1, FEBBRAIO: 2, MARZO: 3, APRILE: 4, MAGGIO: 5, GIUGNO: 6, LUGLIO: 7, AGOSTO: 8, SETTEMBRE: 9, OTTOBRE: 10, NOVEMBRE: 11, DICEMBRE: 12 };
   const DAY = /^(LUNED[IÌ]|MARTED[IÌ]|MERCOLED[IÌ]|GIOVED[IÌ]|VENERD[IÌ]|SABATO|DOMENICA)\s+(\d{1,2})\s*(?:\((.+)\))?/i;
+  const LABEL = /^(FORMAT|CENA|DJ SET|GIORNI|MESE):?$/i;
   const out = {};
-  let month = 0, heads = [];
+  let month = 0, heads = [], pending = [];
   const nowY = now.getFullYear(), nowT = now.getTime();
   const iso = (m, d) => {
     let y = nowY;
@@ -461,20 +467,26 @@ function parseEvents_(rows, now) {
     if (h.note) e.t = h.note.charAt(0).toUpperCase() + h.note.slice(1).toLowerCase();
     if (name && e.n.indexOf(name) < 0) e.n.push(name);
   };
+  // le note "(NATALE)" si assegnano alla prima riga utile dopo l'intestazione: così vale anche il mese
+  // scritto sotto l'intestazione (in gennaio la riga "MESE:" sta sotto "VENERDÌ 1 / SABATO 2 / DOMENICA 3")
+  const flush = () => { pending.forEach(h => add(h, '')); pending = []; };
   rows.forEach(row => {
     const c = row.map(x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim());
-    const mi = c.findIndex(x => /^MESE:?$/i.test(x));
-    if (mi >= 0) { month = MESI[(c[mi + 1] || '').toUpperCase()] || 0; heads = []; return; }
     const hs = [];
     c.forEach((x, i) => { const m = x.match(DAY); if (m) hs.push({ col: i, day: +m[2], note: (m[3] || '').trim() }); });
-    if (hs.length) { heads = hs; hs.forEach(h => { if (h.note) add(h, ''); }); return; }
+    if (hs.length) { flush(); heads = hs; pending = hs.filter(h => h.note); return; }
+    const mi = c.findIndex(x => /^MESE:?$/i.test(x));
+    if (mi >= 0) month = MESI[(c[mi + 1] || '').toUpperCase()] || month;   // niente return: nella stessa riga possono esserci dei FORMAT
+    if (c.some(x => x)) flush();
     c.forEach((x, i) => {
-      if (/^FORMAT:?$/i.test(x) && c[i + 1] && !/^(FORMAT|CENA|DJ SET):?$/i.test(c[i + 1])) {
+      const name = c[i + 1];
+      if (/^FORMAT:?$/i.test(x) && name && !LABEL.test(name) && !/^[\W_]+$/.test(name)) {
         const h = heads.filter(h => h.col <= i).pop();
-        if (h) add(h, c[i + 1]);
+        if (h) add(h, name);
       }
     });
   });
+  flush();
   const from = Utilities.formatDate(new Date(nowT - 864e5), CFG.TZ, 'yyyy-MM-dd');
   Object.keys(out).forEach(k => { if (k < from || (!out[k].n.length && !out[k].t)) delete out[k]; });
   return out;
