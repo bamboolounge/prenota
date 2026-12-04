@@ -1,0 +1,404 @@
+/**
+ * BAMBOO LOUNGE · Gestionale prenotazioni tavoli
+ * Google Sheet + Apps Script (web app). Riceve le richieste dalla pagina
+ * https://bamboolounge.github.io/prenota/ e le scrive nel foglio "Prenotazioni".
+ *
+ * Installazione: vedi README.md (Estensioni > Apps Script, incolla, esegui setup, Distribuisci come app web).
+ */
+
+/* ======================= CONFIGURAZIONE ======================= */
+const CFG = {
+  TZ: 'Europe/Rome',
+  NOTIFY_TO: '',              // mail che ricevono ogni nuova richiesta, separate da virgola. Vuoto = proprietario del foglio
+  REPORT_TO: '',              // mail che ricevono l'Excel giornaliero. Vuoto = come NOTIFY_TO
+  REPORT_HOUR: 16,            // ora invio report .xlsx (0-23, ora italiana)
+  REPORT_DAYS: 7,             // il report copre oggi + N giorni
+  ACK_EMAIL: false,           // true = manda al cliente (se ha messo l'email) "richiesta ricevuta"
+  MAX_PEOPLE: 20,             // allineato a MAX_PEOPLE della pagina
+  MAX_AHEAD_DAYS: 90,
+  MAX_PER_PHONE_PER_DAY: 3,   // anti-spam: richieste per numero nelle 24 ore
+  MIN_FILL_MS: 2500,          // anti-bot: moduli compilati più in fretta vengono scartati in silenzio
+  RETENTION_DAYS: 365,        // cancellazione automatica (GDPR), allineata all'informativa
+  PAGE_URL: 'https://bamboolounge.github.io/prenota/'
+};
+/* ============================================================== */
+
+const SH = { BOOK: 'Prenotazioni', NIGHT: 'Serata' };
+const STATI = ['Da confermare', 'Confermata', "Lista d'attesa", 'Rifiutata', 'Annullata', 'Arrivati', 'No-show'];
+const COLS = ['ID', 'Ricevuta il', 'Serata', 'Orario', 'Persone', 'Nome', 'Telefono', 'Email', 'Tipo tavolo', 'Occasione',
+  'Note cliente', 'Stato', 'Tavolo', 'Note staff', 'Gestita da', 'Aggiornata il', 'WhatsApp', 'Lingua', 'Consenso marketing', '_ord'];
+const C = {}; COLS.forEach((n, i) => C[n] = i + 1);             // indice colonna 1-based per nome
+const OCC = { compleanno: 'Compleanno', anniversario: 'Anniversario', addio: 'Addio celibato/nubilato', lavoro: 'Lavoro', altro: 'Altro' };
+
+/* ---------------------------- WEB APP ---------------------------- */
+
+function doGet() {
+  return json_({ ok: true, service: 'bamboo-prenota' });
+}
+
+function doPost(e) {
+  try {
+    const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (d.hp || (typeof d.ms === 'number' && d.ms < CFG.MIN_FILL_MS)) return json_({ ok: true, id: fakeId_() }); // bot: finto ok
+    const v = validate_(d);
+    if (!v.ok) return json_({ ok: false, error: 'invalid', field: v.field });
+
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    let id;
+    try {
+      const sh = book_();
+      const last = sh.getLastRow();
+      const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS.length).getValues() : [];
+      const now = new Date();
+      const dayAgo = now.getTime() - 864e5;
+      let recent = 0;
+      for (const r of rows) {
+        if (String(r[C['Telefono'] - 1]).replace(/\D/g, '') !== v.phone.replace(/\D/g, '')) continue;
+        if (ymd_(r[C['Serata'] - 1]) === v.date && ['Annullata', 'Rifiutata'].indexOf(r[C['Stato'] - 1]) < 0)
+          return json_({ ok: false, error: 'dup', id: r[C['ID'] - 1] });
+        if (r[C['Ricevuta il'] - 1] instanceof Date && r[C['Ricevuta il'] - 1].getTime() > dayAgo) recent++;
+      }
+      if (recent >= CFG.MAX_PER_PHONE_PER_DAY) return json_({ ok: false, error: 'limit' });
+
+      const ids = new Set(rows.map(r => r[0]));
+      do { id = newId_(v.date); } while (ids.has(id));
+
+      const row = new Array(COLS.length).fill('');
+      row[C['ID'] - 1] = id;
+      row[C['Ricevuta il'] - 1] = now;
+      row[C['Serata'] - 1] = Utilities.parseDate(v.date, CFG.TZ, 'yyyy-MM-dd');
+      row[C['Orario'] - 1] = v.time;
+      row[C['Persone'] - 1] = v.people;
+      row[C['Nome'] - 1] = safe_(v.name);
+      row[C['Telefono'] - 1] = v.phone;
+      row[C['Email'] - 1] = safe_(v.email);
+      row[C['Tipo tavolo'] - 1] = safe_(v.type);
+      row[C['Occasione'] - 1] = OCC[v.occasion] || '';
+      row[C['Note cliente'] - 1] = safe_(v.notes);
+      row[C['Stato'] - 1] = 'Da confermare';
+      row[C['WhatsApp'] - 1] = waFormula_(v, id);
+      row[C['Lingua'] - 1] = v.lang.toUpperCase();
+      row[C['Consenso marketing'] - 1] = v.marketing ? 'Sì' : 'No';
+      row[C['_ord'] - 1] = ord_(v.time);
+      // telefono e orario restano testo: le colonne G e D sono formattate come testo da setup()
+      sh.getRange(last + 1, 1, 1, COLS.length).setValues([row]);
+    } finally {
+      lock.releaseLock();
+    }
+
+    try { notify_(v, id); } catch (err) { console.error('notify', err); }
+    if (CFG.ACK_EMAIL && v.email) { try { ack_(v, id); } catch (err) { console.error('ack', err); } }
+    return json_({ ok: true, id: id });
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, error: 'server' });
+  }
+}
+
+/* --------------------------- VALIDAZIONE -------------------------- */
+
+function validate_(d) {
+  const s = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+  const v = {
+    date: s(d.date, 10), time: s(d.time, 5), people: Number(d.people),
+    name: s(d.name, 80), phone: normPhone_(d.phone), email: s(d.email, 120).toLowerCase(),
+    type: s(d.type, 40), occasion: s(d.occasion, 20), notes: String(d.notes == null ? '' : d.notes).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 500),
+    lang: d.lang === 'en' ? 'en' : 'it', marketing: d.marketing === true
+  };
+  if (d.privacy !== true) return { ok: false, field: 'privacy' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return { ok: false, field: 'date' };
+  const today = todayNight_();
+  const diff = daysBetween_(today, v.date);
+  if (diff < 0 || diff > CFG.MAX_AHEAD_DAYS) return { ok: false, field: 'date' };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)) return { ok: false, field: 'time' };
+  if (!Number.isInteger(v.people) || v.people < 1 || v.people > CFG.MAX_PEOPLE) return { ok: false, field: 'people' };
+  if (v.name.length < 2) return { ok: false, field: 'name' };
+  if (!v.phone) return { ok: false, field: 'phone' };
+  if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) return { ok: false, field: 'email' };
+  v.ok = true;
+  return v;
+}
+
+function normPhone_(raw) {
+  let p = String(raw == null ? '' : raw).replace(/[\s().\-\/]/g, '');
+  if (p.indexOf('00') === 0) p = '+' + p.slice(2);
+  if (p[0] !== '+' && /^3\d{8,9}$/.test(p)) p = '+39' + p;
+  if (p[0] !== '+' && /^0\d{5,10}$/.test(p)) p = '+39' + p;
+  return /^\+\d{8,15}$/.test(p) ? p : '';
+}
+
+/** Neutralizza la formula injection: testo che inizia con = + - @ viene salvato come testo. */
+function safe_(x) {
+  const t = String(x == null ? '' : x);
+  return /^[=+\-@\t\r]/.test(t) ? "'" + t : t;
+}
+
+/** Serata "corrente" in ora italiana: prima delle 6 del mattino conta ancora la sera prima. */
+function todayNight_() {
+  const now = new Date();
+  const h = Number(Utilities.formatDate(now, CFG.TZ, 'H'));
+  const base = h < 6 ? new Date(now.getTime() - 6 * 3600e3) : now;
+  return Utilities.formatDate(base, CFG.TZ, 'yyyy-MM-dd');
+}
+function daysBetween_(a, b) {
+  const p = s => { const x = s.split('-').map(Number); return Date.UTC(x[0], x[1] - 1, x[2]); };
+  return Math.round((p(b) - p(a)) / 864e5);
+}
+function ymd_(d) { return d instanceof Date ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : String(d); }
+/** Chiave d'ordinamento: gli orari dopo mezzanotte vanno in fondo alla serata. */
+function ord_(time) { const x = time.split(':').map(Number); return (x[0] < 6 ? x[0] + 24 : x[0]) * 60 + x[1]; }
+
+function newId_(date) {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let r = ''; for (let i = 0; i < 3; i++) r += A[Math.floor(Math.random() * A.length)];
+  return 'B' + date.slice(5, 7) + date.slice(8, 10) + '-' + r;      // es. B1206-K7Q
+}
+function fakeId_() { return newId_(Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd')); }
+
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ----------------------------- WHATSAPP ---------------------------- */
+
+function niceDate_(iso, lang) {
+  const x = iso.split('-').map(Number);
+  const d = new Date(Date.UTC(x[0], x[1] - 1, x[2], 12));
+  const wd = lang === 'en' ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    : ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+  const mo = lang === 'en' ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    : ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  return `${wd[d.getUTCDay()]} ${x[2]} ${mo[x[1] - 1]}`;
+}
+
+function waText_(v, id) {
+  const first = v.name.split(/\s+/)[0];
+  return v.lang === 'en'
+    ? `Hi ${first}, your table at Bamboo Lounge is confirmed ✱ ${niceDate_(v.date, 'en')} night, arriving at ${v.time}, ${v.people} people. Booking code ${id}. See you there! Via Alfredo Testoni 5/A, Bologna`
+    : `Ciao ${first}, ti confermiamo il tavolo al Bamboo Lounge ✱ serata di ${niceDate_(v.date, 'it')}, arrivo alle ${v.time}, ${v.people} persone. Codice ${id}. Ti aspettiamo! Via Alfredo Testoni 5/A, Bologna`;
+}
+function waUrl_(v, id) { return 'https://wa.me/' + v.phone.replace('+', '') + '?text=' + encodeURIComponent(waText_(v, id)); }
+function waFormula_(v, id) { return '=HYPERLINK("' + waUrl_(v, id).replace(/"/g, '""') + '","Conferma su WhatsApp")'; }
+
+/* ------------------------------ EMAIL ------------------------------ */
+
+function notifyTo_() { return CFG.NOTIFY_TO || Session.getEffectiveUser().getEmail(); }
+
+function notify_(v, id) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const subj = `Nuova richiesta tavolo · ${niceDate_(v.date, 'it')} · ${v.time} · ${v.people} pax · ${v.name}`;
+  const rows = [['Codice', id], ['Serata', niceDate_(v.date, 'it')], ['Arrivo', v.time], ['Persone', v.people], ['Nome', v.name],
+    ['Telefono', v.phone], ['Email', v.email || '—'], ['Tipo tavolo', v.type || '—'], ['Occasione', OCC[v.occasion] || '—'], ['Note', v.notes || '—'],
+    ['Lingua', v.lang.toUpperCase()], ['Marketing', v.marketing ? 'Sì' : 'No']];
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px">
+    <h2 style="color:#520E0F;margin:0 0 12px">Nuova richiesta tavolo</h2>
+    <table cellpadding="6" style="border-collapse:collapse">${rows.map(r => `<tr><td style="color:#777">${esc_(r[0])}</td><td><b>${esc_(r[1])}</b></td></tr>`).join('')}</table>
+    <p><a href="${waUrl_(v, id)}" style="background:#25D366;color:#fff;padding:10px 16px;border-radius:20px;text-decoration:none;font-weight:bold">Conferma su WhatsApp</a></p>
+    <p><a href="${ss.getUrl()}">Apri il gestionale</a> e metti lo stato su <b>Confermata</b> dopo aver scritto al cliente.</p></div>`;
+  MailApp.sendEmail({ to: notifyTo_(), subject: subj, htmlBody: html, name: 'Bamboo Prenotazioni' });
+}
+
+function ack_(v, id) {
+  const en = v.lang === 'en';
+  const subj = en ? `Bamboo Lounge · table request received (${id})` : `Bamboo Lounge · richiesta tavolo ricevuta (${id})`;
+  const body = en
+    ? `Hi ${v.name.split(/\s+/)[0]},\n\nwe received your request for ${niceDate_(v.date, 'en')} night, arriving at ${v.time}, ${v.people} people.\nThis is not a confirmation yet: we will message you on WhatsApp.\n\nCode: ${id}\nBamboo Lounge Bistrot · Via Alfredo Testoni 5/A, Bologna`
+    : `Ciao ${v.name.split(/\s+/)[0]},\n\nabbiamo ricevuto la tua richiesta per la serata di ${niceDate_(v.date, 'it')}, arrivo alle ${v.time}, ${v.people} persone.\nNon è ancora una conferma: ti scriviamo su WhatsApp.\n\nCodice: ${id}\nBamboo Lounge Bistrot · Via Alfredo Testoni 5/A, Bologna`;
+  MailApp.sendEmail({ to: v.email, subject: subj, body: body, name: 'Bamboo Lounge' });
+}
+
+function esc_(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+
+/* --------------------------- REPORT EXCEL --------------------------- */
+
+/** Trigger giornaliero: manda l'Excel delle prenotazioni da oggi a +REPORT_DAYS. */
+function dailyReport() { sendReport_(CFG.REPORT_TO || notifyTo_()); }
+
+/** Dal menu: manda l'Excel a chi lo chiede. */
+function reportToMe() {
+  const me = Session.getActiveUser().getEmail() || notifyTo_();
+  const n = sendReport_(me);
+  SpreadsheetApp.getUi().alert(`Excel inviato a ${me} (${n} prenotazioni).`);
+}
+
+function sendReport_(to) {
+  const sh = book_();
+  const last = sh.getLastRow();
+  const from = todayNight_();
+  const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS.length).getValues() : [];
+  const keep = rows.filter(r => {
+    const k = daysBetween_(from, ymd_(r[C['Serata'] - 1]));
+    return k >= 0 && k <= CFG.REPORT_DAYS && ['Annullata', 'Rifiutata'].indexOf(r[C['Stato'] - 1]) < 0;
+  }).sort((a, b) => (a[C['Serata'] - 1] - b[C['Serata'] - 1]) || (a[C['_ord'] - 1] - b[C['_ord'] - 1]));
+
+  const out = ['Serata', 'Orario', 'Persone', 'Nome', 'Telefono', 'Stato', 'Tavolo', 'Tipo tavolo', 'Occasione', 'Note cliente', 'Note staff', 'ID', 'Email', 'Ricevuta il'];
+  const data = [out].concat(keep.map(r => out.map(h => r[C[h] - 1])));
+  const blob = toXlsx_(data, `Bamboo_Prenotazioni_${from}`);
+
+  const byNight = {};
+  keep.forEach(r => {
+    const k = ymd_(r[C['Serata'] - 1]);
+    byNight[k] = byNight[k] || { req: 0, conf: 0, pax: 0, todo: 0 };
+    byNight[k].req++;
+    if (['Confermata', 'Arrivati'].indexOf(r[C['Stato'] - 1]) >= 0) { byNight[k].conf++; byNight[k].pax += Number(r[C['Persone'] - 1]) || 0; }
+    if (r[C['Stato'] - 1] === 'Da confermare') byNight[k].todo++;
+  });
+  const lines = Object.keys(byNight).sort().map(k => {
+    const x = byNight[k];
+    return `<tr><td>${esc_(niceDate_(k, 'it'))}</td><td align="right">${x.req}</td><td align="right">${x.conf}</td><td align="right">${x.pax}</td><td align="right"${x.todo ? ' style="color:#b00;font-weight:bold"' : ''}>${x.todo}</td></tr>`;
+  }).join('');
+  const html = `<div style="font-family:Arial,sans-serif;font-size:14px">
+    <h2 style="color:#520E0F">Prenotazioni Bamboo · prossimi ${CFG.REPORT_DAYS} giorni</h2>
+    ${lines ? `<table cellpadding="6" style="border-collapse:collapse" border="1"><tr><th>Serata</th><th>Richieste</th><th>Confermate</th><th>Persone attese</th><th>Da confermare</th></tr>${lines}</table>` : '<p>Nessuna prenotazione.</p>'}
+    <p>In allegato l'Excel. <a href="${SpreadsheetApp.getActiveSpreadsheet().getUrl()}">Apri il gestionale</a></p></div>`;
+  MailApp.sendEmail({ to: to, subject: `Bamboo · prenotazioni dal ${niceDate_(from, 'it')} (${keep.length})`, htmlBody: html, attachments: [blob], name: 'Bamboo Prenotazioni' });
+  return keep.length;
+}
+
+/** Crea un foglio temporaneo, lo esporta in .xlsx e lo cestina. */
+function toXlsx_(data, name) {
+  const tmp = SpreadsheetApp.create(name);
+  try {
+    const s = tmp.getSheets()[0].setName('Prenotazioni');
+    const w = data[0].length;
+    s.getRange(1, 1, data.length, w).setNumberFormat('@');
+    const fmt = (c, h) => c instanceof Date ? Utilities.formatDate(c, CFG.TZ, h === 'Ricevuta il' ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy') : String(c);
+    s.getRange(1, 1, data.length, w).setValues(data.map((r, i) => i === 0 ? r : r.map((c, j) => fmt(c, data[0][j]))));
+    s.getRange(1, 1, 1, w).setFontWeight('bold').setBackground('#520E0F').setFontColor('#F4EAD6');
+    s.setFrozenRows(1);
+    s.autoResizeColumns(1, w);
+    SpreadsheetApp.flush();
+    const url = 'https://docs.google.com/spreadsheets/d/' + tmp.getId() + '/export?format=xlsx';
+    const res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+    return res.getBlob().setName(name + '.xlsx');
+  } finally {
+    DriveApp.getFileById(tmp.getId()).setTrashed(true);
+  }
+}
+
+/* ----------------------------- GESTIONALE ----------------------------- */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Bamboo')
+    .addItem('Vai alla serata di oggi', 'goTonight')
+    .addItem('Mandami l\'Excel dei prossimi giorni', 'reportToMe')
+    .addSeparator()
+    .addItem('Setup / ripara struttura', 'setup')
+    .addToUi();
+}
+
+/** Quando lo staff cambia lo stato, segna chi e quando. */
+function onEdit(e) {
+  const r = e && e.range;
+  if (!r || r.getSheet().getName() !== SH.BOOK || r.getRow() < 2) return;
+  if (r.getColumn() > C['Stato'] || r.getLastColumn() < C['Stato']) return;
+  const sh = r.getSheet();
+  for (let i = r.getRow(); i <= r.getLastRow(); i++) {
+    sh.getRange(i, C['Aggiornata il']).setValue(new Date());
+    const who = Session.getActiveUser().getEmail();
+    if (who && !sh.getRange(i, C['Gestita da']).getValue()) sh.getRange(i, C['Gestita da']).setValue(who.split('@')[0]);
+  }
+}
+
+function goTonight() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const s = ss.getSheetByName(SH.NIGHT);
+  s.getRange('B1').setValue(Utilities.parseDate(todayNight_(), CFG.TZ, 'yyyy-MM-dd'));
+  ss.setActiveSheet(s);
+}
+
+function book_() {
+  const s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.BOOK);
+  if (!s) throw new Error('Foglio "Prenotazioni" mancante: esegui setup()');
+  return s;
+}
+
+/** Crea/ripara fogli, formati, convalide, formattazione condizionale e trigger. Si può rieseguire. */
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ss.setSpreadsheetTimeZone(CFG.TZ);
+  ss.setSpreadsheetLocale('it_IT');
+
+  // --- Prenotazioni
+  let b = ss.getSheetByName(SH.BOOK) || ss.insertSheet(SH.BOOK, 0);
+  b.getRange(1, 1, 1, COLS.length).setValues([COLS]).setFontWeight('bold').setBackground('#520E0F').setFontColor('#F4EAD6');
+  b.setFrozenRows(1);
+  b.setFrozenColumns(1);
+  const N = b.getMaxRows() - 1;
+  b.getRange(2, C['Ricevuta il'], N).setNumberFormat('dd/MM/yyyy HH:mm');
+  b.getRange(2, C['Serata'], N).setNumberFormat('ddd dd/MM/yyyy');
+  b.getRange(2, C['Orario'], N).setNumberFormat('@');
+  b.getRange(2, C['Telefono'], N).setNumberFormat('@');
+  b.getRange(2, C['Aggiornata il'], N).setNumberFormat('dd/MM HH:mm');
+  b.getRange(2, C['Stato'], N).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATI, true).setAllowInvalid(false).build());
+  b.hideColumns(C['_ord']);
+  const widths = { 'ID': 95, 'Ricevuta il': 120, 'Serata': 120, 'Orario': 60, 'Persone': 65, 'Nome': 170, 'Telefono': 130, 'Email': 180,
+    'Tipo tavolo': 110, 'Occasione': 110, 'Note cliente': 220, 'Stato': 120, 'Tavolo': 70, 'Note staff': 200, 'Gestita da': 100, 'Aggiornata il': 100, 'WhatsApp': 150, 'Lingua': 55, 'Consenso marketing': 90 };
+  Object.keys(widths).forEach(k => b.setColumnWidth(C[k], widths[k]));
+  if (!b.getFilter()) b.getRange(1, 1, b.getMaxRows(), COLS.length - 1).createFilter();
+
+  const area = b.getRange(2, 1, N, COLS.length - 1);
+  const rule = (f, bg, fg) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(f).setBackground(bg).setFontColor(fg || null).setRanges([area]).build();
+  b.setConditionalFormatRules([
+    rule('=$L2="Da confermare"', '#FFF1C2'),
+    rule('=$L2="Confermata"', '#D7F0D9'),
+    rule('=$L2="Arrivati"', '#D6E8FB'),
+    rule('=$L2="Lista d\'attesa"', '#EDE3F7'),
+    rule('=$L2="No-show"', '#F8D0CC'),
+    rule('=OR($L2="Rifiutata",$L2="Annullata")', '#EEEEEE', '#999999')
+  ]);
+
+  // --- Serata (vista di lavoro per la sera)
+  let n = ss.getSheetByName(SH.NIGHT) || ss.insertSheet(SH.NIGHT, 1);
+  n.clear();
+  n.getRange('A1').setValue('Serata').setFontWeight('bold');
+  n.getRange('B1').setValue(Utilities.parseDate(todayNight_(), CFG.TZ, 'yyyy-MM-dd')).setNumberFormat('dddd dd/MM/yyyy')
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build())
+    .setBackground('#FFF1C2').setFontWeight('bold');
+  n.getRange('D1').setValue('← cambia la data per vedere un\'altra serata').setFontColor('#888888');
+  const P = SH.BOOK;
+  n.getRange('A2:B5').setValues([
+    ['Richieste', `=COUNTIFS(${P}!C:C,B1,${P}!L:L,"<>Annullata",${P}!L:L,"<>Rifiutata")`],
+    ['Da confermare', `=COUNTIFS(${P}!C:C,B1,${P}!L:L,"Da confermare")`],
+    ['Persone confermate', `=SUMIFS(${P}!E:E,${P}!C:C,B1,${P}!L:L,"Confermata")+SUMIFS(${P}!E:E,${P}!C:C,B1,${P}!L:L,"Arrivati")`],
+    ['Arrivati', `=SUMIFS(${P}!E:E,${P}!C:C,B1,${P}!L:L,"Arrivati")`]
+  ]);
+  n.getRange('A2:A5').setFontColor('#666666');
+  n.getRange('B2:B5').setFontWeight('bold').setHorizontalAlignment('left');
+  const q = `=IFERROR(QUERY(${P}!A1:T,"select D,E,F,G,L,M,I,J,K,N,A where C = date '"&TEXT(YEAR(B1),"0000")&"-"&TEXT(MONTH(B1),"00")&"-"&TEXT(DAY(B1),"00")&"' and L <> 'Annullata' and L <> 'Rifiutata' order by T",1),"Nessuna prenotazione per questa serata")`;
+  n.getRange('A7').setFormula(q);
+  n.getRange('A7:K7').setFontWeight('bold').setBackground('#520E0F').setFontColor('#F4EAD6');
+  n.setFrozenRows(7);
+  [60, 65, 170, 130, 120, 70, 110, 110, 220, 200, 95].forEach((w, i) => n.setColumnWidth(i + 1, w));
+
+  // pulizia fogli vuoti di default
+  const def = ss.getSheetByName('Foglio1') || ss.getSheetByName('Sheet1');
+  if (def && ss.getSheets().length > 2 && def.getLastRow() === 0) ss.deleteSheet(def);
+
+  // --- Trigger
+  ScriptApp.getProjectTriggers().forEach(t => {
+    if (['dailyReport', 'purgeOld'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('dailyReport').timeBased().everyDays(1).atHour(CFG.REPORT_HOUR).inTimezone(CFG.TZ).create();
+  ScriptApp.newTrigger('purgeOld').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(5).inTimezone(CFG.TZ).create();
+
+  try { SpreadsheetApp.getUi().alert('Setup completato. Ora: Distribuisci > Nuova distribuzione > App web (vedi README).'); } catch (e) { /* lanciato dall'editor */ }
+}
+
+/** Cancella le prenotazioni più vecchie di RETENTION_DAYS (dalla data della serata). */
+function purgeOld() {
+  const sh = book_();
+  const last = sh.getLastRow();
+  if (last < 2) return;
+  const from = todayNight_();
+  const vals = sh.getRange(2, C['Serata'], last - 1, 1).getValues();
+  for (let i = vals.length - 1; i >= 0; i--) {
+    if (vals[i][0] instanceof Date && daysBetween_(ymd_(vals[i][0]), from) > CFG.RETENTION_DAYS) sh.deleteRow(i + 2);
+  }
+}
+
+/** Prova dall'editor: inserisce una prenotazione finta per domani (poi cancellala). */
+function testInsert() {
+  const d = Utilities.formatDate(new Date(Date.now() + 864e5), CFG.TZ, 'yyyy-MM-dd');
+  const res = doPost({ postData: { contents: JSON.stringify({ date: d, time: '22:30', people: 4, name: 'Test Prova', phone: '+393330000000', privacy: true, lang: 'it', ms: 9999 }) } });
+  console.log(res.getContent());
+}
