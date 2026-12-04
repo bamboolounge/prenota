@@ -560,7 +560,7 @@ async function loadEvents(){
  if (!ENDPOINT) return;
  try {
   const c = JSON.parse(sessionStorage.getItem('bamboo-events') || 'null');
-  if (c && Date.now() - c.at < 6e5) { EVENTS = c.ev; renderLanding(); renderDates(); renderPicks(); return; }
+  if (c && Date.now() - c.at < 6e4) { EVENTS = c.ev; renderLanding(); renderDates(); renderPicks(); return; }
  } catch(e) {}
  try {
   const j = await (await fetch(ENDPOINT + '?events=1')).json();
