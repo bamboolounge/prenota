@@ -295,6 +295,7 @@ const MAX_PEOPLE = 99;               /* limite tecnico, allineato a Code.gs */
 const BIG_GROUP = 20;                /* da qui in su: si prenota lo stesso, ma consigliamo di contattarci */
 const CLOSED = [];                   /* date chiuse, es. ['2026-12-24'] */
 const CONTACT_WA = '393716609596';   /* WhatsApp del locale (solo cifre, con 39) */
+const RENAME = {'sofa events':'Sofa'};   /* nomi del calendario mostrati diversi sul sito (chiave in minuscolo) */
 /* ================================================================ */
 
 const T = {
@@ -355,7 +356,8 @@ const st = {date:'', time:'', people:2, step:0};   /* step 0 = copertina */
 let EVENTS = {}, showMore = false;
 
 const tidy = s => /[a-zà-ù]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s(\-\/])([a-zà-ù])/g, (m,a,b) => a + b.toUpperCase());
-const evOf = s => { const e = EVENTS[s]; if (!e) return null; return {name: (e.n||[]).map(tidy).join(', '), note: e.t || ''}; };
+const rename = n => RENAME[n.trim().toLowerCase()] || n;
+const evOf = s => { const e = EVENTS[s]; if (!e) return null; return {name: (e.n||[]).map(n => tidy(rename(n))).join(', '), note: e.t || ''}; };
 const evText = s => { const e = evOf(s); return e ? (e.name || e.note) : ''; };
 
 function nowRome(){ return new Date(new Date().toLocaleString('en-US', {timeZone:'Europe/Rome'})); }
