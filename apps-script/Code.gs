@@ -107,7 +107,7 @@ function doPost(e) {
       row[C['Consenso marketing'] - 1] = v.marketing ? 'Sì' : 'No';
       row[C['_ord'] - 1] = ord_(v.time);
       // telefono e orario restano testo: le colonne G e D sono formattate come testo da setup()
-      sh.getRange(last + 1, 1, 1, COLS.length).setValues([row]);
+      writeRow_(sh, last + 1, row);
     } finally {
       lock.releaseLock();
     }
@@ -416,6 +416,29 @@ function goTonight() {
   const s = ss.getSheetByName(SH.NIGHT);
   s.getRange('B1').setValue(Utilities.parseDate(todayNight_(), CFG.TZ, 'yyyy-MM-dd'));
   ss.setActiveSheet(s);
+}
+
+/**
+ * Scrive una riga nuova nel foglio Prenotazioni.
+ * Se qualcuno ha lasciato un filtro attivo, la riga nuova nasce vuota e quindi nascosta, e in una riga
+ * nascosta dal filtro il foglio scarta date e formule (restano solo testi e numeri). Per questo il filtro
+ * viene tolto per un istante e rimesso identico subito dopo.
+ */
+function writeRow_(sh, r, row) {
+  const f = sh.getFilter(), saved = [];
+  if (f) {
+    const c0 = f.getRange().getColumn(), n = f.getRange().getNumColumns();
+    for (let c = c0; c < c0 + n; c++) {
+      const cr = f.getColumnFilterCriteria(c);
+      if (cr) { saved.push([c, cr.copy().build()]); f.removeColumnFilterCriteria(c); }
+    }
+  }
+  try {
+    sh.getRange(r, 1, 1, row.length).setValues([row]);
+    SpreadsheetApp.flush();
+  } finally {
+    saved.forEach(x => { try { f.setColumnFilterCriteria(x[0], x[1]); } catch (e) { console.error('filtro', e); } });
+  }
 }
 
 function book_() {
@@ -1037,7 +1060,7 @@ function manualAdd(d, force) {
     row[C['Lingua'] - 1] = 'IT';
     row[C['Consenso marketing'] - 1] = 'No';
     row[C['_ord'] - 1] = ord_(v.time);
-    sh.getRange(last + 1, 1, 1, COLS.length).setValues([row]);
+    writeRow_(sh, last + 1, row);
     return { ok: true, id: id, seats: CFG.CAPACITY - free + v.people };
   } finally {
     lock.releaseLock();
