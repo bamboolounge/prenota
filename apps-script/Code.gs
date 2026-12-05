@@ -14,7 +14,10 @@ const CFG = {
   REPORT_HOUR: 16,            // ora invio report .xlsx (0-23, ora italiana)
   REPORT_DAYS: 7,             // il report copre oggi + N giorni
   ACK_EMAIL: false,           // true = manda al cliente (se ha messo l'email) "richiesta ricevuta"
-  MAX_PEOPLE: 99,             // limite tecnico, allineato a MAX_PEOPLE della pagina
+  CAPACITY: 70,               // coperti massimi ai tavoli nello stesso momento
+  HOLD_MIN: 120,              // il tavolo resta occupato 2 ore dall'orario di arrivo
+  SLOTS: ['19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30', '23:00', '23:30', '00:00', '00:30'],   // orari prenotabili, uguali a TIMES della pagina
+  MAX_PEOPLE: 70,             // oltre la capienza non ha senso, allineato a MAX_PEOPLE della pagina
   MAX_AHEAD_DAYS: 90,
   MAX_PER_PHONE_PER_DAY: 3,   // anti-spam: richieste per numero nelle 24 ore
   MIN_FILL_MS: 2500,          // anti-bot: moduli compilati più in fretta vengono scartati in silenzio
@@ -29,6 +32,7 @@ const CFG = {
 const SH = { BOOK: 'Prenotazioni', NIGHT: 'Serata' };
 const PAL = { HEAD: '#0F4C5C', HEAD_TXT: '#E8F3F4', PICK: '#D4EBEE' };   // palette gestionale: blu petrolio
 const STATI = ['Da confermare', 'Confermata', "Lista d'attesa", 'Rifiutata', 'Annullata', 'Arrivati', 'No-show'];
+const LIBERANO = ["Lista d'attesa", 'Rifiutata', 'Annullata', 'No-show'];   // stati che NON occupano posti: tutti gli altri sì, anche lo stato vuoto
 const COLS = ['ID', 'Ricevuta il', 'Serata', 'Orario', 'Persone', 'Nome', 'Telefono', 'Email', 'Tipo tavolo', 'Occasione',
   'Note cliente', 'Stato', 'Tavolo', 'Note staff', 'Gestita da', 'Aggiornata il', 'WhatsApp', 'Lingua', 'Consenso marketing', '_ord'];
 const C = {}; COLS.forEach((n, i) => C[n] = i + 1);             // indice colonna 1-based per nome
@@ -37,7 +41,8 @@ const OCC = { compleanno: 'Compleanno', anniversario: 'Anniversario', addio: 'Ad
 /* ---------------------------- WEB APP ---------------------------- */
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.events) return json_({ ok: true, events: events_() });
+  if (e && e.parameter && e.parameter.events) return json_({ ok: true, events: events_(), avail: availSafe_() });
+  if (e && e.parameter && e.parameter.avail) return json_({ ok: true, avail: availSafe_() });
   return json_({ ok: true, service: 'bamboo-prenota' });
 }
 
@@ -50,7 +55,7 @@ function doPost(e) {
 
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
-    let id;
+    let id, seats;
     try {
       const sh = book_();
       const last = sh.getLastRow();
@@ -65,6 +70,13 @@ function doPost(e) {
         if (r[C['Ricevuta il'] - 1] instanceof Date && r[C['Ricevuta il'] - 1].getTime() > dayAgo) recent++;
       }
       if (recent >= CFG.MAX_PER_PHONE_PER_DAY) return json_({ ok: false, error: 'limit' });
+
+      // capienza: posti liberi per tutte le 2 ore a partire dall'orario scelto
+      const times = last > 1 ? sh.getRange(2, C['Orario'], last - 1, 1).getDisplayValues() : [];
+      const list = seatsOf_(rows, times, v.date)[v.date] || [];
+      const free = freeAt_(list, ord_(v.time));
+      if (free < v.people) return json_({ ok: false, error: 'full', free: freeMap_(list) });
+      seats = CFG.CAPACITY - free + v.people;
 
       const ids = new Set(rows.map(r => r[0]));
       do { id = newId_(v.date); } while (ids.has(id));
@@ -92,7 +104,7 @@ function doPost(e) {
       lock.releaseLock();
     }
 
-    try { notify_(v, id); } catch (err) { console.error('notify', err); }
+    try { notify_(v, id, seats); } catch (err) { console.error('notify', err); }
     if (CFG.ACK_EMAIL && v.email) { try { ack_(v, id); } catch (err) { console.error('ack', err); } }
     return json_({ ok: true, id: id });
   } catch (err) {
@@ -100,6 +112,50 @@ function doPost(e) {
     return json_({ ok: false, error: 'server' });
   }
 }
+
+/* ---------------------------- CAPIENZA ----------------------------- */
+
+/** Prenotazioni che occupano posti, per serata: { 'yyyy-MM-dd': [[ord, persone], ...] }.
+ *  rows = valori del foglio Prenotazioni, times = valori visualizzati della colonna Orario. */
+function seatsOf_(rows, times, fromDate) {
+  const out = {};
+  rows.forEach((r, i) => {
+    const d = ymd_(r[C['Serata'] - 1]), n = Number(r[C['Persone'] - 1]);
+    const t = String((times[i] && times[i][0]) || '').trim().replace('.', ':');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || (fromDate && d < fromDate) || !(n > 0) || !/^\d{1,2}:\d{2}$/.test(t)) return;
+    if (LIBERANO.indexOf(String(r[C['Stato'] - 1]).trim()) >= 0) return;
+    (out[d] = out[d] || []).push([ord_(t), n]);
+  });
+  return out;
+}
+/** Posti liberi per chi arriva a `start` (scala ord_) e tiene il tavolo HOLD_MIN minuti. */
+function freeAt_(list, start) {
+  const end = start + CFG.HOLD_MIN;
+  const pts = [start].concat(list.map(x => x[0]).filter(s => s > start && s < end));   // l'occupazione sale solo agli arrivi
+  let peak = 0;
+  pts.forEach(t => {
+    let occ = 0;
+    list.forEach(x => { if (x[0] <= t && t < x[0] + CFG.HOLD_MIN) occ += x[1]; });
+    if (occ > peak) peak = occ;
+  });
+  return Math.max(0, CFG.CAPACITY - peak);
+}
+function freeMap_(list) { const o = {}; CFG.SLOTS.forEach(t => { o[t] = freeAt_(list || [], ord_(t)); }); return o; }
+/** Posti liberi per la pagina: solo serate e orari non completamente liberi. */
+function avail_() {
+  const sh = book_(), last = sh.getLastRow();
+  if (last < 2) return {};
+  const rows = sh.getRange(2, 1, last - 1, COLS.length).getValues();
+  const times = sh.getRange(2, C['Orario'], last - 1, 1).getDisplayValues();
+  const by = seatsOf_(rows, times, todayNight_()), out = {};
+  Object.keys(by).forEach(d => {
+    const m = freeMap_(by[d]), o = {};
+    Object.keys(m).forEach(t => { if (m[t] < CFG.CAPACITY) o[t] = m[t]; });
+    out[d] = o;
+  });
+  return out;
+}
+function availSafe_() { try { return avail_(); } catch (err) { console.error('avail', err); return {}; } }
 
 /* --------------------------- VALIDAZIONE -------------------------- */
 
@@ -118,7 +174,8 @@ function validate_(d) {
   if (diff < 0 || diff > CFG.MAX_AHEAD_DAYS) return { ok: false, field: 'date' };
   const wd = new Date(Date.UTC(+v.date.slice(0, 4), +v.date.slice(5, 7) - 1, +v.date.slice(8, 10))).getUTCDay();
   if (CFG.CLOSED_WEEKDAYS.indexOf(wd) >= 0) return { ok: false, field: 'date' };
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)) return { ok: false, field: 'time' };
+  if (CFG.SLOTS.indexOf(v.time) < 0) return { ok: false, field: 'time' };
+  if (v.date === today && ord_(v.time) < nowOrd_() - 15) return { ok: false, field: 'time' };   // orario già passato stasera
   if (!Number.isInteger(v.people) || v.people < 1 || v.people > CFG.MAX_PEOPLE) return { ok: false, field: 'people' };
   if (v.name.length < 2) return { ok: false, field: 'name' };
   if (!v.phone) return { ok: false, field: 'phone' };
@@ -156,6 +213,12 @@ function daysBetween_(a, b) {
 function ymd_(d) { return d instanceof Date ? Utilities.formatDate(d, CFG.TZ, 'yyyy-MM-dd') : String(d); }
 /** Chiave d'ordinamento: gli orari dopo mezzanotte vanno in fondo alla serata. */
 function ord_(time) { const x = time.split(':').map(Number); return (x[0] < 6 ? x[0] + 24 : x[0]) * 60 + x[1]; }
+/** Adesso sulla stessa scala di ord_ (prima delle 6 conta come serata precedente). */
+function nowOrd_() {
+  const n = new Date(), h = Number(Utilities.formatDate(n, CFG.TZ, 'H')), m = Number(Utilities.formatDate(n, CFG.TZ, 'm'));
+  return (h < 6 ? h + 24 : h) * 60 + m;
+}
+function hhmm_(o) { o = o % 1440; return ('0' + Math.floor(o / 60)).slice(-2) + ':' + ('0' + o % 60).slice(-2); }
 
 function newId_(date) {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -180,9 +243,10 @@ function niceDate_(iso, lang) {
 
 function waText_(v, id) {
   const first = v.name.split(/\s+/)[0];
+  const until = hhmm_(ord_(v.time) + CFG.HOLD_MIN);
   return v.lang === 'en'
-    ? `Hi ${first}, your table at Bamboo Lounge is confirmed ✱ ${niceDate_(v.date, 'en')} night, arriving at ${v.time}, ${v.people} people. Booking code ${id}. Please show this message at the door. See you there! Via Alfredo Testoni 5/A, Bologna`
-    : `Ciao ${first}, ti confermiamo il tavolo al Bamboo Lounge ✱ serata di ${niceDate_(v.date, 'it')}, arrivo alle ${v.time}, ${v.people} persone. Codice ${id}. Mostra questo messaggio all'ingresso. Ti aspettiamo! Via Alfredo Testoni 5/A, Bologna`;
+    ? `Hi ${first}, your table at Bamboo Lounge is confirmed ✱ ${niceDate_(v.date, 'en')} night, arriving at ${v.time}, ${v.people} people, table until ${until}. Booking code ${id}. Please show this message at the door. See you there! Via Alfredo Testoni 5/A, Bologna`
+    : `Ciao ${first}, ti confermiamo il tavolo al Bamboo Lounge ✱ serata di ${niceDate_(v.date, 'it')}, arrivo alle ${v.time}, ${v.people} persone, tavolo fino alle ${until}. Codice ${id}. Mostra questo messaggio all'ingresso. Ti aspettiamo! Via Alfredo Testoni 5/A, Bologna`;
 }
 function waUrl_(v, id) { return 'https://wa.me/' + v.phone.replace('+', '') + '?text=' + encodeURIComponent(waText_(v, id)); }
 function waFormula_(v, id) { return '=HYPERLINK("' + waUrl_(v, id).replace(/"/g, '""') + '"' + sep_() + '"Conferma su WhatsApp")'; }
@@ -197,12 +261,13 @@ function sep_() {
 
 function notifyTo_() { return CFG.NOTIFY_TO || Session.getEffectiveUser().getEmail(); }
 
-function notify_(v, id) {
+function notify_(v, id, seats) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const subj = `Nuova richiesta tavolo · ${niceDate_(v.date, 'it')} · ${v.time} · ${v.people} pax · ${v.name}`;
   const rows = [['Codice', id], ['Serata', niceDate_(v.date, 'it')], ['Arrivo', v.time], ['Persone', v.people], ['Nome', v.name],
     ['Telefono', v.phone], ['Email', v.email || '—'], ['Tipo tavolo', v.type || '—'], ['Occasione', OCC[v.occasion] || '—'], ['Note', v.notes || '—'],
     ['Lingua', v.lang.toUpperCase()], ['Marketing', v.marketing ? 'Sì' : 'No']];
+  if (seats) rows.splice(4, 0, ['Coperti', `${seats}/${CFG.CAPACITY} nel picco tra le ${v.time} e le ${hhmm_(ord_(v.time) + CFG.HOLD_MIN)}`]);
   try { const ev = events_()[v.date]; if (ev) rows.splice(2, 0, ['Evento', ev.n.join(' / ') + (ev.t ? ' (' + ev.t + ')' : '')]); } catch (err) { /* il calendario è facoltativo */ }
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px">
     <h2 style="color:#0F4C5C;margin:0 0 12px">Nuova richiesta tavolo</h2>
@@ -312,8 +377,16 @@ function onOpen() {
 function onEdit(e) {
   const r = e && e.range;
   if (!r || r.getSheet().getName() !== SH.BOOK || r.getRow() < 2) return;
-  if (r.getColumn() > C['Stato'] || r.getLastColumn() < C['Stato']) return;
   const sh = r.getSheet();
+  // orario scritto a mano: aggiorna la chiave _ord, che serve per ordinare e per i coperti per fascia
+  if (r.getColumn() <= C['Orario'] && r.getLastColumn() >= C['Orario']) {
+    const t = sh.getRange(r.getRow(), C['Orario'], r.getNumRows(), 1).getDisplayValues();
+    sh.getRange(r.getRow(), C['_ord'], r.getNumRows(), 1).setValues(t.map(x => {
+      const s = String(x[0]).trim().replace('.', ':');
+      return [/^\d{1,2}:\d{2}$/.test(s) ? ord_(s) : ''];
+    }));
+  }
+  if (r.getColumn() > C['Stato'] || r.getLastColumn() < C['Stato']) return;
   for (let i = r.getRow(); i <= r.getLastRow(); i++) {
     sh.getRange(i, C['Aggiornata il']).setValue(new Date());
     const who = Session.getActiveUser().getEmail();
@@ -394,7 +467,22 @@ function setup() {
   n.getRange('A7').setFormula(q);
   n.getRange('A7:K7').setFontWeight('bold').setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT);
   n.setFrozenRows(7);
-  [60, 65, 170, 130, 120, 70, 110, 110, 220, 200, 95].forEach((w, i) => n.setColumnWidth(i + 1, w));
+  // coperti per fascia: chi è al tavolo in quel momento (ogni prenotazione tiene il tavolo HOLD_MIN minuti)
+  n.getRange('M7:O7').setValues([['Fascia', 'Coperti', 'Liberi']]).setFontWeight('bold').setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT);
+  n.getRange(8, 13, CFG.SLOTS.length, 1).setNumberFormat('@').setValues(CFG.SLOTS.map(x => [x]));
+  n.getRange(8, 14, CFG.SLOTS.length, 2).setFormulas(CFG.SLOTS.map((x, i) => {
+    const o = ord_(x), base = `${P}!E:E§${P}!C:C§$B$1§${P}!T:T§">${o - CFG.HOLD_MIN}"§${P}!T:T§"<=${o}"`;
+    const minus = LIBERANO.map(st => `-SUMIFS(${base}§${P}!L:L§"${st}")`).join('');
+    return [F(`=SUMIFS(${base})${minus}`), F(`=MAX(0§${CFG.CAPACITY}-N${8 + i})`)];
+  }));
+  n.getRange(8, 14, CFG.SLOTS.length, 2).setFontWeight('bold').setHorizontalAlignment('center');
+  const fr = n.getRange(8, 15, CFG.SLOTS.length, 1);
+  n.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().whenNumberEqualTo(0).setBackground('#F8D0CC').setRanges([fr]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(10).setBackground('#FCEBC5').setRanges([fr]).build()
+  ]);
+  n.getRange('M' + (9 + CFG.SLOTS.length)).setValue(`Capienza ${CFG.CAPACITY} coperti, tavolo per ${CFG.HOLD_MIN / 60} ore`).setFontColor('#888888');
+  [60, 65, 170, 130, 120, 70, 110, 110, 220, 200, 95, 24, 70, 80, 70].forEach((w, i) => n.setColumnWidth(i + 1, w));
 
   // pulizia fogli vuoti di default
   const def = ss.getSheetByName('Foglio1') || ss.getSheetByName('Sheet1');
