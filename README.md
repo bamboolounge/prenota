@@ -33,6 +33,8 @@ Staff → foglio "Serata" (vista della sera) → link "Conferma su WhatsApp" →
 - **Menu `Bamboo`** (nel foglio, solo da computer): vai alla serata di oggi, nuova prenotazione presa al telefono o di persona (controlla i posti liberi, codice `M…`), check-in con codice (anche solo le ultime 3 lettere per stasera), aggiorna dashboard, mandami l'Excel, ripara struttura.
 - **Richieste ferme**: una richiesta "Da confermare" da più di 3 ore ha lo stato in arancione.
 - **Mail di ogni richiesta**: coperti al picco nella fascia e storico del cliente (volte già venuto, no-show).
+- **Mail al cliente**: quando lo staff mette lo stato su Confermata, Annullata o Rifiutata parte una mail al cliente (se ha lasciato l'email), una sola per stato, solo per serate da stasera in poi. Sulla cella dello stato resta una nota con l'esito. Si regola con `MAIL_CLIENT` e `REPLY_TO` in `Code.gs`. Funziona anche dall'app Fogli sul telefono.
+- **Filtri nel foglio**: si possono usare liberamente, lo script li toglie per un istante quando scrive o cancella righe e li rimette uguali.
 - Excel manuale: `File > Scarica > Microsoft Excel (.xlsx)`.
 
 Stati: Da confermare · Confermata · Lista d'attesa · Rifiutata · Annullata · Arrivati · No-show
