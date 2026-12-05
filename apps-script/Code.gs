@@ -14,6 +14,8 @@ const CFG = {
   REPORT_HOUR: 16,            // ora invio report .xlsx (0-23, ora italiana)
   REPORT_DAYS: 7,             // il report copre oggi + N giorni
   ACK_EMAIL: false,           // true = manda al cliente (se ha messo l'email) "richiesta ricevuta"
+  MAIL_CLIENT: { 'Confermata': true, 'Annullata': true, 'Rifiutata': true },   // stato cambiato dallo staff -> mail al cliente (se ha lasciato l'email)
+  REPLY_TO: '',               // dove arrivano le risposte dei clienti a quelle mail. Vuoto = proprietario del foglio
   CAPACITY: 70,               // coperti massimi ai tavoli nello stesso momento
   HOLD_MIN: 120,              // il tavolo resta occupato 2 ore dall'orario di arrivo
   SLOTS: ['19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30', '23:00', '23:30', '00:00', '00:30'],   // orari prenotabili, uguali a TIMES della pagina
@@ -508,12 +510,13 @@ function setup() {
 
   // --- Trigger
   ScriptApp.getProjectTriggers().forEach(t => {
-    if (['dailyReport', 'purgeOld', 'onCalendarEdit', 'refreshDashboard'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['dailyReport', 'purgeOld', 'onCalendarEdit', 'refreshDashboard', 'onStatusEdit'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('dailyReport').timeBased().everyDays(1).atHour(CFG.REPORT_HOUR).inTimezone(CFG.TZ).create();
   ScriptApp.newTrigger('purgeOld').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(5).inTimezone(CFG.TZ).create();
   try { ScriptApp.newTrigger('onCalendarEdit').forSpreadsheet(CFG.EVENTS_ID).onEdit().create(); } catch (e) { console.error('trigger calendario', e); }
   ScriptApp.newTrigger('refreshDashboard').timeBased().everyMinutes(30).create();
+  ScriptApp.newTrigger('onStatusEdit').forSpreadsheet(ss).onEdit().create();   // mail al cliente quando cambia lo stato
   CacheService.getScriptCache().remove('events_v1');
 
   // --- Dashboard e Clienti
@@ -534,6 +537,10 @@ function purgeOld() {
   for (let i = vals.length - 1; i >= 0; i--) {
     if (vals[i][0] instanceof Date && daysBetween_(ymd_(vals[i][0]), from) > CFG.RETENTION_DAYS) sh.deleteRow(i + 2);
   }
+  // memoria delle mail ai clienti: via le prenotazioni che non esistono più
+  const left = sh.getLastRow() > 1 ? new Set(sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0]))) : new Set();
+  const props = PropertiesService.getScriptProperties();
+  props.getKeys().filter(k => k.indexOf('mail:') === 0 && !left.has(k.slice(5))).forEach(k => props.deleteProperty(k));
 }
 
 /** Prova dall'editor: inserisce una prenotazione finta per domani (poi cancellala). */
@@ -1120,4 +1127,91 @@ function checkIn() {
   const who = (Session.getActiveUser().getEmail() || '').split('@')[0];
   if (who && !sh.getRange(row, C['Gestita da']).getValue()) sh.getRange(row, C['Gestita da']).setValue(who);
   SpreadsheetApp.getActiveSpreadsheet().toast(`${r[C['Nome'] - 1]} segnati come arrivati`, 'Check-in', 4);
+}
+
+/* ------------------------- MAIL AL CLIENTE ------------------------- */
+
+/**
+ * Trigger installabile "alla modifica" (creato da setup): quando lo staff mette una prenotazione
+ * su Confermata, Annullata o Rifiutata, manda una mail al cliente se ha lasciato l'email.
+ * Una sola mail per stato (memoria in PropertiesService), solo per serate da stasera in poi.
+ * Sulla cella dello stato resta una nota con l'esito.
+ */
+function onStatusEdit(e) {
+  const r = e && e.range;
+  if (!r || r.getSheet().getName() !== SH.BOOK || r.getLastRow() < 2) return;
+  if (r.getColumn() > C['Stato'] || r.getLastColumn() < C['Stato']) return;
+  const sh = r.getSheet(), first = Math.max(2, r.getRow()), n = r.getLastRow() - first + 1;
+  const rows = sh.getRange(first, 1, n, COLS.length).getValues();
+  const times = sh.getRange(first, C['Orario'], n, 1).getDisplayValues();
+  const props = PropertiesService.getScriptProperties(), tn = todayNight_();
+  let ev = null;
+  rows.forEach((row, i) => {
+    const st = String(row[C['Stato'] - 1]).trim();
+    if (!CFG.MAIL_CLIENT[st]) return;
+    const id = String(row[C['ID'] - 1]).trim(), email = String(row[C['Email'] - 1]).trim().replace(/^'/, '');
+    const date = ymd_(row[C['Serata'] - 1]), cell = sh.getRange(first + i, C['Stato']);
+    if (!id || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < tn) return;
+    const key = 'mail:' + id;
+    if (props.getProperty(key) === st) return;                              // già mandata per questo stato
+    const when = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm');
+    if (MailApp.getRemainingDailyQuota() < 1) { cell.setNote(`${when} · mail "${st}" NON inviata: finita la quota giornaliera di Gmail. Avvisa il cliente su WhatsApp.`); return; }
+    if (ev === null) { try { ev = events_(); } catch (err) { ev = {}; } }
+    try {
+      clientMail_({ id: id, email: email, date: date, time: String(times[i][0]).trim(), people: Number(row[C['Persone'] - 1]) || 0,
+        name: String(row[C['Nome'] - 1]).replace(/^'/, '').trim(), lang: String(row[C['Lingua'] - 1]).trim().toUpperCase() === 'EN' ? 'en' : 'it',
+        event: evName_(ev, date) }, st);
+      props.setProperty(key, st);
+      cell.setNote(`${when} · mail "${st}" inviata a ${email}`);
+    } catch (err) {
+      console.error('mail cliente', err);
+      cell.setNote(`${when} · mail "${st}" NON inviata (${err.message}). Avvisa il cliente su WhatsApp.`);
+    }
+  });
+}
+
+/** Mail al cliente per lo stato st (Confermata, Annullata, Rifiutata). b = dati della prenotazione. */
+function clientMail_(b, st) {
+  const en = b.lang === 'en', first = (b.name.split(/\s+/)[0] || '').trim();
+  const hi = en ? (first ? `Hi ${first}, ` : 'Hi, ') : (first ? `Ciao ${first}, ` : 'Ciao, ');
+  const day = niceDate_(b.date, b.lang), ev = b.event && b.event !== NOEVENT ? b.event : '';
+  const until = /^\d{1,2}:\d{2}$/.test(b.time) ? hhmm_(ord_(b.time) + CFG.HOLD_MIN) : '';
+  const wa = 'https://wa.me/' + CFG.VENUE_PHONE.replace(/\D/g, '');
+  const T = en ? {
+    Confermata: { subj: `Your table is confirmed · ${day}, ${b.time}`, head: 'Your table is confirmed',
+      lead: `${hi}see you on ${day}${ev ? ' for ' + ev : ''}.`, foot: 'Please show this email or our WhatsApp message at the door. To change or cancel, message us on WhatsApp.' },
+    Annullata: { subj: `Booking cancelled · ${day}`, head: 'Your booking has been cancelled',
+      lead: `${hi}your booking for ${day} has been cancelled.`, foot: 'If this is a mistake or you want another night, message us on WhatsApp or book again from our page.' },
+    Rifiutata: { subj: `We can't hold a table · ${day}`, head: 'We can\'t hold a table this time',
+      lead: `${hi}we are sorry: we can't give you a table on ${day}.`, foot: 'Try another night from our page or message us on WhatsApp.' }
+  } : {
+    Confermata: { subj: `Tavolo confermato · ${day}, ${b.time}`, head: 'Il tuo tavolo è confermato',
+      lead: `${hi}ti aspettiamo ${day}${ev ? ' per ' + ev : ''}.`, foot: 'Mostra questa mail o il nostro messaggio WhatsApp all\'ingresso. Per cambiare o annullare scrivici su WhatsApp.' },
+    Annullata: { subj: `Prenotazione annullata · ${day}`, head: 'La tua prenotazione è annullata',
+      lead: `${hi}la tua prenotazione per la serata di ${day} è stata annullata.`, foot: 'Se è un errore o vuoi un\'altra serata, scrivici su WhatsApp o prenota di nuovo dalla nostra pagina.' },
+    Rifiutata: { subj: `Nessun tavolo disponibile · ${day}`, head: 'Questa volta non riusciamo a darti un tavolo',
+      lead: `${hi}ci dispiace: per la serata di ${day} non riusciamo a darti un tavolo.`, foot: 'Prova un\'altra serata dalla nostra pagina o scrivici su WhatsApp.' }
+  };
+  const t = T[st];
+  if (!t) return;
+  const L = en ? { night: 'Night', arr: 'Arrival', ppl: 'People', until: 'Table until', code: 'Code', wa: 'Message us on WhatsApp', book: 'Book another night' }
+               : { night: 'Serata', arr: 'Arrivo', ppl: 'Persone', until: 'Tavolo fino alle', code: 'Codice', wa: 'Scrivici su WhatsApp', book: 'Prenota un\'altra serata' };
+  const rows = [[L.night, day.charAt(0).toUpperCase() + day.slice(1) + (ev ? ' · ' + ev : '')], [L.arr, b.time], [L.ppl, String(b.people)]];
+  if (st === 'Confermata' && until) rows.push([L.until, until]);
+  rows.push([L.code, b.id]);
+  const btn = (href, label, bg, fg) => `<a href="${href}" style="display:inline-block;margin:4px 8px 4px 0;padding:11px 18px;border-radius:4px;background:${bg};color:${fg};text-decoration:none;font-weight:bold">${esc_(label)}</a>`;
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#191919;max-width:520px">
+    <div style="background:#0F4C5C;color:#E8F3F4;padding:18px 22px;font-weight:bold;letter-spacing:.5px">BAMBOO LOUNGE BISTROT</div>
+    <div style="padding:22px;border:1px solid #DDE7E9;border-top:0">
+      <h2 style="margin:0 0 10px;font-size:20px;color:#0F4C5C">${esc_(t.head)}</h2>
+      <p style="margin:0 0 16px">${esc_(t.lead)}</p>
+      <table cellpadding="6" style="border-collapse:collapse;margin:0 0 16px">${rows.map(x => `<tr><td style="color:#666;padding-left:0">${esc_(x[0])}</td><td><b>${esc_(x[1])}</b></td></tr>`).join('')}</table>
+      <p style="margin:0 0 16px;color:#444">${esc_(t.foot)}</p>
+      ${btn(wa, L.wa, '#25D366', '#ffffff')}${st !== 'Confermata' ? btn(CFG.PAGE_URL, L.book, '#0F4C5C', '#ffffff') : ''}
+      <p style="margin:20px 0 0;font-size:12px;color:#888">Bamboo Lounge Bistrot · Via Alfredo Testoni 5/A, 40123 Bologna</p>
+    </div></div>`;
+  const text = `${t.head}\n\n${t.lead}\n\n${rows.map(x => x[0] + ': ' + x[1]).join('\n')}\n\n${t.foot}\nWhatsApp: ${wa}\n${st !== 'Confermata' ? CFG.PAGE_URL + '\n' : ''}\nBamboo Lounge Bistrot · Via Alfredo Testoni 5/A, 40123 Bologna`;
+  const msg = { to: b.email, subject: 'Bamboo Lounge · ' + t.subj, body: text, htmlBody: html, name: 'Bamboo Lounge' };
+  if (CFG.REPLY_TO) msg.replyTo = CFG.REPLY_TO;
+  MailApp.sendEmail(msg);
 }
