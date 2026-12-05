@@ -99,8 +99,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .night:has(input:checked){background:var(--petrol);color:var(--ivory)}
 .night:has(input:checked) .d i,.night:has(input:checked) .w,.night:has(input:checked) .e.none,.night:has(input:checked) .e small{color:var(--lmut)}
 .night:has(input:focus-visible){outline:2px solid var(--petrol);outline-offset:2px}
-.night:active{background:var(--soft)}
-@media (hover:hover) and (pointer:fine){.night:not(:has(input:checked)):hover{background:var(--soft)}}
+.night:not(.full):active{background:var(--soft)}
+@media (hover:hover) and (pointer:fine){.night:not(.full):not(:has(input:checked)):hover{background:var(--soft)}}
 .more{display:block;margin:6px auto 0;background:none;border:0;padding:12px 8px 0;min-height:44px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 
 /* ospiti */
@@ -122,6 +122,12 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .slot input:checked+span{background:var(--petrol);color:var(--ivory);border-color:var(--petrol)}
 .slot input:focus-visible+span{outline:2px solid var(--petrol);outline-offset:2px}
 .slot input:active+span{background:var(--soft)}
+.slot span small{display:block;font:500 11px/1 var(--sans);font-stretch:100%;margin-top:4px;letter-spacing:0}
+.slot.full span{flex-direction:column;color:var(--mut);border-style:dashed;cursor:not-allowed}
+.slot.full input{cursor:not-allowed}
+.night.full{cursor:not-allowed}
+.night.full .d,.night.full .e{opacity:.45}
+.night.full input{cursor:not-allowed}
 .after{font-size:13px;color:var(--mut);margin:16px 0 0;text-align:center}
 
 /* dati */
@@ -229,6 +235,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <h2 id="h3s" data-t="s3">A che ora arrivate</h2>
    <p class="pick" id="pick3"></p>
    <div class="times" id="times" role="radiogroup" aria-labelledby="h3s"></div>
+   <p class="note" id="noSlots" hidden></p>
+   <p class="fine" id="hold"></p>
    <p class="err" id="e-time"></p>
   </section>
 
@@ -290,7 +298,9 @@ const SAME_DAY_UNTIL = '21:00';      /* oltre quest'ora non si prenota per la se
 const DAYS_SHOWN = 8;                /* serate visibili subito */
 const DAYS_MORE = 21;                /* serate visibili dopo "Altre date" */
 const MAX_AHEAD_DAYS = 90;
-const MAX_PEOPLE = 99;               /* limite tecnico, allineato a Code.gs */
+const CAPACITY = 70;                 /* coperti massimi nello stesso momento, allineato a Code.gs */
+const HOLD_H = 2;                    /* ore per cui il tavolo resta vostro, allineato a HOLD_MIN di Code.gs */
+const MAX_PEOPLE = 70;               /* allineato a Code.gs */
 const BIG_GROUP = 20;                /* da qui in su: si prenota lo stesso, ma consigliamo di contattarci */
 const CLOSED = [];                   /* date chiuse, es. ['2026-12-24'] */
 const CONTACT_WA = '393716609596';   /* WhatsApp del locale (solo cifre, con 39) */
@@ -316,6 +326,8 @@ const T = {
   waMsg:(id,d)=>`Ciao! Ho appena inviato una richiesta di prenotazione per ${d}. Codice ${id}.`,
   eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi: scegline un\'altra.',eDateRange:'Questa data non è prenotabile.',eTime:'Scegli a che ora arrivate.',eName:'Scrivi nome e cognome.',ePhone:'Scrivi il numero con il prefisso, per esempio +39 333 123 4567.',ePhoneVenue:'Questo è il numero del locale: scrivi il tuo cellulare.',eEmail:'Controlla l\'email: manca qualcosa.',ePrivacy:'Per gestire la prenotazione serve il consenso.',eMkt:'Per ricevere le serate via email scrivi il tuo indirizzo email.',
   eSend:'La richiesta non è partita. Riprova tra un attimo o scrivici su WhatsApp.',eDup:id=>`Hai già una richiesta per quella serata (codice ${id}). Per cambiarla scrivici su WhatsApp.`,eLimit:'Oggi da questo numero sono arrivate troppe richieste. Scrivici su WhatsApp.',eSrv:'Qualche dato non torna: controlla il modulo.',
+  full:'Completo',hold:h=>`Il tavolo resta vostro per ${h} ore dall'orario che scegliete.`,noSlots:n=>`Per ${n} ${n===1?'persona':'persone'} quella sera è tutto pieno. Prova un'altra serata o scrivici`,
+  eFull:'Nel frattempo quell\'orario si è riempito: scegline un altro.',eDateFull:'Quella sera siamo al completo: scegline un\'altra.',eTimeGone:'Quell\'orario non è più prenotabile: scegline un altro.',
   locale:'it-IT'},
  en:{cta:'Book a table',addr:'Via Alfredo Testoni 5/A, Bologna. Open Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
   steps:['Night','Guests','Time','Details'],s1:'Pick a night',s2:'How many of you',s3:'What time are you arriving',s4:'Your details',next:'Next',back:'Back',
@@ -335,6 +347,8 @@ const T = {
   waMsg:(id,d)=>`Hi! I just sent a booking request for ${d}. Code ${id}.`,
   eDate:'Pick a night.',eDateClosed:'We are closed that night: pick another one.',eDateRange:'This date cannot be booked.',eTime:'Pick your arrival time.',eName:'Enter your full name.',ePhone:'Enter the number with the country code, e.g. +39 333 123 4567.',ePhoneVenue:'That is the venue number: enter your own mobile.',eEmail:'Check the email address: something is missing.',ePrivacy:'We need your consent to handle the booking.',eMkt:'To get our nights by email, enter your email address.',
   eSend:'The request did not go through. Try again in a moment or message us on WhatsApp.',eDup:id=>`You already have a request for that night (code ${id}). Message us on WhatsApp to change it.`,eLimit:'Too many requests from this number today. Message us on WhatsApp.',eSrv:'Some details do not add up: check the form.',
+  full:'Full',hold:h=>`The table is yours for ${h} hours from the time you pick.`,noSlots:n=>`That night is fully booked for ${n} ${n===1?'person':'people'}. Try another night or message us`,
+  eFull:'That time just filled up: pick another one.',eDateFull:'That night is fully booked: pick another one.',eTimeGone:'That time can no longer be booked: pick another one.',
   locale:'en-GB'}
 };
 const OCC_KEYS = ['','compleanno','anniversario','addio','lavoro','altro'];
@@ -352,7 +366,7 @@ const t0 = Date.now();
 let lang = 'it';
 try { lang = localStorage.getItem('bamboo-lang') || ((navigator.language||'it').toLowerCase().startsWith('it') ? 'it' : 'en'); } catch(e) {}
 const st = {date:'', time:'', people:2, step:0};   /* step 0 = copertina */
-let EVENTS = {}, showMore = false;
+let EVENTS = {}, AVAIL = {}, availAt = 0, showMore = false;
 
 const tidy = s => /[a-zà-ù]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s(\-\/])([a-zà-ù])/g, (m,a,b) => a + b.toUpperCase());
 const rename = n => RENAME[n.trim().toLowerCase()] || n;
@@ -375,6 +389,28 @@ function nights(count){
 }
 function relDiff(d){ const n = nowRome(); return Math.round((d - new Date(n.getFullYear(), n.getMonth(), n.getDate()))/864e5); }
 const longDate = s => cap(fromIso(s).toLocaleDateString(T[lang].locale, {weekday:'long', day:'numeric', month:'long'}));
+
+/* ---------- capienza ---------- */
+const ordOf = tm => { const [h,m] = tm.split(':').map(Number); return (h < 6 ? h+24 : h)*60 + m; };   /* dopo mezzanotte in fondo alla serata */
+function slotsFor(date){                         /* stasera niente orari già passati: almeno 30 minuti d'anticipo */
+ const n = nowRome();
+ if (n.getHours() < 6 || date !== iso(n)) return TIMES;
+ const lim = n.getHours()*60 + n.getMinutes() + 30;
+ return TIMES.filter(tm => ordOf(tm) >= lim);
+}
+const freeAt = (d, tm) => { const m = AVAIL[d]; return m && m[tm] != null ? m[tm] : CAPACITY; };
+const dateFull = d => slotsFor(d).every(tm => freeAt(d, tm) < 1);
+function setAvail(a, at){
+ const before = JSON.stringify(AVAIL);
+ AVAIL = a || {}; availAt = at || Date.now();
+ if (JSON.stringify(AVAIL) === before) return;
+ renderDates();
+ if (st.step === 3) renderTimes();
+}
+async function refreshAvail(){
+ if (!ENDPOINT || Date.now() - availAt < 15e3) return;
+ try { const j = await (await fetch(ENDPOINT + '?avail=1')).json(); if (j && j.ok && j.avail) setAvail(j.avail); } catch(e) { /* resta l'ultimo dato: il server ricontrolla all'invio */ }
+}
 
 /* ---------- copertina ---------- */
 function renderLanding(){
@@ -423,6 +459,7 @@ function show(step, opts = {}){
  });
  $('done').hidden = true; $('f').hidden = step === 0;
  renderSteps(); renderPicks();
+ if (step === 3) { renderTimes(); refreshAvail(); }
  if (!opts.fromHistory) history.pushState({step}, '', step ? '#' + step : location.pathname + location.search);
  window.scrollTo(0, 0);
  const h = document.querySelector(`.step[data-step="${step}"] h2`);
@@ -446,8 +483,9 @@ function renderDates(){
   const v = iso(d), ev = evOf(v), diff = relDiff(d), rel = diff === 0 ? t.today : diff === 1 ? t.tomorrow : '';
   const wd = d.toLocaleDateString(t.locale,{weekday:'short'}).replace('.','');
   const name = ev && ev.name ? esc(ev.name) + (ev.note ? `<small>${esc(ev.note)}</small>` : '') : ev && ev.note ? esc(ev.note) : '';
-  const label = `${longDate(v)}${ev ? ', ' + (ev.name || ev.note) : ''}`;
-  html += `<li><label class="night"><input type="radio" name="date" value="${v}" aria-label="${esc(label)}" ${st.date===v?'checked':''}><span class="d" aria-hidden="true"><b>${d.getDate()}</b><i>${esc(wd)}</i></span><span class="e${name ? '' : ' none'}" aria-hidden="true">${name || esc(t.noEvent)}</span><span class="w" aria-hidden="true">${esc(rel)}</span></label></li>`;
+  const full = dateFull(v);
+  const label = `${longDate(v)}${ev ? ', ' + (ev.name || ev.note) : ''}${full ? ', ' + t.full : ''}`;
+  html += `<li><label class="night${full ? ' full' : ''}"><input type="radio" name="date" value="${v}" aria-label="${esc(label)}" ${st.date===v?'checked':''} ${full?'disabled':''}><span class="d" aria-hidden="true"><b>${d.getDate()}</b><i>${esc(wd)}</i></span><span class="e${name ? '' : ' none'}" aria-hidden="true">${name || esc(t.noEvent)}</span><span class="w" aria-hidden="true">${esc(full ? t.full : rel)}</span></label></li>`;
  }
  $('dates').innerHTML = html;
  $('more').textContent = showMore ? t.less : t.more;
@@ -494,7 +532,15 @@ $('go2').addEventListener('click', () => show(3));
 
 /* ---------- 3. orario ---------- */
 function renderTimes(){
- $('times').innerHTML = TIMES.map(v => `<label class="slot"><input type="radio" name="time" value="${v}" ${st.time===v?'checked':''}><span>${v}</span></label>`).join('');
+ const t = T[lang], list = st.date ? slotsFor(st.date) : TIMES;
+ const full = v => st.date && freeAt(st.date, v) < st.people;
+ if (st.time && (!list.includes(st.time) || full(st.time))) st.time = '';     /* orario non più valido per data o persone */
+ $('times').innerHTML = list.map(v => `<label class="slot${full(v) ? ' full' : ''}"><input type="radio" name="time" value="${v}" ${st.time===v?'checked':''} ${full(v)?'disabled':''}><span>${v}${full(v) ? `<small>${esc(t.full)}</small>` : ''}</span></label>`).join('');
+ const none = !!st.date && list.every(full);
+ $('noSlots').hidden = !none;
+ $('noSlots').innerHTML = none ? esc(t.noSlots(st.people)) + (CONTACT_WA ? ` <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">${esc(t.bigWa)}</a>` : '') + '.' : '';
+ $('hold').textContent = t.hold(HOLD_H);
+ $('hold').hidden = none;
 }
 $('times').addEventListener('click', e => {
  if (!e.target.matches('input[name=time]')) return;
@@ -517,6 +563,7 @@ function checkDate(v){
  const d = fromIso(v), min = firstNight(), max = new Date(min); max.setDate(max.getDate()+MAX_AHEAD_DAYS);
  if (d < min || d > max) return t.eDateRange;
  if (!isOpen(d)) return t.eDateClosed;
+ if (dateFull(v)) return t.eDateFull;
  return '';
 }
 function normPhone(raw){
@@ -575,13 +622,14 @@ async function loadEvents(){
  if (!ENDPOINT) return;
  try {
   const c = JSON.parse(sessionStorage.getItem('bamboo-events') || 'null');
-  if (c && Date.now() - c.at < 6e4) { EVENTS = c.ev; renderLanding(); renderDates(); renderPicks(); return; }
+  if (c && Date.now() - c.at < 6e4) { EVENTS = c.ev; setAvail(c.av, c.at); renderLanding(); renderDates(); renderPicks(); return; }
  } catch(e) {}
  try {
   const j = await (await fetch(ENDPOINT + '?events=1')).json();
   if (j && j.ok && j.events) {
    EVENTS = j.events;
-   try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), ev:EVENTS})); } catch(e) {}
+   setAvail(j.avail || {});
+   try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), ev:EVENTS, av:AVAIL})); } catch(e) {}
    renderLanding(); renderDates(); renderPicks();
   }
  } catch(e) { /* senza eventi la pagina funziona uguale */ }
@@ -617,6 +665,10 @@ $('f').addEventListener('submit', async e => {
   let res;
   if (!ENDPOINT) { await new Promise(r => setTimeout(r, 600)); res = {ok:true, id:'DEMO', demo:true}; }
   else res = await (await fetch(ENDPOINT, {method:'POST', body:JSON.stringify(data)})).json();   /* text/plain: nessun preflight CORS */
+  if (!res.ok && (res.error === 'full' || (res.error === 'invalid' && res.field === 'time'))) {   /* orario riempito o passato nel frattempo: si torna agli orari aggiornati */
+   if (res.free) { AVAIL = {...AVAIL, [st.date]: res.free}; availAt = Date.now(); renderDates(); }
+   st.time = ''; show(3); err('time', res.error === 'full' ? t.eFull : t.eTimeGone); return;
+  }
   if (!res.ok) { sendErr(res.error === 'dup' ? t.eDup(res.id) : res.error === 'limit' ? t.eLimit : res.error === 'invalid' ? (res.field === 'phone' ? t.ePhone : res.field === 'date' ? t.eDateClosed : t.eSrv) : t.eSend); return; }
   last = data;
   store.set('bamboo-guest', {name:data.name, phone:$('phone').value.trim(), email:data.email});
