@@ -425,6 +425,10 @@ function goTonight() {
  * viene tolto per un istante e rimesso identico subito dopo.
  */
 function writeRow_(sh, r, row) {
+  withoutFilter_(sh, () => sh.getRange(r, 1, 1, row.length).setValues([row]));
+}
+/** Esegue fn col filtro del foglio tolto (le righe nascoste dal filtro ignorano scritture di date/formule e cancellazioni), poi lo rimette uguale. */
+function withoutFilter_(sh, fn) {
   const f = sh.getFilter(), saved = [];
   if (f) {
     const c0 = f.getRange().getColumn(), n = f.getRange().getNumColumns();
@@ -434,8 +438,9 @@ function writeRow_(sh, r, row) {
     }
   }
   try {
-    sh.getRange(r, 1, 1, row.length).setValues([row]);
+    const out = fn();
     SpreadsheetApp.flush();
+    return out;
   } finally {
     saved.forEach(x => { try { f.setColumnFilterCriteria(x[0], x[1]); } catch (e) { console.error('filtro', e); } });
   }
@@ -557,9 +562,11 @@ function purgeOld() {
   if (last < 2) return;
   const from = todayNight_();
   const vals = sh.getRange(2, C['Serata'], last - 1, 1).getValues();
-  for (let i = vals.length - 1; i >= 0; i--) {
-    if (vals[i][0] instanceof Date && daysBetween_(ymd_(vals[i][0]), from) > CFG.RETENTION_DAYS) sh.deleteRow(i + 2);
-  }
+  withoutFilter_(sh, () => {
+    for (let i = vals.length - 1; i >= 0; i--) {
+      if (vals[i][0] instanceof Date && daysBetween_(ymd_(vals[i][0]), from) > CFG.RETENTION_DAYS) sh.deleteRow(i + 2);
+    }
+  });
   // memoria delle mail ai clienti: via le prenotazioni che non esistono più
   const left = sh.getLastRow() > 1 ? new Set(sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0]))) : new Set();
   const props = PropertiesService.getScriptProperties();
