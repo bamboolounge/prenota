@@ -305,6 +305,7 @@ const BIG_GROUP = 20;                /* da qui in su: si prenota lo stesso, ma c
 const CLOSED = [];                   /* date chiuse, es. ['2026-12-24'] */
 const CONTACT_WA = '393716609596';   /* WhatsApp del locale (solo cifre, con 39) */
 const RENAME = {'sofa events':'Sofa'};   /* nomi del calendario mostrati diversi sul sito (chiave in minuscolo) */
+const NO_BOOKING_EVENTS = ['fabulosa'];  /* serate di altri organizzatori: non si prenotano da qui (minuscolo, basta che il nome lo contenga) */
 /* ================================================================ */
 
 const T = {
@@ -327,7 +328,7 @@ const T = {
   eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi: scegline un\'altra.',eDateRange:'Questa data non è prenotabile.',eTime:'Scegli a che ora arrivate.',eName:'Scrivi nome e cognome.',ePhone:'Scrivi il numero con il prefisso, per esempio +39 333 123 4567.',ePhoneVenue:'Questo è il numero del locale: scrivi il tuo cellulare.',eEmail:'Controlla l\'email: manca qualcosa.',ePrivacy:'Per gestire la prenotazione serve il consenso.',eMkt:'Per ricevere le serate via email scrivi il tuo indirizzo email.',
   eSend:'La richiesta non è partita. Riprova tra un attimo o scrivici su WhatsApp.',eDup:id=>`Hai già una richiesta per quella serata (codice ${id}). Per cambiarla scrivici su WhatsApp.`,eLimit:'Oggi da questo numero sono arrivate troppe richieste. Scrivici su WhatsApp.',eSrv:'Qualche dato non torna: controlla il modulo.',
   full:'Completo',hold:h=>`Il tavolo resta vostro per ${h} ore dall'orario che scegliete.`,noSlots:n=>`Per ${n} ${n===1?'persona':'persone'} quella sera è tutto pieno. Prova un'altra serata o scrivici`,
-  eFull:'Nel frattempo quell\'orario si è riempito: scegline un altro.',eDateFull:'Quella sera siamo al completo: scegline un\'altra.',eTimeGone:'Quell\'orario non è più prenotabile: scegline un altro.',
+  eFull:'Nel frattempo quell\'orario si è riempito: scegline un altro.',eDateFull:'Quella sera siamo al completo: scegline un\'altra.',eTimeGone:'Quell\'orario non è più prenotabile: scegline un altro.',eDateExt:ev=>`Quella sera c'è ${ev}, organizzata da altri: non prendiamo prenotazioni. Scegli un'altra serata.`,eDateNo:'Quella sera non si prenota da qui: scegline un\'altra.',
   locale:'it-IT'},
  en:{cta:'Book a table',addr:'Via Alfredo Testoni 5/A, Bologna. Open Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
   steps:['Night','Guests','Time','Details'],s1:'Pick a night',s2:'How many of you',s3:'What time are you arriving',s4:'Your details',next:'Next',back:'Back',
@@ -348,7 +349,7 @@ const T = {
   eDate:'Pick a night.',eDateClosed:'We are closed that night: pick another one.',eDateRange:'This date cannot be booked.',eTime:'Pick your arrival time.',eName:'Enter your full name.',ePhone:'Enter the number with the country code, e.g. +39 333 123 4567.',ePhoneVenue:'That is the venue number: enter your own mobile.',eEmail:'Check the email address: something is missing.',ePrivacy:'We need your consent to handle the booking.',eMkt:'To get our nights by email, enter your email address.',
   eSend:'The request did not go through. Try again in a moment or message us on WhatsApp.',eDup:id=>`You already have a request for that night (code ${id}). Message us on WhatsApp to change it.`,eLimit:'Too many requests from this number today. Message us on WhatsApp.',eSrv:'Some details do not add up: check the form.',
   full:'Full',hold:h=>`The table is yours for ${h} hours from the time you pick.`,noSlots:n=>`That night is fully booked for ${n} ${n===1?'person':'people'}. Try another night or message us`,
-  eFull:'That time just filled up: pick another one.',eDateFull:'That night is fully booked: pick another one.',eTimeGone:'That time can no longer be booked: pick another one.',
+  eFull:'That time just filled up: pick another one.',eDateFull:'That night is fully booked: pick another one.',eTimeGone:'That time can no longer be booked: pick another one.',eDateExt:ev=>`That night is ${ev}, run by another organiser: we do not take bookings. Pick another night.`,eDateNo:'That night cannot be booked here: pick another one.',
   locale:'en-GB'}
 };
 const OCC_KEYS = ['','compleanno','anniversario','addio','lavoro','altro'];
@@ -381,7 +382,8 @@ function firstNight(){
  if (n.getHours()*60+n.getMinutes() >= h*60+m) d.setDate(d.getDate()+1);
  return d;
 }
-function isOpen(d){ return OPEN_DAYS.includes(d.getDay()) && !CLOSED.includes(iso(d)); }
+const extNight = s => { const e = EVENTS[s]; return !!e && (e.n||[]).some(n => NO_BOOKING_EVENTS.some(k => String(n).toLowerCase().includes(k))); };
+function isOpen(d){ return OPEN_DAYS.includes(d.getDay()) && !CLOSED.includes(iso(d)) && !extNight(iso(d)); }
 function nights(count){
  const out = [], d = firstNight();
  for (let i=0; out.length < count && i < MAX_AHEAD_DAYS; i++, d.setDate(d.getDate()+1)) if (isOpen(d)) out.push(new Date(d));
@@ -562,6 +564,7 @@ function checkDate(v){
  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return t.eDate;
  const d = fromIso(v), min = firstNight(), max = new Date(min); max.setDate(max.getDate()+MAX_AHEAD_DAYS);
  if (d < min || d > max) return t.eDateRange;
+ if (extNight(v)) return t.eDateExt(evText(v));
  if (!isOpen(d)) return t.eDateClosed;
  if (dateFull(v)) return t.eDateFull;
  return '';
@@ -669,7 +672,7 @@ $('f').addEventListener('submit', async e => {
    if (res.free) { AVAIL = {...AVAIL, [st.date]: res.free}; availAt = Date.now(); renderDates(); }
    st.time = ''; show(3); err('time', res.error === 'full' ? t.eFull : t.eTimeGone); return;
   }
-  if (!res.ok) { sendErr(res.error === 'dup' ? t.eDup(res.id) : res.error === 'limit' ? t.eLimit : res.error === 'invalid' ? (res.field === 'phone' ? t.ePhone : res.field === 'date' ? t.eDateClosed : t.eSrv) : t.eSend); return; }
+  if (!res.ok) { sendErr(res.error === 'dup' ? t.eDup(res.id) : res.error === 'limit' ? t.eLimit : res.error === 'invalid' ? (res.field === 'phone' ? t.ePhone : res.field === 'date' ? t.eDateNo : t.eSrv) : t.eSend); return; }
   last = data;
   store.set('bamboo-guest', {name:data.name, phone:$('phone').value.trim(), email:data.email});
   $('code').textContent = res.id;
