@@ -27,8 +27,12 @@ Staff → foglio "Serata" (vista della sera) → link "Conferma su WhatsApp" →
 
 - **Foglio `Prenotazioni`**: una riga per richiesta. Lo staff cambia `Stato` (menu a tendina), compila `Tavolo` e `Note staff`. `Aggiornata il` / `Gestita da` si compilano da soli.
 - **Conferma**: clic su "Conferma su WhatsApp" → si apre la chat col messaggio pronto → invia → `Stato = Confermata`.
-- **Foglio `Serata`**: cambia la data in B1 → vedi la lista della sera ordinata per orario (dopo mezzanotte in fondo) e i totali.
-- **Menu `Bamboo`** (nel foglio): vai alla serata di oggi, mandami l'Excel adesso, ripara struttura.
+- **Foglio `Dashboard`**: in alto 6 riquadri sempre aggiornati (persone e picco coperti di stasera, da confermare, prossimi 7 giorni, richieste di oggi, email per la newsletter). Sotto, tabelle e grafici aggiornati ogni 30 minuti: prossime 14 serate con picco coperti e posti liberi, persone per settimana, giorni della settimana, orari di arrivo, eventi che portano più gente, qualità (tasso di conferma, no-show, anticipo medio, clienti tornati).
+- **Foglio `Serata`**: cambia la data in B1 → vedi la lista della sera ordinata per orario (dopo mezzanotte in fondo), i totali e a destra coperti e posti liberi per fascia.
+- **Foglio `Clienti`**: un cliente per numero di telefono con serate, persone, arrivi, no-show, prima e ultima serata, consenso newsletter. Generato in automatico: si filtra, non si modifica.
+- **Menu `Bamboo`** (nel foglio, solo da computer): vai alla serata di oggi, nuova prenotazione presa al telefono o di persona (controlla i posti liberi, codice `M…`), check-in con codice (anche solo le ultime 3 lettere per stasera), aggiorna dashboard, mandami l'Excel, ripara struttura.
+- **Richieste ferme**: una richiesta "Da confermare" da più di 3 ore ha lo stato in arancione.
+- **Mail di ogni richiesta**: coperti al picco nella fascia e storico del cliente (volte già venuto, no-show).
 - Excel manuale: `File > Scarica > Microsoft Excel (.xlsx)`.
 
 Stati: Da confermare · Confermata · Lista d'attesa · Rifiutata · Annullata · Arrivati · No-show
@@ -36,7 +40,8 @@ Stati: Da confermare · Confermata · Lista d'attesa · Rifiutata · Annullata �
 ## Regole già attive
 
 - Serata = data della sera: un arrivo alle 00:30 di sabato notte appartiene alla serata di sabato.
-- Stessa sera dopo le 21:00: non si può più prenotare (`SAME_DAY_UNTIL`).
+- Stessa sera dopo le 21:00: non si può più prenotare (`SAME_DAY_UNTIL`); prima, solo orari ad almeno 30 minuti.
+- Capienza: 70 coperti nello stesso momento, tavolo tenuto 2 ore (`CAPACITY`, `HOLD_MIN` in `Code.gs`, `CAPACITY`, `HOLD_H` nella pagina). Occupano posti tutte le righe tranne Lista d'attesa, Rifiutata, Annullata, No-show.
 - Un numero può avere una sola richiesta attiva per serata (→ messaggio "hai già una richiesta").
 - Massimo 3 richieste in 24 ore per numero; campo trappola anti-bot e tempo minimo di compilazione.
 - Testo che inizia con `= + - @` viene salvato come testo (niente formula injection nel foglio).
