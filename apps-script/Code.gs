@@ -24,6 +24,7 @@ const CFG = {
   RETENTION_DAYS: 365,        // cancellazione automatica (GDPR), allineata all'informativa
   PAGE_URL: 'https://bamboolounge.github.io/prenota/',
   VENUE_PHONE: '+393716609596',   // numero WhatsApp del locale: non accettato come numero del cliente
+  NO_BOOKING_EVENTS: ['fabulosa'],   // serate di altri organizzatori (nome nel calendario, minuscolo): non si prenotano
   CLOSED_WEEKDAYS: [1, 2],    // 1 = lunedì, 2 = martedì: giorni di riposo, rifiutati anche lato server
   EVENTS_ID: '1TWq5wpbPpnppEpJ691IKOzHIdxfh3tJQ-z_b9pTJ1B0'   // foglio "Calendario EVENTI Bamboo" (letto, mai modificato)
 };
@@ -179,6 +180,7 @@ function validate_(d) {
   if (diff < 0 || diff > CFG.MAX_AHEAD_DAYS) return { ok: false, field: 'date' };
   const wd = new Date(Date.UTC(+v.date.slice(0, 4), +v.date.slice(5, 7) - 1, +v.date.slice(8, 10))).getUTCDay();
   if (CFG.CLOSED_WEEKDAYS.indexOf(wd) >= 0) return { ok: false, field: 'date' };
+  if (extNight_(v.date)) return { ok: false, field: 'date' };   // serata esterna (es. Fabulosa)
   if (CFG.SLOTS.indexOf(v.time) < 0) return { ok: false, field: 'time' };
   if (v.date === today && ord_(v.time) < nowOrd_() - 15) return { ok: false, field: 'time' };   // orario già passato stasera
   if (!Number.isInteger(v.people) || v.people < 1 || v.people > CFG.MAX_PEOPLE) return { ok: false, field: 'people' };
@@ -211,6 +213,9 @@ function todayNight_() {
   const base = h < 6 ? new Date(now.getTime() - 6 * 3600e3) : now;
   return Utilities.formatDate(base, CFG.TZ, 'yyyy-MM-dd');
 }
+/** Serata di un altro organizzatore? (dal calendario eventi; se il calendario non risponde, no) */
+function isExt_(ev, d) { const e = ev && ev[d]; return !!e && (e.n || []).some(n => CFG.NO_BOOKING_EVENTS.some(k => String(n).toLowerCase().indexOf(k) >= 0)); }
+function extNight_(d) { try { return isExt_(events_(), d); } catch (e) { return false; } }
 function daysBetween_(a, b) {
   const p = s => { const x = s.split('-').map(Number); return Date.UTC(x[0], x[1] - 1, x[2]); };
   return Math.round((p(b) - p(a)) / 864e5);
@@ -674,12 +679,13 @@ function peak_(list) {
 
 /** Calcola tutte le tabelle della dashboard. tn = serata di oggi, ev = eventi del calendario. */
 function dashData_(books, tn, ev) {
+  books = books.filter(b => !isExt_(ev, b.date));                  // le serate di altri organizzatori non le gestiamo
   const byDate = {};
   books.forEach(b => { (byDate[b.date] = byDate[b.date] || []).push(b); });
   const occOf = d => (byDate[d] || []).filter(occupies_);
   const peakOf = d => peak_(occOf(d).filter(b => b.ord != null).map(b => [b.ord, b.people]));
   const sum = arr => arr.reduce((s, b) => s + b.people, 0);
-  const open = d => CFG.CLOSED_WEEKDAYS.indexOf(wday_(d)) < 0;
+  const open = d => CFG.CLOSED_WEEKDAYS.indexOf(wday_(d)) < 0 && !isExt_(ev, d);
 
   // 1. prossime 14 serate aperte
   const next = [];
@@ -979,7 +985,7 @@ function manualInfo(date) {
   const list = readBook_().filter(b => b.date === date && occupies_(b) && b.ord != null).map(b => [b.ord, b.people]);
   let ev = {};
   try { ev = events_(); } catch (e) { /* il calendario è facoltativo */ }
-  return { free: freeMap_(list), event: evName_(ev, date), closed: CFG.CLOSED_WEEKDAYS.indexOf(wday_(date)) >= 0 };
+  return { free: freeMap_(list), event: evName_(ev, date), closed: CFG.CLOSED_WEEKDAYS.indexOf(wday_(date)) >= 0, ext: isExt_(ev, date) };
 }
 
 /** Salva una prenotazione presa al telefono o di persona. force = salva anche oltre la capienza. */
@@ -1067,7 +1073,7 @@ function load(){
   var d = $('date').value; if (!d) return;
   $('info').textContent = 'Controllo i posti…';
   google.script.run.withSuccessHandler(function(r){
-    free = r.free || {}; $('info').textContent = (r.event || '') + (r.closed ? ' · giorno di chiusura' : ''); paint();
+    free = r.free || {}; $('info').textContent = (r.event || '') + (r.closed ? ' · giorno di chiusura' : '') + (r.ext ? ' · serata di altri organizzatori: dal sito non si prenota' : ''); paint();
   }).withFailureHandler(function(e){ $('info').textContent = 'Non riesco a leggere i posti: ' + e.message; }).manualInfo(d);
 }
 function save(force){
