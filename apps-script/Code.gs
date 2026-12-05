@@ -29,7 +29,7 @@ const CFG = {
 };
 /* ============================================================== */
 
-const SH = { BOOK: 'Prenotazioni', NIGHT: 'Serata' };
+const SH = { BOOK: 'Prenotazioni', NIGHT: 'Serata', DASH: 'Dashboard', CLIENTS: 'Clienti' };
 const PAL = { HEAD: '#0F4C5C', HEAD_TXT: '#E8F3F4', PICK: '#D4EBEE' };   // palette gestionale: blu petrolio
 const STATI = ['Da confermare', 'Confermata', "Lista d'attesa", 'Rifiutata', 'Annullata', 'Arrivati', 'No-show'];
 const LIBERANO = ["Lista d'attesa", 'Rifiutata', 'Annullata', 'No-show'];   // stati che NON occupano posti: tutti gli altri sì, anche lo stato vuoto
@@ -55,20 +55,25 @@ function doPost(e) {
 
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
-    let id, seats;
+    let id, seats, hist;
     try {
       const sh = book_();
       const last = sh.getLastRow();
       const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS.length).getValues() : [];
       const now = new Date();
       const dayAgo = now.getTime() - 864e5;
-      let recent = 0;
+      let recent = 0, seen = 0, noshow = 0;
+      const tn = todayNight_();
       for (const r of rows) {
         if (String(r[C['Telefono'] - 1]).replace(/\D/g, '') !== v.phone.replace(/\D/g, '')) continue;
         if (ymd_(r[C['Serata'] - 1]) === v.date && ['Annullata', 'Rifiutata'].indexOf(r[C['Stato'] - 1]) < 0)
           return json_({ ok: false, error: 'dup', id: r[C['ID'] - 1] });
         if (r[C['Ricevuta il'] - 1] instanceof Date && r[C['Ricevuta il'] - 1].getTime() > dayAgo) recent++;
+        const st = r[C['Stato'] - 1];                                   // storico del cliente, per la mail allo staff
+        if (st === 'No-show') noshow++;
+        else if ((st === 'Arrivati' || st === 'Confermata') && ymd_(r[C['Serata'] - 1]) < tn) seen++;
       }
+      hist = seen || noshow ? `già venuto ${seen} ${seen === 1 ? 'volta' : 'volte'}${noshow ? `, ${noshow} no-show` : ''}` : 'prima prenotazione';
       if (recent >= CFG.MAX_PER_PHONE_PER_DAY) return json_({ ok: false, error: 'limit' });
 
       // capienza: posti liberi per tutte le 2 ore a partire dall'orario scelto
@@ -104,7 +109,7 @@ function doPost(e) {
       lock.releaseLock();
     }
 
-    try { notify_(v, id, seats); } catch (err) { console.error('notify', err); }
+    try { notify_(v, id, seats, hist); } catch (err) { console.error('notify', err); }
     if (CFG.ACK_EMAIL && v.email) { try { ack_(v, id); } catch (err) { console.error('ack', err); } }
     return json_({ ok: true, id: id });
   } catch (err) {
@@ -220,10 +225,10 @@ function nowOrd_() {
 }
 function hhmm_(o) { o = o % 1440; return ('0' + Math.floor(o / 60)).slice(-2) + ':' + ('0' + o % 60).slice(-2); }
 
-function newId_(date) {
+function newId_(date, p) {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let r = ''; for (let i = 0; i < 3; i++) r += A[Math.floor(Math.random() * A.length)];
-  return 'B' + date.slice(5, 7) + date.slice(8, 10) + '-' + r;      // es. B1206-K7Q
+  return (p || 'B') + date.slice(5, 7) + date.slice(8, 10) + '-' + r;   // B = dal sito, M = inserita a mano      // es. B1206-K7Q
 }
 function fakeId_() { return newId_(Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd')); }
 
@@ -261,12 +266,13 @@ function sep_() {
 
 function notifyTo_() { return CFG.NOTIFY_TO || Session.getEffectiveUser().getEmail(); }
 
-function notify_(v, id, seats) {
+function notify_(v, id, seats, hist) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const subj = `Nuova richiesta tavolo · ${niceDate_(v.date, 'it')} · ${v.time} · ${v.people} pax · ${v.name}`;
   const rows = [['Codice', id], ['Serata', niceDate_(v.date, 'it')], ['Arrivo', v.time], ['Persone', v.people], ['Nome', v.name],
     ['Telefono', v.phone], ['Email', v.email || '—'], ['Tipo tavolo', v.type || '—'], ['Occasione', OCC[v.occasion] || '—'], ['Note', v.notes || '—'],
     ['Lingua', v.lang.toUpperCase()], ['Marketing', v.marketing ? 'Sì' : 'No']];
+  if (hist) rows.splice(5, 0, ['Cliente', hist]);
   if (seats) rows.splice(4, 0, ['Coperti', `${seats}/${CFG.CAPACITY} nel picco tra le ${v.time} e le ${hhmm_(ord_(v.time) + CFG.HOLD_MIN)}`]);
   try { const ev = events_()[v.date]; if (ev) rows.splice(2, 0, ['Evento', ev.n.join(' / ') + (ev.t ? ' (' + ev.t + ')' : '')]); } catch (err) { /* il calendario è facoltativo */ }
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px">
@@ -367,6 +373,10 @@ function onOpen() {
   } catch (e) { /* solo lettura o foglio mancante: si va avanti */ }
   SpreadsheetApp.getUi().createMenu('Bamboo')
     .addItem('Vai alla serata di oggi', 'goTonight')
+    .addItem('Nuova prenotazione (telefono o di persona)', 'showManual')
+    .addItem('Check-in con codice', 'checkIn')
+    .addSeparator()
+    .addItem('Aggiorna dashboard e clienti', 'refreshDashboard')
     .addItem('Mandami l\'Excel dei prossimi giorni', 'reportToMe')
     .addSeparator()
     .addItem('Setup / ripara struttura', 'setup')
@@ -437,6 +447,9 @@ function setup() {
   const area = b.getRange(2, 1, N, COLS.length - 1);
   const rule = (f, bg, fg) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(f).setBackground(bg).setFontColor(fg || null).setRanges([area]).build();
   b.setConditionalFormatRules([
+    // richiesta ferma da più di 3 ore: stato in arancione, va gestita
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(F('=AND($L2="Da confermare"§NOW()-$B2>3/24)'))
+      .setBackground('#FFC98B').setBold(true).setRanges([b.getRange(2, C['Stato'], N, 1)]).build(),
     rule('=$L2="Da confermare"', '#FFF1C2'),
     rule('=$L2="Confermata"', '#D7F0D9'),
     rule('=$L2="Arrivati"', '#D6E8FB'),
@@ -490,12 +503,18 @@ function setup() {
 
   // --- Trigger
   ScriptApp.getProjectTriggers().forEach(t => {
-    if (['dailyReport', 'purgeOld', 'onCalendarEdit'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['dailyReport', 'purgeOld', 'onCalendarEdit', 'refreshDashboard'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('dailyReport').timeBased().everyDays(1).atHour(CFG.REPORT_HOUR).inTimezone(CFG.TZ).create();
   ScriptApp.newTrigger('purgeOld').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(5).inTimezone(CFG.TZ).create();
   try { ScriptApp.newTrigger('onCalendarEdit').forSpreadsheet(CFG.EVENTS_ID).onEdit().create(); } catch (e) { console.error('trigger calendario', e); }
+  ScriptApp.newTrigger('refreshDashboard').timeBased().everyMinutes(30).create();
   CacheService.getScriptCache().remove('events_v1');
+
+  // --- Dashboard e Clienti
+  refreshDashboard();
+  const dash = ss.getSheetByName(SH.DASH);
+  if (dash) { ss.setActiveSheet(dash); ss.moveActiveSheet(1); }
 
   try { SpreadsheetApp.getUi().alert('Setup completato. Ora: Distribuisci > Nuova distribuzione > App web (vedi README).'); } catch (e) { /* lanciato dall'editor */ }
 }
@@ -587,4 +606,512 @@ function parseEvents_(rows, now) {
   const from = Utilities.formatDate(new Date(nowT - 864e5), CFG.TZ, 'yyyy-MM-dd');
   Object.keys(out).forEach(k => { if (k < from || (!out[k].n.length && !out[k].t)) delete out[k]; });
   return out;
+}
+
+/* ============================ GESTIONALE ============================
+ * Dashboard, Clienti, prenotazione a mano, check-in.
+ * La dashboard ha due parti: i riquadri in alto sono formule (sempre in tempo reale),
+ * tabelle e grafici li scrive refreshDashboard() (trigger ogni 30 minuti + menu Bamboo).
+ */
+
+const VIZ = { BAR: '#00809A', REF: '#9A9A9A', GRID: '#E7E7E7', TXT: '#666666', INK: '#191919', TILE: '#EEF5F6', WARN: '#B3261E' };
+const RENAME = { 'sofa events': 'Sofa' };          // come sulla pagina
+const GIORNI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const GIORNI_L = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+const NOEVENT = 'Bamboo Lounge';
+
+function fx_(f) { return f.replace(/§/g, sep_()); }
+function col_(name) { return String.fromCharCode(64 + C[name]); }
+function addDays_(iso, n) { const x = iso.split('-').map(Number); return Utilities.formatDate(new Date(Date.UTC(x[0], x[1] - 1, x[2] + n, 12)), 'UTC', 'yyyy-MM-dd'); }
+function wday_(iso) { const x = iso.split('-').map(Number); return new Date(Date.UTC(x[0], x[1] - 1, x[2], 12)).getUTCDay(); }
+function short_(iso) { return GIORNI[wday_(iso)] + ' ' + iso.slice(8, 10) + '/' + iso.slice(5, 7); }
+function tidy_(s) {
+  s = String(s || '').trim();
+  const r = RENAME[s.toLowerCase()];
+  if (r) return r;
+  return /[a-zà-ù]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s(\-\/])([a-zà-ù])/g, (m, a, b) => a + b.toUpperCase());
+}
+function evName_(ev, iso) {
+  const e = ev && ev[iso];
+  if (!e) return NOEVENT;
+  return (e.n || []).map(tidy_).filter(Boolean).join(' / ') || e.t || NOEVENT;
+}
+const occupies_ = b => LIBERANO.indexOf(b.status) < 0;
+const r1_ = x => Math.round(x * 10) / 10;
+const pct_ = (a, b) => b ? Math.round(a / b * 100) + '%' : 'n/d';
+
+/** Tutte le prenotazioni come oggetti. */
+function readBook_() {
+  const sh = book_(), last = sh.getLastRow();
+  if (last < 2) return [];
+  const vals = sh.getRange(2, 1, last - 1, COLS.length).getValues();
+  const times = sh.getRange(2, C['Orario'], last - 1, 1).getDisplayValues();
+  return vals.map((r, i) => {
+    const g = k => r[C[k] - 1];
+    const t = String((times[i] && times[i][0]) || '').trim().replace('.', ':');
+    const ok = /^\d{1,2}:\d{2}$/.test(t);
+    const recv = g('Ricevuta il');
+    return {
+      id: String(g('ID')).trim(), date: ymd_(g('Serata')), time: ok ? t : '', ord: ok ? ord_(t) : null,
+      people: Number(g('Persone')) || 0, name: String(g('Nome')).trim(), phoneRaw: String(g('Telefono')).trim(),
+      phone: String(g('Telefono')).replace(/\D/g, ''), email: String(g('Email')).trim().toLowerCase(),
+      occ: String(g('Occasione')).trim(), status: String(g('Stato')).trim(), lang: String(g('Lingua')).trim().toUpperCase(),
+      mkt: String(g('Consenso marketing')).trim() === 'Sì', recv: recv instanceof Date ? ymd_(recv) : ''
+    };
+  }).filter(b => /^\d{4}-\d{2}-\d{2}$/.test(b.date));
+}
+
+/** Massimo di coperti nello stesso momento: list = [[ord, persone], ...]. */
+function peak_(list) {
+  let best = { peak: 0, at: '' };
+  list.forEach(x => {
+    let occ = 0;
+    list.forEach(y => { if (y[0] <= x[0] && x[0] < y[0] + CFG.HOLD_MIN) occ += y[1]; });
+    if (occ > best.peak) best = { peak: occ, at: hhmm_(x[0]) };
+  });
+  return best;
+}
+
+/** Calcola tutte le tabelle della dashboard. tn = serata di oggi, ev = eventi del calendario. */
+function dashData_(books, tn, ev) {
+  const byDate = {};
+  books.forEach(b => { (byDate[b.date] = byDate[b.date] || []).push(b); });
+  const occOf = d => (byDate[d] || []).filter(occupies_);
+  const peakOf = d => peak_(occOf(d).filter(b => b.ord != null).map(b => [b.ord, b.people]));
+  const sum = arr => arr.reduce((s, b) => s + b.people, 0);
+  const open = d => CFG.CLOSED_WEEKDAYS.indexOf(wday_(d)) < 0;
+
+  // 1. prossime 14 serate aperte
+  const next = [];
+  for (let i = 0; next.length < 14 && i < 40; i++) {
+    const d = addDays_(tn, i);
+    if (!open(d)) continue;
+    const bs = occOf(d), p = peakOf(d).peak;
+    next.push([short_(d), evName_(ev, d), bs.length, sum(bs),
+      sum(bs.filter(b => b.status === 'Confermata' || b.status === 'Arrivati')), sum(bs.filter(b => b.status === 'Da confermare')),
+      p, CFG.CAPACITY - p]);
+  }
+
+  // periodo per lo storico: ultimi 90 giorni, ma non prima della prima prenotazione
+  const first = books.reduce((m, b) => (b.date < m ? b.date : m), tn);
+  const back = addDays_(tn, -90);
+  const from = first > back ? first : back;
+  const nights = [];
+  for (let d = from; d <= tn; d = addDays_(d, 1)) if (open(d)) nights.push(d);
+  const inWin = books.filter(b => b.date >= from && b.date <= tn);
+  const occWin = inWin.filter(occupies_);
+
+  // 2. persone per settimana (12 settimane, fino a quella in corso)
+  const mon0 = addDays_(tn, -((wday_(tn) + 6) % 7));
+  const weeks = [];
+  for (let k = 11; k >= 0; k--) {
+    const s = addDays_(mon0, -7 * k), e = addDays_(s, 6);
+    const bs = books.filter(b => occupies_(b) && b.date >= s && b.date <= e);
+    weeks.push([s.slice(8, 10) + '/' + s.slice(5, 7), bs.length, sum(bs)]);
+  }
+
+  // 3. giorni della settimana (solo giorni di apertura)
+  const order = [3, 4, 5, 6, 0, 1, 2].filter(w => CFG.CLOSED_WEEKDAYS.indexOf(w) < 0);
+  const wdays = order.map(w => {
+    const ns = nights.filter(d => wday_(d) === w);
+    const bs = occWin.filter(b => wday_(b.date) === w);
+    const pk = ns.reduce((s, d) => s + peakOf(d).peak, 0);
+    return [GIORNI_L[w], ns.length, ns.length ? r1_(sum(bs) / ns.length) : 0, ns.length ? r1_(pk / ns.length) : 0, bs.length ? r1_(sum(bs) / bs.length) : 0];
+  });
+
+  // 4. orari di arrivo
+  const slots = CFG.SLOTS.map(t => { const bs = occWin.filter(b => b.time === t); return [t, bs.length, sum(bs)]; });
+
+  // 5. eventi: anche le serate con zero prenotazioni contano
+  const evs = {};
+  nights.forEach(d => {
+    const n = evName_(ev, d), bs = occOf(d), x = evs[n] = evs[n] || { nights: 0, req: 0, ppl: 0, pk: 0 };
+    x.nights++; x.req += bs.length; x.ppl += sum(bs); x.pk = Math.max(x.pk, peakOf(d).peak);
+  });
+  const events = Object.keys(evs).map(n => [n === NOEVENT ? NOEVENT + ' (senza evento)' : n, evs[n].nights, evs[n].req, evs[n].ppl, r1_(evs[n].ppl / evs[n].nights), evs[n].pk])
+    .sort((a, b) => b[4] - a[4] || b[3] - a[3]).slice(0, 10);
+
+  // 6. qualità e clienti
+  const cnt = s => inWin.filter(b => b.status === s).length;
+  const conf = cnt('Confermata') + cnt('Arrivati') + cnt('No-show'), rif = cnt('Rifiutata'), arr = cnt('Arrivati'), ns = cnt('No-show');
+  const lead = inWin.filter(b => b.recv).map(b => daysBetween_(b.recv, b.date)).filter(x => x >= 0);
+  const occCount = {};
+  inWin.forEach(b => { if (b.occ) occCount[b.occ] = (occCount[b.occ] || 0) + 1; });
+  const phones = {};
+  books.filter(b => b.phone && ['Annullata', 'Rifiutata'].indexOf(b.status) < 0).forEach(b => { (phones[b.phone] = phones[b.phone] || new Set()).add(b.date); });
+  const mails = new Set(books.filter(b => b.mkt && b.email).map(b => b.email));
+  const quality = [
+    ['Periodo', from === tn ? 'stasera' : `dal ${short_(from)} a stasera (${nights.length} serate aperte)`],
+    ['Richieste ricevute', String(inWin.length)],
+    ['Tasso di conferma', `${pct_(conf, conf + rif)} (${conf} confermate, ${rif} rifiutate)`],
+    ['Annullate', String(cnt('Annullata'))],
+    ['In lista d\'attesa', String(cnt("Lista d'attesa"))],
+    ['Ancora da confermare', String(cnt('Da confermare'))],
+    ['No-show', arr + ns ? `${pct_(ns, arr + ns)} (${ns} su ${arr + ns} tavoli segnati Arrivati o No-show)` : 'n/d: segnate Arrivati e No-show per misurarlo'],
+    ['Persone per tavolo (media)', occWin.length ? String(r1_(sum(occWin) / occWin.length)) : 'n/d'],
+    ['Gruppi da 20 persone in su', String(occWin.filter(b => b.people >= 20).length)],
+    ['Anticipo medio', lead.length ? `${r1_(lead.reduce((s, x) => s + x, 0) / lead.length)} giorni (${pct_(lead.filter(x => x === 0).length, lead.length)} per la sera stessa)` : 'n/d'],
+    ['Inserite a mano (telefono, di persona)', String(inWin.filter(b => /^M\d{4}-/.test(b.id)).length)],
+    ['Richieste in inglese', pct_(inWin.filter(b => b.lang === 'EN').length, inWin.length)],
+    ['Occasioni', Object.keys(occCount).sort((a, b) => occCount[b] - occCount[a]).map(k => `${k} ${occCount[k]}`).join(', ') || 'nessuna'],
+    ['Clienti diversi (da sempre)', String(Object.keys(phones).length)],
+    ['Clienti tornati (2 serate o più)', String(Object.keys(phones).filter(p => phones[p].size >= 2).length)],
+    ['Email per la newsletter (con consenso)', String(mails.size)]
+  ];
+  return { next, weeks, wdays, slots, events, quality, from };
+}
+
+/** Un cliente per numero di telefono (o per nome, se manca). */
+function clientsData_(books) {
+  const by = {};
+  books.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).forEach(b => {
+    const k = b.phone || 'nome:' + b.name.toLowerCase();
+    if (!b.phone && !b.name) return;
+    const x = by[k] = by[k] || { name: '', phone: '', email: '', dates: new Set(), ppl: 0, arr: 0, ns: 0, ko: 0, first: b.date, last: b.date, mkt: '', lang: '' };
+    x.name = b.name || x.name; x.phone = b.phoneRaw || x.phone; x.email = b.email || x.email; x.lang = b.lang || x.lang;
+    if (b.email) x.mkt = b.mkt ? 'Sì' : 'No';
+    if (['Annullata', 'Rifiutata'].indexOf(b.status) >= 0) { x.ko++; return; }
+    x.dates.add(b.date); x.ppl += b.people; x.last = b.date;
+    if (x.dates.size === 1) x.first = b.date;
+    if (b.status === 'Arrivati') x.arr++;
+    if (b.status === 'No-show') x.ns++;
+  });
+  const d = iso => Utilities.parseDate(iso, CFG.TZ, 'yyyy-MM-dd');
+  return Object.keys(by).map(k => by[k])
+    .sort((a, b) => b.dates.size - a.dates.size || (a.last < b.last ? 1 : -1))
+    .map(x => [safe_(x.name), x.phone, safe_(x.email), x.dates.size, x.ppl, x.arr, x.ns, x.ko, x.dates.size ? d(x.first) : '', x.dates.size ? d(x.last) : '', x.mkt || '—', x.lang]);
+}
+
+/** Ricalcola dashboard e clienti. Trigger ogni 30 minuti + menu Bamboo. */
+function refreshDashboard() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const books = readBook_();
+  let ev = {};
+  try { ev = events_(); } catch (e) { console.error('eventi', e); }
+  drawDashboard_(ss, dashData_(books, todayNight_(), ev));
+  drawClients_(ss, clientsData_(books));
+  try { ss.toast('Dashboard e clienti aggiornati', 'Bamboo', 4); } catch (e) { /* trigger: niente interfaccia */ }
+}
+
+function drawDashboard_(ss, D) {
+  let sh = ss.getSheetByName(SH.DASH);
+  if (!sh) sh = ss.insertSheet(SH.DASH, 0);
+  sh.getCharts().forEach(c => sh.removeChart(c));
+  if (sh.getMaxRows() < 140) sh.insertRowsAfter(sh.getMaxRows(), 140 - sh.getMaxRows());
+  if (sh.getMaxColumns() < 26) sh.insertColumnsAfter(sh.getMaxColumns(), 26 - sh.getMaxColumns());
+  sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart();
+  sh.clear();
+  sh.setConditionalFormatRules([]);
+  sh.setHiddenGridlines(true);
+  sh.setColumnWidth(1, 18);
+  for (let c = 2; c <= 13; c++) sh.setColumnWidth(c, 112);
+  sh.setColumnWidth(3, 150);                                           // colonna dei nomi (serata, evento)
+  sh.getRange(1, 1, sh.getMaxRows(), 23).setFontFamily('Arial').setFontSize(10).setFontColor(VIZ.INK).setVerticalAlignment('middle');
+
+  sh.getRange('B1').setValue('Bamboo · Dashboard prenotazioni').setFontSize(18).setFontWeight('bold').setFontColor(PAL.HEAD);
+  sh.setRowHeight(1, 36);
+  sh.getRange('B2').setValue(`Riquadri in tempo reale. Tabelle e grafici aggiornati ${Utilities.formatDate(new Date(), CFG.TZ, "dd/MM 'alle' HH:mm")} (ogni 30 minuti, o da Bamboo > Aggiorna dashboard).`)
+    .setFontSize(9).setFontColor(VIZ.TXT);
+  tiles_(sh);
+
+  let r = 9;
+  const capCol = 26;                                                   // colonna nascosta con la capienza, per la linea del grafico
+  r = block_(sh, r, 'Prossime serate',
+    'Persone che occupano un tavolo: contano da confermare, confermate e arrivati. Picco = massimo di coperti nello stesso momento, con tavolo tenuto 2 ore.',
+    ['Serata', 'Evento', 'Richieste', 'Persone', 'Confermate', 'Da confermare', 'Picco coperti', 'Liberi al picco'], D.next, (top, n) => {
+      sh.getRange(top, capCol, n + 1, 1).setValues([['Capienza']].concat(D.next.map(() => [CFG.CAPACITY])));
+      chart_(sh, 'combo', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 8, n + 1, 1), sh.getRange(top, capCol, n + 1, 1)], top,
+        'Coperti al picco per serata, capienza ' + CFG.CAPACITY,
+        { colors: [VIZ.BAR, VIZ.REF], legend: true, seriesType: 'bars', series: { 1: { type: 'line', lineWidth: 2, lineDashStyle: [6, 4], pointSize: 0 } } });
+      const pk = sh.getRange(top + 1, 8, n, 1), fr = sh.getRange(top + 1, 9, n, 1);
+      sh.setConditionalFormatRules(sh.getConditionalFormatRules().concat([
+        SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(CFG.CAPACITY).setFontColor(VIZ.WARN).setBold(true).setRanges([pk]).build(),
+        SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0).setFontColor(VIZ.WARN).setBold(true).setRanges([fr]).build(),
+        SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(10).setBackground('#FCEBC5').setRanges([fr]).build()
+      ]));
+    });
+  r = block_(sh, r, 'Persone per settimana', 'Ultime 12 settimane per data della serata, settimana in corso compresa. La settimana è indicata dal suo lunedì.',
+    ['Settimana', 'Richieste', 'Persone'], D.weeks, (top, n) =>
+      chart_(sh, 'column', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 4, n + 1, 1)], top, 'Persone per settimana', {}));
+  r = block_(sh, r, 'Giorni della settimana', 'Media per serata aperta nel periodo dello storico (vedi sotto), comprese le serate senza prenotazioni.',
+    ['Giorno', 'Serate', 'Persone medie', 'Picco medio', 'Persone per tavolo'], D.wdays, (top, n) =>
+      chart_(sh, 'bar', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 4, n + 1, 1)], top, 'Persone medie per serata', {}));
+  r = block_(sh, r, 'Orari di arrivo', 'Quando arrivano i tavoli, nel periodo dello storico.',
+    ['Orario', 'Richieste', 'Persone'], D.slots, (top, n) =>
+      chart_(sh, 'column', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 4, n + 1, 1)], top, 'Persone per orario di arrivo', {}));
+  r = block_(sh, r, 'Eventi', 'Le 10 serate a tema che portano più persone in media. Nome dal calendario eventi.',
+    ['Evento', 'Serate', 'Richieste', 'Persone', 'Media per serata', 'Picco massimo'], D.events, (top, n) =>
+      chart_(sh, 'bar', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 6, n + 1, 1)], top, 'Persone medie per serata, per evento', {}));
+
+  // qualità: elenco voce / valore
+  sh.getRange(r, 2).setValue('Qualità e clienti').setFontSize(13).setFontWeight('bold').setFontColor(PAL.HEAD);
+  const q = D.quality;
+  sh.getRange(r + 1, 2, q.length, 1).setValues(q.map(x => [x[0]])).setFontColor(VIZ.TXT);
+  q.forEach((x, i) => sh.getRange(r + 1 + i, 4, 1, 6).merge());
+  sh.getRange(r + 1, 4, q.length, 1).setValues(q.map(x => [x[1]])).setFontWeight('bold').setHorizontalAlignment('left');
+  sh.getRange(r + 1, 2, q.length, 8).setBorder(null, null, true, null, null, true, VIZ.GRID, SpreadsheetApp.BorderStyle.SOLID);
+
+  sh.hideColumns(24, 3);                                               // X:Z aiuti per formule e grafici
+  sh.setFrozenRows(0);
+  if (!sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length)
+    sh.protect().setWarningOnly(true).setDescription('Generato in automatico: le modifiche si perdono al prossimo aggiornamento');
+}
+
+/** Riquadri in alto: formule, quindi sempre aggiornati. Aiuti nascosti in X:Y. */
+function tiles_(sh) {
+  const P = SH.BOOK, E = `${P}!${col_('Persone')}:${col_('Persone')}`, D = `${P}!${col_('Serata')}:${col_('Serata')}`;
+  const S = `${P}!${col_('Stato')}:${col_('Stato')}`, R = `${P}!${col_('Ricevuta il')}:${col_('Ricevuta il')}`, O = `${P}!${col_('_ord')}:${col_('_ord')}`;
+  const H = `${P}!${col_('Email')}2:${col_('Email')}`, M = `${P}!${col_('Consenso marketing')}2:${col_('Consenso marketing')}`;
+  const tn = '$Y$1';
+  const occF = x => `(SUMIFS(${E}${x})` + LIBERANO.map(s => `-SUMIFS(${E}${x}§${S}§"${s}")`).join('') + ')';
+  const cntF = x => `(COUNTIFS(${x.slice(1)})` + LIBERANO.map(s => `-COUNTIFS(${x.slice(1)}§${S}§"${s}")`).join('') + ')';
+  sh.getRange('X1').setValue('serata di oggi');
+  sh.getRange('Y1').setFormula(fx_('=IF(HOUR(NOW())<6§TODAY()-1§TODAY())'));
+  sh.getRange(3, 24, CFG.SLOTS.length, 1).setNumberFormat('@').setValues(CFG.SLOTS.map(t => [t]));
+  sh.getRange(3, 25, CFG.SLOTS.length, 1).setFormulas(CFG.SLOTS.map(t => {
+    const o = ord_(t);
+    return [fx_('=' + occF(`§${D}§${tn}§${O}§">${o - CFG.HOLD_MIN}"§${O}§"<=${o}"`))];
+  }));
+  const wk = `§${D}§">="&${tn}§${D}§"<="&(${tn}+6)`;
+  const T = [
+    ['Stasera, persone', '=' + occF(`§${D}§${tn}`), `="di cui "&SUMIFS(${E}§${D}§${tn}§${S}§"Da confermare")&" da confermare"`],
+    ['Picco coperti stasera', '=MAX($Y$3:$Y$14)', `=IF(MAX($Y$3:$Y$14)=0§"nessun tavolo prenotato"§"su ${CFG.CAPACITY}, alle "&INDEX($X$3:$X$14§MATCH(MAX($Y$3:$Y$14)§$Y$3:$Y$14§0)))`],
+    ['Da confermare', `=COUNTIFS(${S}§"Da confermare"§${D}§">="&${tn})`, `=SUMIFS(${E}§${S}§"Da confermare"§${D}§">="&${tn})&" persone in attesa di risposta"`],
+    ['Prossimi 7 giorni, persone', '=' + occF(wk), '=' + cntF(wk) + '&" richieste"'],
+    ['Richieste arrivate oggi', `=COUNTIFS(${R}§">="&TODAY()§${R}§"<"&(TODAY()+1))`, `="ieri "&COUNTIFS(${R}§">="&(TODAY()-1)§${R}§"<"&TODAY())`],
+    ['Email per la newsletter', `=IFERROR(COUNTUNIQUE(FILTER(${H}§${M}="Sì"§${H}<>""))§0)`, '="clienti con consenso marketing"']
+  ];
+  T.forEach((t, i) => {
+    const c = 2 + i * 2, box = sh.getRange(4, c, 3, 2);
+    [4, 5, 6].forEach(row => sh.getRange(row, c, 1, 2).merge());
+    box.setBackground(VIZ.TILE).setHorizontalAlignment('left')
+      .setBorder(true, true, true, true, false, false, '#FFFFFF', SpreadsheetApp.BorderStyle.SOLID_THICK);
+    sh.getRange(4, c).setValue(t[0]).setFontSize(9).setFontColor(VIZ.TXT);
+    sh.getRange(5, c).setFormula(fx_(t[1])).setFontSize(24).setFontWeight('bold').setFontColor(PAL.HEAD).setNumberFormat('0');
+    sh.getRange(6, c).setFormula(fx_(t[2])).setFontSize(9).setFontColor(VIZ.TXT);
+  });
+  sh.setRowHeight(4, 22); sh.setRowHeight(5, 40); sh.setRowHeight(6, 22);
+  sh.setConditionalFormatRules([SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(CFG.CAPACITY).setFontColor(VIZ.WARN).setRanges([sh.getRange(5, 4)]).build()]);
+}
+
+/** Titolo + nota + tabella (a sinistra) + grafico (a destra). Ritorna la prima riga libera dopo il blocco. */
+function block_(sh, r, title, note, head, rows, drawChart) {
+  sh.getRange(r, 2).setValue(title).setFontSize(13).setFontWeight('bold').setFontColor(PAL.HEAD);
+  sh.getRange(r + 1, 2).setValue(note).setFontSize(9).setFontColor(VIZ.TXT);
+  const top = r + 2, w = head.length;
+  sh.getRange(top, 2, 1, w).setValues([head]).setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT).setFontWeight('bold').setWrap(true);
+  sh.setRowHeight(top, 30);
+  if (rows.length) {
+    sh.getRange(top + 1, 2, rows.length, 1).setNumberFormat('@');      // etichette come testo: '30/11' e '19:00' non diventano date
+    sh.getRange(top + 1, 2, rows.length, w).setValues(rows.map(x => x.map(v => (typeof v === 'string' ? safe_(v) : v))));
+    for (let j = 1; j < w; j++) {                                        // decimali solo dove servono (medie)
+      const vals = rows.map(x => x[j]);
+      if (vals.every(v => typeof v === 'number')) sh.getRange(top + 1, 2 + j, rows.length, 1).setNumberFormat(vals.some(v => !Number.isInteger(v)) ? '0.0' : '0');
+    }
+    sh.getRange(top + 1, 2, rows.length, w).setBorder(null, null, true, null, null, true, VIZ.GRID, SpreadsheetApp.BorderStyle.SOLID);
+    if (w > 1) sh.getRange(top, 3, rows.length + 1, w - 1).setHorizontalAlignment('center');
+    if (head[1] === 'Evento') sh.getRange(top, 3, rows.length + 1, 1).setHorizontalAlignment('left');
+    drawChart(top, rows.length);
+  } else {
+    sh.getRange(top + 1, 2).setValue('Ancora nessun dato.').setFontColor(VIZ.TXT);
+  }
+  return top + Math.max(rows.length + 1, 15) + 2;
+}
+
+function chart_(sh, kind, ranges, row, title, opt) {
+  let b = sh.newChart();
+  b = kind === 'bar' ? b.asBarChart() : kind === 'combo' ? b.asComboChart() : b.asColumnChart();
+  ranges.forEach(rg => { b = b.addRange(rg); });
+  const axis = { textStyle: { color: VIZ.TXT, fontSize: 10 }, gridlines: { color: VIZ.GRID }, baselineColor: VIZ.GRID, minValue: 0, format: '0' };
+  b = b.setNumHeaders(1)
+    .setHiddenDimensionStrategy(Charts.ChartHiddenDimensionStrategy.SHOW_BOTH)
+    .setPosition(row, 11, 0, 0)
+    .setOption('title', title)
+    .setOption('titleTextStyle', { color: VIZ.INK, fontSize: 13, bold: true })
+    .setOption('width', 640).setOption('height', 300)
+    .setOption('colors', opt.colors || [VIZ.BAR])
+    .setOption('legend', opt.legend ? { position: 'top', textStyle: { color: VIZ.TXT, fontSize: 11 } } : { position: 'none' })
+    .setOption('hAxis', kind === 'bar' ? axis : { textStyle: { color: VIZ.TXT, fontSize: 10 } })
+    .setOption('vAxis', kind === 'bar' ? { textStyle: { color: VIZ.TXT, fontSize: 10 } } : axis)
+    .setOption('bar', { groupWidth: '62%' })
+    .setOption('backgroundColor', '#FFFFFF');
+  if (opt.seriesType) b = b.setOption('seriesType', opt.seriesType);
+  if (opt.series) b = b.setOption('series', opt.series);
+  sh.insertChart(b.build());
+}
+
+function drawClients_(ss, rows) {
+  let sh = ss.getSheetByName(SH.CLIENTS);
+  if (!sh) sh = ss.insertSheet(SH.CLIENTS);
+  const H = ['Nome', 'Telefono', 'Email', 'Serate', 'Persone', 'Arrivati', 'No-show', 'Annullate o rifiutate', 'Prima serata', 'Ultima serata', 'Newsletter', 'Lingua'];
+  if (sh.getFilter()) sh.getFilter().remove();
+  sh.clear();
+  sh.setConditionalFormatRules([]);
+  sh.getRange(1, 1, 1, H.length).setValues([H]).setFontWeight('bold').setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT);
+  sh.setFrozenRows(1);
+  const n = Math.max(rows.length, 1);
+  if (sh.getMaxRows() < n + 1) sh.insertRowsAfter(sh.getMaxRows(), n + 1 - sh.getMaxRows());
+  sh.getRange(2, 2, n, 1).setNumberFormat('@');
+  sh.getRange(2, 9, n, 2).setNumberFormat('dd/MM/yyyy');
+  if (rows.length) sh.getRange(2, 1, rows.length, H.length).setValues(rows);
+  sh.getRange(2, 4, n, 5).setHorizontalAlignment('center');
+  sh.getRange(1, 1, n + 1, H.length).createFilter();
+  [170, 130, 200, 60, 70, 70, 70, 90, 95, 95, 85, 55].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  sh.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(0).setBackground('#F8D0CC').setRanges([sh.getRange(2, 7, n, 1)]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(3).setBackground('#D7F0D9').setRanges([sh.getRange(2, 4, n, 1)]).build()
+  ]);
+  if (!sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length)
+    sh.protect().setWarningOnly(true).setDescription('Generato in automatico dal foglio Prenotazioni');
+}
+
+/* ----------------------- PRENOTAZIONE A MANO ----------------------- */
+
+function showManual() {
+  const html = HtmlService.createHtmlOutput(manualHtml_()).setWidth(420).setHeight(620);
+  SpreadsheetApp.getUi().showModalDialog(html, 'Nuova prenotazione');
+}
+
+/** Posti liberi per orario + evento della serata, per il modulo a mano. */
+function manualInfo(date) {
+  date = String(date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { free: {} };
+  const list = readBook_().filter(b => b.date === date && occupies_(b) && b.ord != null).map(b => [b.ord, b.people]);
+  let ev = {};
+  try { ev = events_(); } catch (e) { /* il calendario è facoltativo */ }
+  return { free: freeMap_(list), event: evName_(ev, date), closed: CFG.CLOSED_WEEKDAYS.indexOf(wday_(date)) >= 0 };
+}
+
+/** Salva una prenotazione presa al telefono o di persona. force = salva anche oltre la capienza. */
+function manualAdd(d, force) {
+  d = d || {};
+  const v = {
+    date: String(d.date || ''), time: String(d.time || ''), people: Number(d.people), name: String(d.name || '').trim().slice(0, 80),
+    phone: d.phone ? normPhone_(d.phone) : '', email: '', notes: String(d.notes || '').trim().slice(0, 500),
+    stato: ['Confermata', 'Da confermare', 'Arrivati'].indexOf(d.stato) >= 0 ? d.stato : 'Confermata', lang: 'it'
+  };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date) || daysBetween_(todayNight_(), v.date) < 0) return { ok: false, msg: 'Data non valida o già passata.' };
+  if (CFG.SLOTS.indexOf(v.time) < 0) return { ok: false, msg: 'Scegli un orario.' };
+  if (!Number.isInteger(v.people) || v.people < 1 || v.people > 200) return { ok: false, msg: 'Numero di persone non valido.' };
+  if (v.name.length < 2) return { ok: false, msg: 'Scrivi il nome.' };
+  if (d.phone && String(d.phone).trim() && !v.phone) return { ok: false, msg: 'Telefono non valido: scrivilo col prefisso, es. +39 333 123 4567.' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = book_(), last = sh.getLastRow();
+    const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS.length).getValues() : [];
+    const times = last > 1 ? sh.getRange(2, C['Orario'], last - 1, 1).getDisplayValues() : [];
+    const free = freeAt_(seatsOf_(rows, times, v.date)[v.date] || [], ord_(v.time));
+    if (free < v.people && !force)
+      return { ok: false, full: true, free: free, msg: `Alle ${v.time} restano ${free} posti su ${CFG.CAPACITY} per le 2 ore successive.` };
+    const ids = new Set(rows.map(r => r[0]));
+    let id;
+    do { id = newId_(v.date, 'M'); } while (ids.has(id));
+    const now = new Date(), who = (Session.getActiveUser().getEmail() || '').split('@')[0];
+    const row = new Array(COLS.length).fill('');
+    row[C['ID'] - 1] = id;
+    row[C['Ricevuta il'] - 1] = now;
+    row[C['Serata'] - 1] = Utilities.parseDate(v.date, CFG.TZ, 'yyyy-MM-dd');
+    row[C['Orario'] - 1] = v.time;
+    row[C['Persone'] - 1] = v.people;
+    row[C['Nome'] - 1] = safe_(v.name);
+    row[C['Telefono'] - 1] = v.phone;
+    row[C['Stato'] - 1] = v.stato;
+    row[C['Note staff'] - 1] = safe_(v.notes);
+    row[C['Gestita da'] - 1] = who;
+    row[C['Aggiornata il'] - 1] = now;
+    row[C['WhatsApp'] - 1] = v.phone ? waFormula_(v, id) : '';
+    row[C['Lingua'] - 1] = 'IT';
+    row[C['Consenso marketing'] - 1] = 'No';
+    row[C['_ord'] - 1] = ord_(v.time);
+    sh.getRange(last + 1, 1, 1, COLS.length).setValues([row]);
+    return { ok: true, id: id, seats: CFG.CAPACITY - free + v.people };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function manualHtml_() {
+  const opts = ['Confermata', 'Da confermare', 'Arrivati'].map(s => `<option>${s}</option>`).join('');
+  return `<!DOCTYPE html><html><head><base target="_top"><style>
+body{font:14px Arial,sans-serif;color:#191919;margin:0;padding:2px 4px}
+label{display:block;margin:12px 0 4px;color:#555;font-size:12px}
+input,select{width:100%;box-sizing:border-box;padding:8px;border:1px solid #c9c9c9;border-radius:4px;font:14px Arial,sans-serif}
+.row{display:flex;gap:10px}.row>div{flex:1}
+button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:4px;background:#0F4C5C;color:#fff;font:bold 14px Arial,sans-serif;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.sec{margin-top:8px;background:#eee;color:#191919}
+#info{margin-top:6px;font-size:12px;color:#555;min-height:15px}
+#msg{margin-top:12px;font-size:13px;line-height:1.4}.err{color:#B3261E}.ok{color:#1B6E3A}
+</style></head><body>
+<label for="date">Serata</label><input type="date" id="date">
+<div id="info"></div>
+<div class="row"><div><label for="people">Persone</label><input type="number" id="people" min="1" value="2"></div>
+<div><label for="time">Orario</label><select id="time"></select></div></div>
+<label for="name">Nome</label><input id="name" maxlength="80" autocomplete="off">
+<label for="phone">Telefono (facoltativo)</label><input id="phone" type="tel" placeholder="+39 333 123 4567" autocomplete="off">
+<label for="notes">Note staff</label><input id="notes" maxlength="500" autocomplete="off">
+<label for="stato">Stato</label><select id="stato">${opts}</select>
+<button id="save">Salva prenotazione</button>
+<div id="msg" role="status"></div>
+<script>
+var SLOTS = ${JSON.stringify(CFG.SLOTS)}, CAP = ${CFG.CAPACITY}, free = {};
+function $(id){ return document.getElementById(id); }
+function paint(){
+  var n = parseInt($('people').value, 10) || 1, cur = $('time').value;
+  $('time').innerHTML = SLOTS.map(function(t){ var f = free[t] == null ? CAP : free[t];
+    return '<option value="' + t + '">' + t + ' · ' + (f >= n ? f + ' liberi' : 'pieno, ' + f + ' liberi') + '</option>'; }).join('');
+  if (cur) $('time').value = cur;
+}
+function load(){
+  var d = $('date').value; if (!d) return;
+  $('info').textContent = 'Controllo i posti…';
+  google.script.run.withSuccessHandler(function(r){
+    free = r.free || {}; $('info').textContent = (r.event || '') + (r.closed ? ' · giorno di chiusura' : ''); paint();
+  }).withFailureHandler(function(e){ $('info').textContent = 'Non riesco a leggere i posti: ' + e.message; }).manualInfo(d);
+}
+function save(force){
+  var m = $('msg'); m.className = ''; m.textContent = 'Salvo…'; $('save').disabled = true;
+  google.script.run.withSuccessHandler(function(r){
+    $('save').disabled = false;
+    if (r.ok) { m.className = 'ok'; m.textContent = 'Salvata con codice ' + r.id + '. Coperti al picco: ' + r.seats + ' su ' + CAP + '.';
+      ['name','phone','notes'].forEach(function(k){ $(k).value = ''; }); load(); return; }
+    m.className = 'err'; m.textContent = r.msg;
+    if (r.full) { var b = document.createElement('button'); b.className = 'sec'; b.textContent = 'Salva comunque, oltre la capienza'; b.onclick = function(){ save(true); }; m.appendChild(b); }
+  }).withFailureHandler(function(e){ $('save').disabled = false; m.className = 'err'; m.textContent = e.message; })
+  .manualAdd({date:$('date').value, time:$('time').value, people:parseInt($('people').value, 10), name:$('name').value,
+    phone:$('phone').value, notes:$('notes').value, stato:$('stato').value}, !!force);
+}
+$('date').value = '${todayNight_()}';
+$('date').onchange = load; $('people').oninput = paint; $('save').onclick = function(){ save(false); };
+paint(); load();
+</script></body></html>`;
+}
+
+/* ------------------------------ CHECK-IN ------------------------------ */
+
+/** All'ingresso: codice (o le ultime 3 lettere, per stasera) -> stato Arrivati. */
+function checkIn() {
+  const ui = SpreadsheetApp.getUi();
+  const a = ui.prompt('Check-in', 'Codice della prenotazione (es. B1205-K7Q, oppure solo K7Q per stasera):', ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  const code = a.getResponseText().toUpperCase().replace(/\s/g, '');
+  if (!code) return;
+  const sh = book_(), last = sh.getLastRow();
+  if (last < 2) { ui.alert('Nessuna prenotazione nel foglio.'); return; }
+  const books = sh.getRange(2, 1, last - 1, COLS.length).getValues();
+  const tn = todayNight_();
+  let i = books.findIndex(r => String(r[0]).toUpperCase() === code);
+  if (i < 0 && code.length === 3) i = books.findIndex(r => String(r[0]).toUpperCase().endsWith('-' + code) && ymd_(r[C['Serata'] - 1]) === tn);
+  if (i < 0) { ui.alert('Codice non trovato', `Nessuna prenotazione con codice ${code}${code.length === 3 ? ' per stasera' : ''}.`, ui.ButtonSet.OK); return; }
+  const r = books[i], row = i + 2, st = String(r[C['Stato'] - 1]);
+  const t = sh.getRange(row, C['Orario']).getDisplayValue(), date = ymd_(r[C['Serata'] - 1]);
+  const info = `${r[C['Nome'] - 1]}, ${r[C['Persone'] - 1]} persone, ${short_(date)} alle ${t}. Stato: ${st || 'vuoto'}.` + (date !== tn ? '\n\nAttenzione: non è la prenotazione di stasera.' : '');
+  if (st === 'Arrivati') { ui.alert('Già segnati come arrivati', info, ui.ButtonSet.OK); return; }
+  if (ui.alert('Segnare come arrivati?', info, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  sh.getRange(row, C['Stato']).setValue('Arrivati');
+  sh.getRange(row, C['Aggiornata il']).setValue(new Date());
+  const who = (Session.getActiveUser().getEmail() || '').split('@')[0];
+  if (who && !sh.getRange(row, C['Gestita da']).getValue()) sh.getRange(row, C['Gestita da']).setValue(who);
+  SpreadsheetApp.getActiveSpreadsheet().toast(`${r[C['Nome'] - 1]} segnati come arrivati`, 'Check-in', 4);
 }
