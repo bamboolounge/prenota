@@ -818,9 +818,9 @@ function drawDashboard_(ss, D) {
   const capCol = 26;                                                   // colonna nascosta con la capienza, per la linea del grafico
   r = block_(sh, r, 'Prossime serate',
     'Persone che occupano un tavolo: contano da confermare, confermate e arrivati. Picco = massimo di coperti nello stesso momento, con tavolo tenuto 2 ore.',
-    ['Serata', 'Evento', 'Richieste', 'Persone', 'Confermate', 'Da confermare', 'Picco coperti', 'Liberi al picco'], D.next, (top, n) => {
+    ['Serata', 'Evento', 'Richieste', 'Persone', 'Confermate', 'Da confermare', 'Picco coperti', 'Liberi al picco'], D.next, (top, n, pos) => {
       sh.getRange(top, capCol, n + 1, 1).setValues([['Capienza']].concat(D.next.map(() => [CFG.CAPACITY])));
-      chart_(sh, 'combo', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 8, n + 1, 1), sh.getRange(top, capCol, n + 1, 1)], top,
+      chart_(sh, 'combo', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 8, n + 1, 1), sh.getRange(top, capCol, n + 1, 1)], pos,
         'Coperti al picco per serata, capienza ' + CFG.CAPACITY,
         { colors: [VIZ.BAR, VIZ.REF], legend: true, seriesType: 'bars', series: { 1: { type: 'line', lineWidth: 2, lineDashStyle: [6, 4], pointSize: 0 } } });
       const pk = sh.getRange(top + 1, 8, n, 1), fr = sh.getRange(top + 1, 9, n, 1);
@@ -829,19 +829,19 @@ function drawDashboard_(ss, D) {
         SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0).setFontColor(VIZ.WARN).setBold(true).setRanges([fr]).build(),
         SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(10).setBackground('#FCEBC5').setRanges([fr]).build()
       ]));
-    });
+    }, true);
   r = block_(sh, r, 'Persone per settimana', 'Ultime 12 settimane per data della serata, settimana in corso compresa. La settimana è indicata dal suo lunedì.',
-    ['Settimana', 'Richieste', 'Persone'], D.weeks, (top, n) =>
-      chart_(sh, 'column', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 4, n + 1, 1)], top, 'Persone per settimana', {}));
+    ['Settimana', 'Richieste', 'Persone'], D.weeks, (top, n, pos) =>
+      chart_(sh, 'column', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 4, n + 1, 1)], pos, 'Persone per settimana', {}));
   r = block_(sh, r, 'Giorni della settimana', 'Media per serata aperta nel periodo dello storico (vedi sotto), comprese le serate senza prenotazioni.',
-    ['Giorno', 'Serate', 'Persone medie', 'Picco medio', 'Persone per tavolo'], D.wdays, (top, n) =>
-      chart_(sh, 'bar', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 4, n + 1, 1)], top, 'Persone medie per serata', {}));
+    ['Giorno', 'Serate', 'Persone medie', 'Picco medio', 'Persone per tavolo'], D.wdays, (top, n, pos) =>
+      chart_(sh, 'bar', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 4, n + 1, 1)], pos, 'Persone medie per serata', {}));
   r = block_(sh, r, 'Orari di arrivo', 'Quando arrivano i tavoli, nel periodo dello storico.',
-    ['Orario', 'Richieste', 'Persone'], D.slots, (top, n) =>
-      chart_(sh, 'column', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 4, n + 1, 1)], top, 'Persone per orario di arrivo', {}));
+    ['Orario', 'Richieste', 'Persone'], D.slots, (top, n, pos) =>
+      chart_(sh, 'column', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 4, n + 1, 1)], pos, 'Persone per orario di arrivo', {}));
   r = block_(sh, r, 'Eventi', 'Le 10 serate a tema che portano più persone in media. Nome dal calendario eventi.',
-    ['Evento', 'Serate', 'Richieste', 'Persone', 'Media per serata', 'Picco massimo'], D.events, (top, n) =>
-      chart_(sh, 'bar', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 6, n + 1, 1)], top, 'Persone medie per serata, per evento', {}));
+    ['Evento', 'Serate', 'Richieste', 'Persone', 'Media per serata', 'Picco massimo'], D.events, (top, n, pos) =>
+      chart_(sh, 'bar', [sh.getRange(top, 2, n + 1, 1), sh.getRange(top, 6, n + 1, 1)], pos, 'Persone medie per serata, per evento', {}));
 
   // qualità: elenco voce / valore
   sh.getRange(r, 2).setValue('Qualità e clienti').setFontSize(13).setFontWeight('bold').setFontColor(PAL.HEAD);
@@ -895,7 +895,7 @@ function tiles_(sh) {
 }
 
 /** Titolo + nota + tabella (a sinistra) + grafico (a destra). Ritorna la prima riga libera dopo il blocco. */
-function block_(sh, r, title, note, head, rows, drawChart) {
+function block_(sh, r, title, note, head, rows, drawChart, below) {
   sh.getRange(r, 2).setValue(title).setFontSize(13).setFontWeight('bold').setFontColor(PAL.HEAD);
   sh.getRange(r + 1, 2).setValue(note).setFontSize(9).setFontColor(VIZ.TXT);
   const top = r + 2, w = head.length;
@@ -911,24 +911,24 @@ function block_(sh, r, title, note, head, rows, drawChart) {
     sh.getRange(top + 1, 2, rows.length, w).setBorder(null, null, true, null, null, true, VIZ.GRID, SpreadsheetApp.BorderStyle.SOLID);
     if (w > 1) sh.getRange(top, 3, rows.length + 1, w - 1).setHorizontalAlignment('center');
     if (head[1] === 'Evento') sh.getRange(top, 3, rows.length + 1, 1).setHorizontalAlignment('left');
-    drawChart(top, rows.length);
+    drawChart(top, rows.length, below ? { row: top + rows.length + 2, col: 2, width: 940 } : { row: top, col: 2 + w + 1, width: 560 });
   } else {
     sh.getRange(top + 1, 2).setValue('Ancora nessun dato.').setFontColor(VIZ.TXT);
   }
-  return top + Math.max(rows.length + 1, 15) + 2;
+  return below && rows.length ? top + rows.length + 1 + 17 : top + Math.max(rows.length + 1, 15) + 2;
 }
 
-function chart_(sh, kind, ranges, row, title, opt) {
+function chart_(sh, kind, ranges, pos, title, opt) {
   let b = sh.newChart();
   b = kind === 'bar' ? b.asBarChart() : kind === 'combo' ? b.asComboChart() : b.asColumnChart();
   ranges.forEach(rg => { b = b.addRange(rg); });
   const axis = { textStyle: { color: VIZ.TXT, fontSize: 10 }, gridlines: { color: VIZ.GRID }, baselineColor: VIZ.GRID, minValue: 0, format: '0' };
   b = b.setNumHeaders(1)
     .setHiddenDimensionStrategy(Charts.ChartHiddenDimensionStrategy.SHOW_BOTH)
-    .setPosition(row, 11, 0, 0)
+    .setPosition(pos.row, pos.col, 0, 0)
     .setOption('title', title)
     .setOption('titleTextStyle', { color: VIZ.INK, fontSize: 13, bold: true })
-    .setOption('width', 640).setOption('height', 300)
+    .setOption('width', pos.width).setOption('height', 300)
     .setOption('colors', opt.colors || [VIZ.BAR])
     .setOption('legend', opt.legend ? { position: 'top', textStyle: { color: VIZ.TXT, fontSize: 11 } } : { position: 'none' })
     .setOption('hAxis', kind === 'bar' ? axis : { textStyle: { color: VIZ.TXT, fontSize: 10 } })
