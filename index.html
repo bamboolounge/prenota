@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0E4552">
 <meta name="color-scheme" content="light">
-<meta name="description" content="Prenota un tavolo al Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, Bologna.">
+<meta name="description" content="Tavoli e lista dopo cena. Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, Bologna.">
 <meta property="og:title" content="Bamboo Lounge Bistrot · Prenota un tavolo">
-<meta property="og:description" content="Il tuo tavolo per le serate di Bamboo. Mandaci la richiesta, al resto pensiamo noi.">
+<meta property="og:description" content="Tavoli e lista dopo cena. Via Alfredo Testoni 5/A, Bologna.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230E4552'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-family='Arial Black,Arial' font-weight='900' font-size='42' fill='%23F4EAD6'%3EB%3C/text%3E%3C/svg%3E">
 <title>Bamboo Lounge · Prenota un tavolo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -196,8 +196,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  <div class="land-bot wrap">
   <p class="next" id="next" hidden></p>
   <button type="button" class="cta" id="start" data-t="cta">Prenota un tavolo</button>
-  <button type="button" class="cta2" id="startList" data-t="ctaList">Mettiti in lista</button>
-  <p class="addr" data-t="addr">Via Alfredo Testoni 5/A, Bologna. Aperti da mercoledì a domenica.</p>
+  <button type="button" class="cta2" id="startList" data-t="ctaList">Lista dopo cena</button>
+  <p class="addr" data-t="addr">Via Alfredo Testoni 5/A, Bologna. Da mercoledì a domenica.</p>
  </div>
 </section>
 
@@ -216,15 +216,15 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  <main class="wrap">
  <form id="f" novalidate>
   <section class="step" data-step="1" aria-labelledby="h1s">
-   <h2 id="h1s" data-t="s1">Scegli la serata</h2>
+   <h2 id="h1s" data-t="s1">Tavolo</h2>
    <ol class="prog" id="dates" role="radiogroup" aria-labelledby="h1s"></ol>
    <button type="button" class="more" id="more" data-t="more">Altre date</button>
-   <label class="f" id="otherBox" hidden style="margin-top:16px"><span data-t="otherDate">Un'altra data</span><input type="date" id="otherDate"></label>
+   <label class="f" id="otherBox" hidden style="margin-top:16px"><span data-t="otherDate">Altra data</span><input type="date" id="otherDate"></label>
    <p class="err" id="e-date"></p>
   </section>
 
   <section class="step" data-step="2" aria-labelledby="h2s" hidden>
-   <h2 id="h2s" data-t="s2">Quanti siete</h2>
+   <h2 id="h2s" data-t="s2">Quante persone</h2>
    <p class="pick" id="pick2"></p>
    <div class="count">
     <button type="button" id="minus" aria-label="−1">−</button>
@@ -233,11 +233,11 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    </div>
    <p class="note" id="bigGroup" hidden></p>
    <p class="err" id="e-ppl"></p>
-   <button type="button" class="go" id="go2" data-t="next">Avanti</button>
+   <button type="button" class="go" id="go2" data-t="next">Continua</button>
   </section>
 
   <section class="step" data-step="3" aria-labelledby="h3s" hidden>
-   <h2 id="h3s" data-t="s3">A che ora arrivate</h2>
+   <h2 id="h3s" data-t="s3">Orario di arrivo</h2>
    <p class="pick" id="pick3"></p>
    <div class="times" id="times" role="radiogroup" aria-labelledby="h3s"></div>
    <p class="note" id="noSlots" hidden></p>
@@ -246,7 +246,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
   </section>
 
   <section class="step" data-step="4" aria-labelledby="h4s" hidden>
-   <h2 id="h4s" data-t="s4">I tuoi dati</h2>
+   <h2 id="h4s" data-t="s4">Contatti</h2>
    <p class="pick" id="pick4"></p>
    <p class="saved" id="saved" hidden></p>
    <label class="f"><span data-t="name">Nome e cognome</span><input type="text" id="name" autocomplete="name" autocapitalize="words" maxlength="80" enterkeyhint="next" required></label>
@@ -256,19 +256,19 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <label class="f"><span data-t="email">Email</span><input type="email" id="email" autocomplete="email" autocapitalize="none" autocorrect="off" maxlength="120" enterkeyhint="next"></label>
    <p class="err" id="e-email"></p>
    <label class="f" id="occBox"><span data-t="occ">Occasione</span><select id="occ"></select></label>
-   <label class="f"><span id="notesL" data-t="notes">Richieste particolari</span><textarea id="notes" maxlength="500"></textarea></label>
+   <label class="f"><span id="notesL" data-t="notes">Note</span><textarea id="notes" maxlength="500"></textarea></label>
    <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
    <label class="ck"><input type="checkbox" id="privacy" required><span data-t-html="privacy">Ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.</span></label>
    <p class="err" id="e-privacy"></p>
-   <label class="ck"><input type="checkbox" id="mkt"><span data-t="mkt">Voglio ricevere via email le serate e gli eventi di Bamboo (facoltativo).</span></label>
+   <label class="ck"><input type="checkbox" id="mkt"><span data-t="mkt">Desidero ricevere il programma delle serate via email.</span></label>
    <button class="go" id="send" type="submit" data-t="send">Invia richiesta</button>
-   <p class="fine" id="fine" data-t="fine">Si avvisa la gentile clientela che l'invio del modulo non garantisce il tavolo: la prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.</p>
+   <p class="fine" id="fine" data-t="fine">La prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.</p>
    <p class="err" id="e-send" role="alert"></p>
   </section>
  </form>
 
  <section class="done" id="done" hidden tabindex="-1" aria-labelledby="t-head">
-  <h2 class="done-h" id="t-head" data-t="okT">Richiesta inviata</h2>
+  <h2 class="done-h" id="t-head" data-t="okT">Richiesta ricevuta</h2>
   <div class="ticket">
    <div class="t-brand"><span>Bamboo Lounge Bistrot</span><span class="ast" aria-hidden="true">✱</span></div>
    <p class="t-date" id="tDate"></p>
@@ -277,18 +277,18 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <div class="t-cut" aria-hidden="true"></div>
    <div class="t-code"><span data-t="code">Codice</span><b id="code"></b><button type="button" id="copy" data-t="copy">Copia</button></div>
   </div>
-  <p class="status" id="okP" data-t="okP">Ti scriviamo su WhatsApp per confermare il tavolo: mostra la conferma all'ingresso.</p>
-  <p class="demo" id="demo" hidden data-t="demo">Modalità prova: il collegamento al gestionale non è ancora attivo, la richiesta NON è stata salvata.</p>
+  <p class="status" id="okP" data-t="okP">Vi scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.</p>
+  <p class="demo" id="demo" hidden data-t="demo">Modalità prova: richiesta non salvata.</p>
   <div class="acts">
-   <a class="wa" id="waBtn" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg><span data-t="waBtn">Scrivici su WhatsApp</span></a>
-   <button class="again" id="again" type="button" data-t="again">Prenota un'altra serata</button>
+   <a class="wa" id="waBtn" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg><span data-t="waBtn">Scriveteci su WhatsApp</span></a>
+   <button class="again" id="again" type="button" data-t="again">Nuova richiesta</button>
   </div>
  </section>
  </main>
 
  <footer class="foot wrap">
   <p>Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, 40123 Bologna</p>
-  <p><a href="https://bamboolounge.github.io/" data-t="menu">Drink list</a>, <a href="privacy.html" data-t="priv">privacy</a><span class="waFoot"></span></p>
+  <p><a href="https://bamboolounge.github.io/" data-t="menu">Drink list</a>, <a href="privacy.html" data-t="priv">Privacy</a><span class="waFoot"></span></p>
  </footer>
 </div>
 
@@ -316,61 +316,71 @@ const NO_BOOKING_EVENTS = ['fabulosa'];  /* serate di altri organizzatori: non s
 /* ================================================================ */
 
 const T = {
- it:{cta:'Prenota un tavolo',addr:'Via Alfredo Testoni 5/A, Bologna. Aperti da mercoledì a domenica.',tonight:'Stasera',tomorrowCap:'Domani',
-  steps:['Serata','Ospiti','Orario','Dati'],s1:'Scegli la serata',s2:'Quanti siete',s3:'A che ora arrivate',s4:'I tuoi dati',next:'Avanti',back:'Indietro',
-  more:'Altre date',less:'Meno date',otherDate:"Un'altra data",after:'Dopo mezzanotte resta la serata che hai scelto.',ppl:'persone',ppl1:'persona',
-  name:'Nome e cognome',phone:'Cellulare',email:'Email',occ:'Occasione',notes:'Richieste particolari',
-  privacy:'Ho letto l\'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.',
-  mkt:'Voglio ricevere via email le serate e gli eventi di Bamboo (facoltativo).',send:'Invia richiesta',sending:'Invio in corso…',
-  fine:"Si avvisa la gentile clientela che l'invio del modulo non garantisce il tavolo: la prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
-  okT:'Richiesta inviata',okP:"Ti scriviamo su WhatsApp per confermare il tavolo: mostra la conferma all'ingresso.",again:"Prenota un'altra serata",menu:'Drink list',priv:'privacy',code:'Codice',copy:'Copia',copied:'Copiato',waBtn:'Scrivici su WhatsApp',
-  demo:'Modalità prova: il collegamento al gestionale non è ancora attivo, la richiesta NON è stata salvata.',
-  today:'stasera',tomorrow:'domani',noEvent:'Bamboo Lounge',
-  pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'persona':'persone'}`,pickTime:t=>`alle ${t}`,
-  meta:(time,n,name)=>`Arrivo alle ${time}, ${n} ${n===1?'persona':'persone'}, a nome ${name}`,
-  big:n=>`Per gruppi da ${n} persone in su puoi inviare la richiesta, ma ti consigliamo di scriverci anche`,bigWa:'su WhatsApp',
-  occs:['Nessuna in particolare','Compleanno','Anniversario','Addio al celibato o nubilato','Serata di lavoro','Altro'],
-  savedTxt:'Abbiamo ricompilato i tuoi dati dall\'ultima volta.',forget:'Cancellali',
-  waMsg:(id,d)=>`Ciao! Ho appena inviato una richiesta di prenotazione per ${d}. Codice ${id}.`,
-  eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi: scegline un\'altra.',eDateRange:'Questa data non è prenotabile.',eTime:'Scegli a che ora arrivate.',eName:'Scrivi nome e cognome.',ePhone:'Scrivi il numero con il prefisso, per esempio +39 333 123 4567.',ePhoneVenue:'Questo è il numero del locale: scrivi il tuo cellulare.',eEmail:'Controlla l\'email: manca qualcosa.',ePrivacy:'Per gestire la prenotazione serve il consenso.',eMkt:'Per ricevere le serate via email scrivi il tuo indirizzo email.',
-  eSend:'La richiesta non è partita. Riprova tra un attimo o scrivici su WhatsApp.',eDup:id=>`Hai già una richiesta per quella serata (codice ${id}). Per cambiarla scrivici su WhatsApp.`,eLimit:'Oggi da questo numero sono arrivate troppe richieste. Scrivici su WhatsApp.',eSrv:'Qualche dato non torna: controlla il modulo.',
-  full:'Sold out',hold:m=>`Il tavolo resta vostro per ${m===90?"un'ora e mezza":m%60?m+' minuti':m/60+(m===60?' ora':' ore')} dall'orario che scegliete.`,
-  ctaList:'Mettiti in lista',stepsL:['Serata','Ospiti','Dati'],s1L:'Lista dopo cena: scegli la serata',notesL:'Note',pickList:'in lista dopo cena',
-  fineL:"La richiesta non garantisce l'ingresso: sei in lista solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
-  okPL:"Ti scriviamo su WhatsApp per confermarti in lista: mostra la conferma all'ingresso.",
-  metaL:(n,name)=>`Lista dopo cena, ${n} ${n===1?'persona':'persone'}, a nome ${name}`,
-  waMsgL:(id,d)=>`Ciao! Ho appena chiesto di entrare in lista per ${d}. Codice ${id}.`,
-  listLeft:n=>`Per quella serata ${n===1?'resta 1 posto':`restano ${n} posti`}.`,
-  eListFull:n=>n>0?`Nel frattempo la serata si è quasi riempita: ${n===1?'resta 1 posto':`restano ${n} posti`}.`:"Nel frattempo quella serata è andata sold out: scegline un'altra.",noSlots:n=>`Per ${n} ${n===1?'persona':'persone'} quella sera è tutto pieno. Prova un'altra serata o scrivici`,
-  eFull:'Nel frattempo quell\'orario si è riempito: scegline un altro.',eDateFull:'Quella sera è sold out: scegline un\'altra.',eTimeGone:'Quell\'orario non è più prenotabile: scegline un altro.',eDateExt:ev=>`Quella sera c'è ${ev}, organizzata da altri: non prendiamo prenotazioni. Scegli un'altra serata.`,eDateNo:'Quella sera non si prenota da qui: scegline un\'altra.',
+ it:{cta:'Prenota un tavolo',ctaList:'Lista dopo cena',addr:'Via Alfredo Testoni 5/A, Bologna. Da mercoledì a domenica.',tonight:'Stasera',tomorrowCap:'Domani',
+  steps:['Serata','Persone','Orario','Contatti'],stepsL:['Serata','Persone','Contatti'],
+  s1:'Tavolo',s1L:'Lista dopo cena',s2:'Quante persone',s3:'Orario di arrivo',s4:'Contatti',next:'Continua',back:'Indietro',
+  more:'Altre date',less:'Meno date',otherDate:'Altra data',ppl:'persone',ppl1:'persona',
+  name:'Nome e cognome',phone:'Cellulare',email:'Email',occ:'Occasione',notes:'Note',notesL:'Note',
+  privacy:'Ho letto l\'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per questa richiesta.',
+  mkt:'Desidero ricevere il programma delle serate via email.',send:'Invia richiesta',sending:'Invio…',
+  fine:"La prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
+  fineL:"L'iscrizione in lista è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
+  okT:'Richiesta ricevuta',okP:"Vi scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.",okPL:"Vi scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.",
+  again:'Nuova richiesta',menu:'Drink list',priv:'Privacy',code:'Codice',copy:'Copia',copied:'Copiato',waBtn:'Scriveteci su WhatsApp',
+  demo:'Modalità prova: richiesta non salvata.',
+  today:'stasera',tomorrow:'domani',noEvent:'Bamboo Lounge',full:'Sold out',
+  pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'persona':'persone'}`,pickTime:t=>`alle ${t}`,pickList:'in lista dopo cena',
+  meta:(time,n,name)=>`Ore ${time}, ${n} ${n===1?'persona':'persone'}, ${name}`,
+  metaL:(n,name)=>`Lista dopo cena, ${n} ${n===1?'persona':'persone'}, ${name}`,
+  hold:m=>`Tavolo riservato per ${m===90?"un'ora e mezza":m%60?m+' minuti':m===60?"un'ora":m/60+' ore'} dall'arrivo.`,
+  big:n=>`Per gruppi da ${n} persone in su, scriveteci anche`,bigWa:'su WhatsApp',
+  noSlots:n=>`Nessun orario disponibile per ${n} ${n===1?'persona':'persone'}. Scegliete un'altra serata o scriveteci`,
+  listLeft:n=>n===1?'Resta un posto per questa serata.':`Restano ${n} posti per questa serata.`,
+  occs:['Nessuna','Compleanno','Anniversario','Addio al celibato o nubilato','Lavoro','Altro'],
+  savedTxt:"Dati ripresi dall'ultima richiesta.",forget:'Cancella',
+  waMsg:(id,d)=>`Ciao, richiesta tavolo per ${d}. Codice ${id}.`,
+  waMsgL:(id,d)=>`Ciao, richiesta lista dopo cena per ${d}. Codice ${id}.`,
+  eDate:'Scegliete una serata.',eDateClosed:'Quella sera siamo chiusi.',eDateRange:'Data non disponibile.',eTime:'Scegliete un orario.',
+  eName:'Inserite nome e cognome.',ePhone:'Numero con prefisso, ad esempio +39 333 123 4567.',ePhoneVenue:'Questo è il numero del locale. Inserite il vostro cellulare.',
+  eEmail:'Indirizzo email non valido.',ePrivacy:'Il consenso è necessario per gestire la richiesta.',eMkt:'Per ricevere il programma serve un indirizzo email.',
+  eSend:'Invio non riuscito. Riprovate o scriveteci su WhatsApp.',eDup:id=>`Esiste già una richiesta per questa serata (codice ${id}). Per modificarla, scriveteci su WhatsApp.`,
+  eLimit:'Troppe richieste da questo numero oggi. Scriveteci su WhatsApp.',eSrv:'Alcuni dati non sono validi. Controllate il modulo.',
+  eFull:'Orario appena esaurito. Sceglietene un altro.',eDateFull:'Serata sold out.',eTimeGone:'Orario non più disponibile.',
+  eDateExt:ev=>`${ev} è curata da altri organizzatori: non gestiamo le prenotazioni.`,eDateNo:'Serata non prenotabile online.',
+  eListFull:n=>n===0?'La serata è appena andata sold out.':n===1?'Resta un solo posto per questa serata.':`Restano solo ${n} posti per questa serata.`,
   locale:'it-IT'},
- en:{cta:'Book a table',addr:'Via Alfredo Testoni 5/A, Bologna. Open Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
-  steps:['Night','Guests','Time','Details'],s1:'Pick a night',s2:'How many of you',s3:'What time are you arriving',s4:'Your details',next:'Next',back:'Back',
-  more:'More dates',less:'Fewer dates',otherDate:'Another date',after:'After midnight it still counts as the night you picked.',ppl:'people',ppl1:'person',
-  name:'Full name',phone:'Mobile',email:'Email',occ:'Occasion',notes:'Special requests',
-  privacy:'I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a> and agree to my data being used to handle the booking.',
-  mkt:'Send me Bamboo nights and events by email (optional).',send:'Send request',sending:'Sending…',
-  fine:'Please note: sending this form does not guarantee a table. Your booking is valid only once we confirm it on WhatsApp — please show the confirmation at the door.',
-  okT:'Request sent',okP:'We will message you on WhatsApp to confirm your table: show the confirmation at the door.',again:'Book another night',menu:'Drink list',priv:'privacy',code:'Code',copy:'Copy',copied:'Copied',waBtn:'Message us on WhatsApp',
-  demo:'Test mode: the booking system is not connected yet, this request was NOT saved.',
-  today:'tonight',tomorrow:'tomorrow',noEvent:'Bamboo Lounge',
-  pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'person':'people'}`,pickTime:t=>`at ${t}`,
-  meta:(time,n,name)=>`Arriving at ${time}, ${n} ${n===1?'person':'people'}, under ${name}`,
-  big:n=>`For groups of ${n} or more you can still send the request, but we recommend also messaging us`,bigWa:'on WhatsApp',
-  occs:['Nothing special','Birthday','Anniversary','Stag or hen party','Work night out','Other'],
-  savedTxt:'We filled in your details from last time.',forget:'Clear them',
-  waMsg:(id,d)=>`Hi! I just sent a booking request for ${d}. Code ${id}.`,
-  eDate:'Pick a night.',eDateClosed:'We are closed that night: pick another one.',eDateRange:'This date cannot be booked.',eTime:'Pick your arrival time.',eName:'Enter your full name.',ePhone:'Enter the number with the country code, e.g. +39 333 123 4567.',ePhoneVenue:'That is the venue number: enter your own mobile.',eEmail:'Check the email address: something is missing.',ePrivacy:'We need your consent to handle the booking.',eMkt:'To get our nights by email, enter your email address.',
-  eSend:'The request did not go through. Try again in a moment or message us on WhatsApp.',eDup:id=>`You already have a request for that night (code ${id}). Message us on WhatsApp to change it.`,eLimit:'Too many requests from this number today. Message us on WhatsApp.',eSrv:'Some details do not add up: check the form.',
-  full:'Sold out',hold:m=>`The table is yours for ${m===90?'an hour and a half':m%60?m+' minutes':m/60+(m===60?' hour':' hours')} from the time you pick.`,
-  ctaList:'Join the list',stepsL:['Night','Guests','Details'],s1L:'After-dinner list: pick a night',notesL:'Notes',pickList:'on the after-dinner list',
-  fineL:'Sending this form does not guarantee entry: you are on the list only once we confirm it on WhatsApp — please show the confirmation at the door.',
-  okPL:'We will message you on WhatsApp to confirm you on the list: show the confirmation at the door.',
-  metaL:(n,name)=>`After-dinner list, ${n} ${n===1?'person':'people'}, under ${name}`,
-  waMsgL:(id,d)=>`Hi! I just asked to join the list for ${d}. Code ${id}.`,
-  listLeft:n=>`Only ${n} ${n===1?'spot':'spots'} left that night.`,
-  eListFull:n=>n>0?`That night has nearly filled up: ${n} ${n===1?'spot':'spots'} left.`:'That night just sold out: pick another one.',noSlots:n=>`That night is fully booked for ${n} ${n===1?'person':'people'}. Try another night or message us`,
-  eFull:'That time just filled up: pick another one.',eDateFull:'That night is sold out: pick another one.',eTimeGone:'That time can no longer be booked: pick another one.',eDateExt:ev=>`That night is ${ev}, run by another organiser: we do not take bookings. Pick another night.`,eDateNo:'That night cannot be booked here: pick another one.',
+ en:{cta:'Book a table',ctaList:'After-dinner list',addr:'Via Alfredo Testoni 5/A, Bologna. Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
+  steps:['Night','Guests','Time','Contact'],stepsL:['Night','Guests','Contact'],
+  s1:'Table',s1L:'After-dinner list',s2:'How many guests',s3:'Arrival time',s4:'Contact details',next:'Continue',back:'Back',
+  more:'More dates',less:'Fewer dates',otherDate:'Other date',ppl:'guests',ppl1:'guest',
+  name:'Full name',phone:'Mobile',email:'Email',occ:'Occasion',notes:'Notes',notesL:'Notes',
+  privacy:'I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a> and consent to the processing of my data for this request.',
+  mkt:'Send me the programme of nights by email.',send:'Send request',sending:'Sending…',
+  fine:'A booking is valid only once we confirm it on WhatsApp. Please show the confirmation at the door.',
+  fineL:'Your name is on the list only once we confirm it on WhatsApp. Please show the confirmation at the door.',
+  okT:'Request received',okP:'We will confirm on WhatsApp. Please show the confirmation at the door.',okPL:'We will confirm on WhatsApp. Please show the confirmation at the door.',
+  again:'New request',menu:'Drink list',priv:'Privacy',code:'Code',copy:'Copy',copied:'Copied',waBtn:'Message us on WhatsApp',
+  demo:'Test mode: request not saved.',
+  today:'tonight',tomorrow:'tomorrow',noEvent:'Bamboo Lounge',full:'Sold out',
+  pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'guest':'guests'}`,pickTime:t=>`at ${t}`,pickList:'on the after-dinner list',
+  meta:(time,n,name)=>`${time}, ${n} ${n===1?'guest':'guests'}, ${name}`,
+  metaL:(n,name)=>`After-dinner list, ${n} ${n===1?'guest':'guests'}, ${name}`,
+  hold:m=>`Table held for ${m===90?'an hour and a half':m%60?m+' minutes':m===60?'one hour':m/60+' hours'} from arrival.`,
+  big:n=>`For groups of ${n} or more, please also message us`,bigWa:'on WhatsApp',
+  noSlots:n=>`No times available for ${n} ${n===1?'guest':'guests'}. Choose another night or message us`,
+  listLeft:n=>n===1?'One spot left for this night.':`${n} spots left for this night.`,
+  occs:['None','Birthday','Anniversary','Stag or hen party','Work','Other'],
+  savedTxt:'Details from your last request.',forget:'Clear',
+  waMsg:(id,d)=>`Hi, table request for ${d}. Code ${id}.`,
+  waMsgL:(id,d)=>`Hi, after-dinner list request for ${d}. Code ${id}.`,
+  eDate:'Choose a night.',eDateClosed:'We are closed that night.',eDateRange:'Date not available.',eTime:'Choose a time.',
+  eName:'Enter your full name.',ePhone:'Number with country code, e.g. +39 333 123 4567.',ePhoneVenue:'This is the venue number. Enter your own mobile.',
+  eEmail:'Invalid email address.',ePrivacy:'Consent is required to handle the request.',eMkt:'An email address is needed to receive the programme.',
+  eSend:'Sending failed. Try again or message us on WhatsApp.',eDup:id=>`A request for this night already exists (code ${id}). To change it, message us on WhatsApp.`,
+  eLimit:'Too many requests from this number today. Message us on WhatsApp.',eSrv:'Some details are not valid. Please check the form.',
+  eFull:'That time has just filled up. Choose another.',eDateFull:'This night is sold out.',eTimeGone:'That time is no longer available.',
+  eDateExt:ev=>`${ev} is run by another organiser: we do not take bookings for it.`,eDateNo:'This night cannot be booked online.',
+  eListFull:n=>n===0?'This night has just sold out.':n===1?'Only one spot left for this night.':`Only ${n} spots left for this night.`,
   locale:'en-GB'}
 };
 const OCC_KEYS = ['','compleanno','anniversario','addio','lavoro','altro'];
