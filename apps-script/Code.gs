@@ -1835,9 +1835,9 @@ const PANEL_HTML = String.raw`<!doctype html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..700&display=swap">
 <style>
-/* Pannello Bamboo: la console blu sullo sfondo panna, stesso linguaggio della pagina. Una mano sola, pollice sulla barra in basso. */
-:root{--petrol:#2B5696;--petrol-d:#21467D;--ivory:#F3EAD8;--paper:#F3EAD8;--card:#FBF6EC;--ink:#172B45;--mut:#55617A;--sky:#80ABEA;
- --line:rgba(23,43,69,.16);--line2:rgba(23,43,69,.38);--soft:rgba(23,43,69,.05);--err:#B3261E;--ok:#1F6B45;--warn:#8A5A00;--r:8px;
+/* Pannello Bamboo: la console petrolio sullo sfondo avorio, stesso linguaggio della pagina. Una mano sola, pollice sulla barra in basso. */
+:root{--petrol:#0E4552;--petrol-d:#0A3540;--ivory:#F4EAD6;--paper:#F7F1E6;--card:#FFFCF7;--ink:#0E4552;--mut:#5B6E6B;--sky:#62B1F6;
+ --line:rgba(14,69,82,.16);--line2:rgba(14,69,82,.38);--soft:rgba(14,69,82,.05);--err:#B3261E;--ok:#1F6B45;--warn:#8A5A00;--r:8px;
  --sans:"Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -1849,7 +1849,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .top{position:sticky;top:0;z-index:5;background:var(--petrol);color:var(--ivory)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:52px}
 .top b{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
-.top span{font-size:12px;color:rgba(243,234,216,.78);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.top span{font-size:12px;color:rgba(244,234,214,.78);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
 main{padding:18px 0 calc(96px + env(safe-area-inset-bottom,0px))}
 h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;margin:0;text-align:center}
 .sub{color:var(--mut);font-size:14px;text-align:center;margin:6px 0 0}
@@ -1912,9 +1912,9 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
 .editor .hint{font-size:13px;color:var(--mut);margin:0 0 12px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--petrol);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
-.tabs button{border:0;background:none;min-height:60px;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:rgba(243,234,216,.7);border-top:2px solid transparent}
+.tabs button{border:0;background:none;min-height:60px;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:rgba(244,234,214,.7);border-top:2px solid transparent}
 .tabs button[aria-selected=true]{color:var(--ivory);border-top-color:var(--sky)}
-.sheet{position:fixed;inset:0;z-index:10;background:rgba(10,53,64,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(10,40,48,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet>div{width:100%;max-width:560px;background:var(--paper);border-radius:16px 16px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto}
 .sheet h2{margin:0;font:600 20px/1.25 var(--sans)}
 .sheet .meta{color:var(--mut);margin:4px 0 0}
