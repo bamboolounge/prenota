@@ -1,13 +1,13 @@
-# Bamboo · Prenotazione tavoli
+# Bamboo · Prenotazione tavoli e lista dopo cena
 
 Pagina: `https://bamboolounge.github.io/prenota/` (GitHub Pages, repo `bamboolounge/prenota`)
 Gestionale: Google Sheet + Apps Script (`apps-script/Code.gs`)
 
 ```
-Cliente → pagina /prenota → POST → Apps Script (web app) → foglio "Prenotazioni"
+Cliente → pagina /prenota → POST → Apps Script (web app) → foglio "Prenotazioni" (tavoli) o "Liste" (lista dopo cena)
                                                          ├─ mail allo staff per ogni richiesta (con bottone WhatsApp)
                                                          └─ ogni giorno alle 16: mail con Excel .xlsx dei prossimi 7 giorni
-Staff → foglio "Serata" (vista della sera) → link "Conferma su WhatsApp" → Stato = Confermata
+Staff → foglio "Serata" (vista della sera) → link "Conferma su WhatsApp" → Stato = Confermata (tavolo) / In lista (lista)
 ```
 
 ## Setup gestionale (una volta, ~10 minuti)
@@ -16,7 +16,7 @@ Staff → foglio "Serata" (vista della sera) → link "Conferma su WhatsApp" →
 2. `Estensioni > Apps Script` → cancella il contenuto di `Codice.gs` → incolla tutto `apps-script/Code.gs` → salva.
 3. In `CFG` in cima: imposta `NOTIFY_TO` (mail staff, separate da virgola) e, se serve, `REPORT_TO` / `REPORT_HOUR`.
 4. `Impostazioni progetto` (ingranaggio) → Fuso orario: `(GMT+01:00) Rome`.
-5. Nell'editor seleziona la funzione `setup` → `Esegui` → autorizza (Avanzate → Vai al progetto). Crea i fogli `Prenotazioni` e `Serata`, le convalide, i colori per stato e i trigger (report giornaliero, pulizia settimanale).
+5. Nell'editor seleziona la funzione `setup` → `Esegui` → autorizza (Avanzate → Vai al progetto). Crea i fogli `Prenotazioni`, `Liste` e `Serata`, le convalide, i colori per stato e i trigger (report giornaliero, pulizia settimanale).
 6. `Distribuisci > Nuova distribuzione` → tipo `App web` → Esegui come: **Me** · Chi ha accesso: **Chiunque** → Distribuisci → copia l'URL che finisce con `/exec`.
 7. Incolla l'URL in `index.html` → `const ENDPOINT = '...'` → commit. Da quel momento la pagina scrive nel foglio.
 8. Prova: funzione `testInsert` dall'editor, oppure una richiesta vera dalla pagina. Poi cancella la riga di test.
@@ -25,25 +25,31 @@ Staff → foglio "Serata" (vista della sera) → link "Conferma su WhatsApp" →
 
 ## Uso quotidiano
 
-- **Foglio `Prenotazioni`**: una riga per richiesta. Lo staff cambia `Stato` (menu a tendina), compila `Tavolo` e `Note staff`. `Aggiornata il` / `Gestita da` si compilano da soli.
+- **Pagina**: in copertina due scelte, "Prenota un tavolo" (serata, ospiti, orario, dati) e "Mettiti in lista" per chi viene dopo cena senza tavolo (serata, ospiti, dati). Le serate piene compaiono come Sold out e non si possono scegliere.
+- **Foglio `Prenotazioni`**: una riga per richiesta di tavolo. Lo staff cambia `Stato` (menu a tendina), compila `Tavolo` e `Note staff`. `Aggiornata il` / `Gestita da` si compilano da soli.
+- **Foglio `Liste`**: una riga per richiesta di lista (codice `L…`). Si approva come i tavoli: "Conferma su WhatsApp" → `Stato = In lista`. Alla porta: `Entrati`.
 - **Conferma**: clic su "Conferma su WhatsApp" → si apre la chat col messaggio pronto → invia → `Stato = Confermata`.
-- **Foglio `Dashboard`**: in alto 6 riquadri sempre aggiornati (persone e picco coperti di stasera, da confermare, prossimi 7 giorni, richieste di oggi, email per la newsletter). Sotto, tabelle e grafici aggiornati ogni 30 minuti: prossime 14 serate con picco coperti e posti liberi, persone per settimana, giorni della settimana, orari di arrivo, eventi che portano più gente, qualità (tasso di conferma, no-show, anticipo medio, clienti tornati).
-- **Foglio `Serata`**: cambia la data in B1 → vedi la lista della sera ordinata per orario (dopo mezzanotte in fondo), i totali e a destra coperti e posti liberi per fascia.
+- **Foglio `Dashboard`**: in alto 6 riquadri sempre aggiornati (persone e picco coperti di stasera, da confermare, prossimi 7 giorni, serata di stasera tavoli + lista su 180, email per la newsletter). Sotto, tabelle e grafici aggiornati ogni 30 minuti: prossime 14 serate con picco coperti, lista e posti liberi della serata, persone per settimana, giorni della settimana, orari di arrivo, eventi che portano più gente, qualità (tasso di conferma, no-show, anticipo medio, clienti tornati).
+- **Foglio `Serata`**: cambia la data in B1 → vedi la lista della sera ordinata per orario (dopo mezzanotte in fondo), i totali, coperti e posti liberi per fascia e, più a destra, la lista dopo cena con i posti liberi della serata.
 - **Foglio `Clienti`**: un cliente per numero di telefono con serate, persone, arrivi, no-show, prima e ultima serata, consenso newsletter. Generato in automatico: si filtra, non si modifica.
-- **Menu `Bamboo`** (nel foglio, solo da computer): vai alla serata di oggi, nuova prenotazione presa al telefono o di persona (controlla i posti liberi, codice `M…`), check-in con codice (anche solo le ultime 3 lettere per stasera), aggiorna dashboard, mandami l'Excel, ripara struttura.
+- **Menu `Bamboo`** (nel foglio, solo da computer): vai alla serata di oggi, nuova prenotazione o lista presa al telefono o alla porta (controlla i posti liberi, si può forzare), check-in con codice tavolo o lista (anche solo le ultime 3 lettere per stasera), aggiorna dashboard, mandami l'Excel, ripara struttura.
 - **Richieste ferme**: una richiesta "Da confermare" da più di 3 ore ha lo stato in arancione.
 - **Mail di ogni richiesta**: coperti al picco nella fascia e storico del cliente (volte già venuto, no-show).
-- **Mail al cliente**: quando lo staff mette lo stato su Confermata, Annullata o Rifiutata parte una mail al cliente (se ha lasciato l'email), una sola per stato, solo per serate da stasera in poi. Sulla cella dello stato resta una nota con l'esito. Si regola con `MAIL_CLIENT` e `REPLY_TO` in `Code.gs`. Funziona anche dall'app Fogli sul telefono.
+- **Mail al cliente**: quando lo staff mette lo stato su Confermata / In lista, Annullata o Rifiutata parte una mail al cliente (se ha lasciato l'email), una sola per stato, solo per serate da stasera in poi. Sulla cella dello stato resta una nota con l'esito. Si regola con `MAIL_CLIENT` e `REPLY_TO` in `Code.gs`. Funziona anche dall'app Fogli sul telefono.
 - **Filtri nel foglio**: si possono usare liberamente, lo script li toglie per un istante quando scrive o cancella righe e li rimette uguali.
 - Excel manuale: `File > Scarica > Microsoft Excel (.xlsx)`.
 
-Stati: Da confermare · Confermata · Lista d'attesa · Rifiutata · Annullata · Arrivati · No-show
+Stati tavoli: Da confermare · Confermata · In attesa · Rifiutata · Annullata · Arrivati · No-show
+Stati lista: Da confermare · In lista · Rifiutata · Annullata · Entrati · No-show
 
 ## Regole già attive
 
-- Serata = data della sera: un arrivo alle 00:30 di sabato notte appartiene alla serata di sabato.
-- Stessa sera dopo le 21:00: non si può più prenotare (`SAME_DAY_UNTIL`); prima, solo orari ad almeno 30 minuti.
-- Capienza: 70 coperti nello stesso momento, tavolo tenuto 2 ore (`CAPACITY`, `HOLD_MIN` in `Code.gs`, `CAPACITY`, `HOLD_H` nella pagina). Occupano posti tutte le righe tranne Lista d'attesa, Rifiutata, Annullata, No-show.
+- Serata = data della sera: quello che succede dopo mezzanotte di sabato appartiene alla serata di sabato.
+- Tavoli: arrivi dalle 19:00 alle 00:00, dopo mezzanotte stop tavoli. 60 coperti nello stesso momento, tavolo tenuto un'ora e mezza (`CAPACITY`, `HOLD_MIN`, `SLOTS` in `Code.gs`; `CAPACITY`, `HOLD_MIN`, `TIMES` nella pagina).
+- Tetto della serata: 180 persone tra tavoli e lista insieme (`NIGHT_MAX`, uguale in `Code.gs` e nella pagina). Raggiunto il tetto la serata è sold out per tutti e due; un tavolo si chiude anche prima se le fasce orarie sono piene.
+- Contano sui posti tutte le richieste attive, anche quelle da confermare. Liberano il posto: tavoli In attesa, Rifiutata, Annullata, No-show; lista Rifiutata, Annullata, No-show.
+- Stessa sera: tavoli fino alle 21:00 (`SAME_DAY_UNTIL`, solo orari ad almeno 30 minuti), lista fino alle 23:30 (`LIST_SAME_DAY_UNTIL`).
+- Inserimento a mano dal menu: avvisa se si sfora e permette di salvare lo stesso (per chi entra alla porta).
 - Un numero può avere una sola richiesta attiva per serata (→ messaggio "hai già una richiesta").
 - Massimo 3 richieste in 24 ore per numero; campo trappola anti-bot e tempo minimo di compilazione.
 - Testo che inizia con `= + - @` viene salvato come testo (niente formula injection nel foglio).
@@ -57,5 +63,5 @@ Stati: Da confermare · Confermata · Lista d'attesa · Rifiutata · Annullata �
 
 ## Configurazione pagina (`index.html`, blocco CONFIGURAZIONE)
 
-`ENDPOINT`, `OPEN_DAYS`, `TIMES`, `SAME_DAY_UNTIL`, `CLOSED` (date chiuse), `MAX_PEOPLE`, `CONTACT_WA`, `TABLE_TYPES`.
-`MAX_PEOPLE` e `MAX_AHEAD_DAYS` devono essere uguali in `Code.gs`.
+`ENDPOINT`, `OPEN_DAYS`, `TIMES`, `SAME_DAY_UNTIL`, `LIST_SAME_DAY_UNTIL`, `CLOSED` (date chiuse), `CAPACITY`, `HOLD_MIN`, `MAX_PEOPLE`, `NIGHT_MAX`, `CONTACT_WA`, `TABLE_TYPES`.
+Devono essere uguali in `Code.gs`: `TIMES`/`SLOTS`, `CAPACITY`, `HOLD_MIN`, `MAX_PEOPLE`, `NIGHT_MAX`, `MAX_AHEAD_DAYS`, `LIST_SAME_DAY_UNTIL`. Il server ricontrolla comunque tutto all'invio.
