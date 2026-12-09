@@ -53,9 +53,9 @@ Freno: al massimo 60 messaggi all'ora (`WA_MAX_PER_HOUR`). L'informativa privacy
 
 ## Uso quotidiano
 
-- **Pagina**: in copertina due scelte, "Prenota un tavolo" (serata, ospiti, orario, dati) e "Mettiti in lista" per chi viene dopo cena senza tavolo (serata, ospiti, dati). Le serate piene compaiono come Sold out e non si possono scegliere.
+- **Pagina**: in copertina il logo e due scelte, "Prenota un tavolo" (serata, ospiti, orario, dati) e "Mettiti in lista" per chi viene dopo cena senza tavolo. La lista sta in due passi: serata, poi una pagina sola dove si sceglie quante persone (da 1 a 5) e compare un modulo per ognuna con nome e cognome, telefono ed email. Le serate piene compaiono come Sold out e non si possono scegliere.
 - **Foglio `Prenotazioni`**: una riga per richiesta di tavolo. Lo staff cambia `Stato` (menu a tendina), compila `Tavolo` e `Note staff`. `Aggiornata il` / `Gestita da` si compilano da soli.
-- **Foglio `Liste`**: una riga per richiesta di lista (codice `L…`). Si approva come i tavoli: "Conferma su WhatsApp" → `Stato = In lista`. Alla porta: `Entrati`.
+- **Foglio `Liste`**: una riga per richiesta di lista (codice `L…`): chi ha prenotato nelle colonne normali, gli altri del gruppo nella colonna `Ospiti` (una riga per persona: nome | telefono | email). Si approva come i tavoli: "Conferma su WhatsApp" → `Stato = In lista`. Alla porta: `Entrati`.
 - **Conferma**: clic su "Conferma su WhatsApp" → si apre la chat col messaggio pronto → invia → `Stato = Confermata`.
 - **Foglio `Dashboard`**: in alto 6 riquadri sempre aggiornati (persone e picco coperti di stasera, da confermare, prossimi 7 giorni, serata di stasera tavoli + lista su 180, email per la newsletter). Sotto, tabelle e grafici aggiornati ogni 30 minuti: prossime 14 serate con picco coperti, lista e posti liberi della serata, persone per settimana, giorni della settimana, orari di arrivo, eventi che portano più gente, qualità (tasso di conferma, no-show, anticipo medio, clienti tornati).
 - **Foglio `Serata`**: cambia la data in B1 → vedi la lista della sera ordinata per orario (dopo mezzanotte in fondo), i totali, coperti e posti liberi per fascia e, più a destra, la lista dopo cena con i posti liberi della serata.
@@ -76,6 +76,7 @@ Stati lista: In verifica · Da confermare · In lista · Rifiutata · Annullata 
 - Tavoli: arrivi dalle 19:00 alle 00:00, dopo mezzanotte stop tavoli. 60 coperti nello stesso momento, tavolo tenuto un'ora e mezza (`CAPACITY`, `HOLD_MIN`, `SLOTS` in `Code.gs`; `CAPACITY`, `HOLD_MIN`, `TIMES` nella pagina).
 - Tetto della serata: 180 persone tra tavoli e lista insieme (`NIGHT_MAX`, uguale in `Code.gs` e nella pagina). Raggiunto il tetto la serata è sold out per tutti e due; un tavolo si chiude anche prima se le fasce orarie sono piene.
 - Contano sui posti tutte le richieste attive, anche quelle da confermare e quelle in verifica (per 10 minuti). Liberano il posto: tavoli In attesa, Rifiutata, Annullata, No-show; lista Rifiutata, Annullata, No-show.
+- Lista: gruppi da 1 a 5 persone per richiesta (`LIST_GROUP_MAX`), nome e cognome, telefono ed email obbligatori per ognuno, numeri tutti diversi. Un numero già in lista quella sera (come titolare o come ospite) viene rifiutato.
 - Stessa sera: tavoli fino alle 21:00 (`SAME_DAY_UNTIL`, solo orari ad almeno 30 minuti), lista fino alle 23:30 (`LIST_SAME_DAY_UNTIL`).
 - Inserimento a mano dal menu: avvisa se si sfora e permette di salvare lo stesso (per chi entra alla porta).
 - Un numero può avere una sola richiesta attiva per serata (→ messaggio "hai già una richiesta").
@@ -92,4 +93,4 @@ Stati lista: In verifica · Da confermare · In lista · Rifiutata · Annullata 
 ## Configurazione pagina (`index.html`, blocco CONFIGURAZIONE)
 
 `ENDPOINT`, `OPEN_DAYS`, `TIMES`, `SAME_DAY_UNTIL`, `LIST_SAME_DAY_UNTIL`, `CLOSED` (date chiuse), `CAPACITY`, `HOLD_MIN`, `MAX_PEOPLE`, `NIGHT_MAX`, `CONTACT_WA`, `TABLE_TYPES`.
-Devono essere uguali in `Code.gs`: `TIMES`/`SLOTS`, `CAPACITY`, `HOLD_MIN`, `MAX_PEOPLE`, `NIGHT_MAX`, `MAX_AHEAD_DAYS`, `LIST_SAME_DAY_UNTIL`. Il server ricontrolla comunque tutto all'invio.
+Devono essere uguali in `Code.gs`: `TIMES`/`SLOTS`, `CAPACITY`, `HOLD_MIN`, `MAX_PEOPLE`, `NIGHT_MAX`, `MAX_AHEAD_DAYS`, `LIST_SAME_DAY_UNTIL`, `LIST_GROUP` (= `LIST_GROUP_MAX`). Il server ricontrolla comunque tutto all'invio.

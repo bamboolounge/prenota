@@ -38,9 +38,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  font:500 14px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
 
 /* ---------- copertina ---------- */
-.land{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow:hidden;color:var(--cream);background:var(--sky)}
-.land::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
- background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.land{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow:hidden;color:var(--cream);
+ background:radial-gradient(120% 70% at 50% 40%,#165a6b 0%,var(--petrol,#0E4552) 52%,#0A3540 100%)}
+.land::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .92 0 0 0 0 .84 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .land .lang button{color:var(--lmut)}
 .land .lang button[aria-pressed=true]{color:var(--cream)}
 .land .media{position:absolute;inset:0;z-index:0}
@@ -48,22 +49,18 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .land .media::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(10,40,48,.3),rgba(10,40,48,.15) 45%,rgba(10,40,48,.7))}
 .land-top,.land-mid,.land-bot{width:100%;position:relative;z-index:1}
 .land-top{display:flex;justify-content:flex-end;padding-top:calc(8px + env(safe-area-inset-top,0px))}
-.land-mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding-bottom:8px}
-.land .logo{color:var(--cream);line-height:0;margin:0;width:100%;max-width:270px}
+.land-mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding-bottom:4vh}
+.land .logo{color:var(--cream);line-height:0;margin:0;width:100%;max-width:340px}
 .land .logo svg{width:100%;height:auto}
-.art{display:block;width:calc(100% + 40px);max-width:600px;margin:0 -20px;line-height:0}
-.art img{display:block;width:100%;height:auto;
- -webkit-mask-image:radial-gradient(ellipse 62% 60% at 50% 52%,#000 72%,transparent 100%);mask-image:radial-gradient(ellipse 62% 60% at 50% 52%,#000 72%,transparent 100%)}
-.land-bot{background:var(--cream);border-radius:20px 20px 0 0;padding-top:24px;padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
-.next{margin:0 0 16px;font:300 15px/1.4 var(--sans);color:var(--mut)}
-.next b{font-weight:600;color:var(--ink)}
-.cta{border:1px solid var(--blue);background:var(--blue);color:var(--cream)}
-.cta:active{background:var(--blue-d)}
-.cta2{margin-top:10px;border:1px solid var(--ink);background:transparent;color:var(--ink)}
-.cta2:active{background:var(--soft)}
-@media (hover:hover) and (pointer:fine){.cta:hover{background:var(--blue-d)}.cta2:hover{background:var(--ink);color:var(--cream)}}
-.addr{margin:16px 0 0;font-size:13px;color:var(--mut)}
-@media (min-width:720px){.land-bot{width:auto;margin:0 auto 32px;border-radius:16px;padding-left:12px;padding-right:12px}.land .logo{max-width:320px}}
+.land-bot{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+.next{margin:0 0 18px;font:300 15px/1.4 var(--sans);color:var(--lmut);text-align:center}
+.next b{font-weight:600;color:var(--cream)}
+.cta{border:1px solid var(--cream);background:var(--cream);color:var(--ink)}
+.cta:active{background:#E8DCC4;border-color:#E8DCC4}
+.cta2{margin-top:10px;border:1px solid rgba(244,234,214,.55);background:transparent;color:var(--cream)}
+.cta2:active{background:rgba(244,234,214,.08)}
+@media (hover:hover) and (pointer:fine){.cta:hover{background:#FFFFFF}.cta2:hover{border-color:var(--cream)}}
+.addr{margin:18px 0 0;font-size:13px;color:var(--lmut);text-align:center}
 
 /* ---------- testata ---------- */
 .bar{position:sticky;top:0;z-index:10;background:var(--cream);padding-top:env(safe-area-inset-top,0px)}
@@ -131,6 +128,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .count input::-webkit-outer-spin-button,.count input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .count .u{color:var(--mut);font-size:15px;font-weight:300}
 .note{margin:16px 0 0;padding:12px 16px;background:var(--soft);border-radius:var(--r);font-size:14px}
+.tiles5{grid-template-columns:repeat(5,1fr)}
+.lhint{margin:10px 0 0;font:300 14px/1.45 var(--sans);color:var(--mut)}
+.who{margin:30px 0 0;padding-top:20px;border-top:1px solid var(--line);font:500 13px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+#who1{margin-top:28px}
 
 /* orari */
 .times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -206,14 +207,13 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  <div class="land-top wrap"><div class="lang" role="group" aria-label="Lingua / Language"><button type="button" data-lang="it" aria-pressed="true">IT</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div></div>
  <div class="land-mid wrap">
   <h1 class="logo"><span class="sr">Bamboo Lounge Bistrot</span><svg viewBox="0 0 3900 1429" xmlns="http://www.w3.org/2000/svg" fill="currentColor" role="img" aria-label="Bamboo Lounge" style="fill-rule:evenodd"><g transform="matrix(1,0,0,1,-5008.0375,-1982.054583)"><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,6864.04,1982.054583)"><path d="M0,227.197L47.491,227.197L47.491,0L-12.35,0L-43.765,115.094L-75.18,0L-132.595,0L-132.595,227.197L-85.104,227.197L-85.104,137.633L-67.819,200.957L-19.711,200.957L0,128.744L0,227.197Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M160.152,390.454L119.5,390.454L119.5,354.361L160.152,354.361L160.152,390.454ZM119.5,443.382L160.152,443.382L160.152,480.496L119.5,480.496L119.5,443.382ZM191.395,303.83L72.009,303.83L72.009,531.027L191.395,531.027C200.788,531.027 208.404,523.412 208.404,514.018L208.404,437.564L208.402,437.564L208.402,424.332C208.402,420.934 206.26,418.044 203.255,416.918C206.26,415.791 208.402,412.901 208.402,409.503L208.402,397.292L208.404,397.292L208.404,320.838C208.404,311.445 200.788,303.83 191.395,303.83"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M623.794,443.382L664.446,443.382L664.446,480.496L623.794,480.496L623.794,443.382ZM664.446,390.454L623.794,390.454L623.794,354.361L664.446,354.361L664.446,390.454ZM695.689,531.027C705.082,531.027 712.697,523.412 712.697,514.018L712.697,437.564L712.696,437.564L712.696,424.332C712.696,420.934 710.553,418.044 707.548,416.918C710.553,415.791 712.696,412.901 712.696,409.503L712.696,397.292L712.697,397.292L712.697,320.838C712.697,311.445 705.082,303.83 695.689,303.83L576.303,303.83L576.303,531.027L695.689,531.027Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,5977.132083,2389.8275)"><path d="M0,31.466L-19.882,31.466L-9.941,-6.887L0,31.466ZM-33.136,82.6L13.254,82.6L25.366,129.331L72.857,129.331L13.969,-97.865L-33.851,-97.865L-92.74,129.331L-45.249,129.331L-33.136,82.6Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M770.301,354.36L811.903,354.36L811.903,480.496L770.301,480.496L770.301,354.36ZM752.747,531.027L831.737,531.027C847.536,531.027 860.344,518.219 860.344,502.42L860.344,332.437C860.344,316.638 847.536,303.83 831.737,303.83L752.747,303.83C736.947,303.83 724.14,316.638 724.14,332.437L724.14,502.42C724.14,518.219 736.947,531.027 752.747,531.027"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.166667,0,0,4.166667,4708.333333,716.097917)"><path d="M917.948,354.36L959.55,354.36L959.55,480.496L917.948,480.496L917.948,354.36ZM900.394,531.027L979.384,531.027C995.183,531.027 1007.991,518.219 1007.991,502.42L1007.991,332.437C1007.991,316.638 995.183,303.83 979.384,303.83L900.394,303.83C884.594,303.83 871.786,316.638 871.786,332.437L871.786,502.42C871.786,518.219 884.594,531.027 900.394,531.027"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,5105.71436,3410.204213)"><path d="M0,-111.68L-23.345,-111.68L-23.345,0L43.701,0L43.701,-23.344L0,-23.344L0,-111.68Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6527.758384,3410.204213)"><path d="M0,-111.68L0,0L67.045,0L67.045,-23.344L23.344,-23.344L23.344,-44.168L58.487,-44.168L58.487,-67.512L23.344,-67.512L23.344,-88.335L67.045,-88.335L67.045,-111.68L0,-111.68Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6104.33385,3217.932107)"><path d="M0,-17.646L-16.788,-64.663L-45.01,-64.663L-45.01,47.017L-21.666,47.017L-21.666,-12.944L-0.256,47.017L23.345,47.017L23.345,-64.663L0,-64.663L0,-17.646Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M187.82,125.846L167.37,125.846L167.37,63.843L187.82,63.843L187.82,125.846ZM197.57,39.004L158.741,39.004C150.975,39.004 144.68,45.3 144.68,53.066L144.68,136.622C144.68,144.389 150.975,150.684 158.741,150.684L197.57,150.684C205.336,150.684 211.632,144.389 211.632,136.622L211.632,53.066C211.632,45.3 205.336,39.004 197.57,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,5793.907449,3308.629213)"><path d="M0,-86.842L0,0L-20.45,0L-20.45,-86.842L-43.141,-86.842L-43.141,10.777C-43.141,18.543 -36.845,24.839 -29.079,24.839L9.75,24.839C17.516,24.839 23.812,18.543 23.812,10.777L23.812,-86.842L0,-86.842Z"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,6445.669166,3410.203804)"><path d="M0,-111.68L-38.828,-111.68C-46.594,-111.68 -52.89,-105.384 -52.89,-97.618L-52.89,-14.062C-52.89,-6.296 -46.594,0 -38.828,0L0,0C7.766,0 14.062,-6.296 14.062,-14.062L14.062,-57.801L-24.362,-57.801L-24.362,-34.456L-9.749,-34.456L-9.749,-24.838L-30.199,-24.838L-30.199,-86.841L-9.749,-86.841L-9.749,-64.776L14.062,-64.776L14.062,-97.618C14.062,-105.384 7.766,-111.68 0,-111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,9904.677668,2793.991514)"><rect x="610.048" y="39.004" width="26.149" height="111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,10962.346671,2793.991514)"><rect x="736.874" y="39.004" width="26.148" height="111.68"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(-4.169781,0,0,4.089434,12834.0444,2802.452554)"><rect x="961.552" y="39.004" width="25.664" height="109.611"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M580.765,81.585L560.23,81.585L560.23,63.843L580.765,63.843L580.765,81.585ZM560.23,107.602L580.765,107.602L580.765,125.846L560.23,125.846L560.23,107.602ZM593.843,39.004L536.241,39.004L536.241,150.684L593.843,150.684C600.081,150.684 605.138,145.763 605.138,139.692L605.138,104.742L605.137,104.742L605.137,100.21C605.137,97.53 603.28,95.295 600.759,94.593C603.28,93.891 605.137,91.656 605.137,88.976L605.137,84.946L605.138,84.946L605.138,49.996C605.138,43.925 600.081,39.004 593.843,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M912.568,125.846L891.553,125.846L891.553,63.843L912.568,63.843L912.568,125.846ZM922.587,39.004L882.686,39.004C874.706,39.004 868.236,45.3 868.236,53.066L868.236,136.622C868.236,144.388 874.706,150.684 882.686,150.684L922.587,150.684C930.568,150.684 937.037,144.388 937.037,136.622L937.037,53.066C937.037,45.3 930.568,39.004 922.587,39.004"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,7605.853474,3267.305072)"><path d="M0,-41.793L15.347,-41.793C16.412,-41.793 17.275,-42.647 17.275,-43.7L17.275,-73.838C17.275,-75.439 15.963,-76.737 14.344,-76.737L-43.979,-76.737C-49.098,-76.737 -53.248,-72.586 -53.248,-67.467L-53.248,-11.9C-53.248,-9.884 -51.596,-8.249 -49.558,-8.249L-37.736,-8.249C-37.586,-8.249 -37.443,-8.276 -37.298,-8.293L-3.365,-8.293C-2.574,-8.293 -1.927,-7.646 -1.927,-6.855L-1.927,8.271C-1.927,9.056 -2.564,9.693 -3.35,9.693L-34.046,9.693L-34.046,2.003C-34.046,1.004 -34.865,0.194 -35.875,0.194L-51.42,0.194C-52.43,0.194 -53.248,1.004 -53.248,2.003L-53.248,31.293C-53.248,33.309 -51.596,34.944 -49.558,34.944L8.005,34.944C13.125,34.944 17.275,30.793 17.275,25.674L17.275,-30.645C17.275,-32.246 15.963,-33.544 14.344,-33.544L-32.624,-33.544C-33.409,-33.544 -34.046,-34.18 -34.046,-34.966L-34.046,-50.048C-34.046,-50.842 -33.402,-51.486 -32.608,-51.486L-1.927,-51.486L-1.927,-43.7C-1.927,-42.647 -1.065,-41.793 0,-41.793"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.169781,0,0,4.089434,4708.109524,2793.991514)"><path d="M837.588,95.432L812.521,95.432L812.521,60.046L837.588,60.046L837.588,95.432ZM853.349,107.871L852.252,107.871L852.252,107.162C858.797,104.923 863.496,98.873 863.496,91.739L863.496,53.396C863.496,45.509 856.926,39.115 848.821,39.115L813.783,39.115L813.783,39.004L787.635,39.004L787.635,150.684L813.783,150.684L813.783,122.267L837.641,122.267L837.641,150.684L863.79,150.684L863.79,118.031C863.79,112.42 859.115,107.871 853.349,107.871"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.077229,0,0,3.448943,4783.240683,2521.558288)"><rect x="715.707" y="125.238" width="68.482" height="25.446"/></g></g><g transform="matrix(1,0,0,1,-0.333333,0)"><g transform="matrix(4.077229,0,0,3.448943,5710.97787,2522.971044)"><rect x="715.707" y="125.238" width="68.482" height="25.446"/></g></g></g></svg></h1>
-  <picture class="art"><source srcset="img/bamboo-console.webp" type="image/webp"><img src="img/bamboo-console.jpg" width="980" height="689" alt="" decoding="async" fetchpriority="high"></picture>
  </div>
- <div class="land-bot"><div class="wrap">
+ <div class="land-bot wrap">
   <p class="next" id="next" hidden></p>
   <button type="button" class="btn cta" id="start" data-t="cta">Prenota un tavolo</button>
   <button type="button" class="btn cta2" id="startList" data-t="ctaList">Lista dopo cena</button>
   <p class="addr" data-t="addr">Via Alfredo Testoni 5/A, Bologna. Da mercoledì a domenica.</p>
- </div></div>
+ </div>
 </section>
 
 <!-- ============ PRENOTAZIONE A PASSI ============ -->
@@ -269,12 +269,20 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <h2 id="h4s" data-t="s4">Contatti</h2>
    <p class="pick" id="pick4"></p>
    <p class="saved" id="saved" hidden></p>
+   <div id="lHead" hidden>
+    <div class="tiles tiles5" id="lTiles" role="radiogroup" aria-labelledby="h4s"></div>
+    <p class="lhint" id="lHint"></p>
+    <p class="note" id="lLeft" hidden></p>
+    <p class="err" id="e-lppl"></p>
+    <p class="who" id="who1"></p>
+   </div>
    <label class="f"><span data-t="name">Nome e cognome</span><input type="text" id="name" autocomplete="name" autocapitalize="words" maxlength="80" enterkeyhint="next" required></label>
    <p class="err" id="e-name"></p>
    <label class="f"><span data-t="phone">Cellulare</span><input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" enterkeyhint="next" required></label>
    <p class="err" id="e-phone"></p>
    <label class="f"><span data-t="email">Email</span><input type="email" id="email" autocomplete="email" autocapitalize="none" autocorrect="off" maxlength="120" enterkeyhint="next"></label>
    <p class="err" id="e-email"></p>
+   <div id="guests"></div>
    <label class="f" id="occBox"><span data-t="occ">Occasione</span><select id="occ"></select></label>
    <label class="f"><span id="notesL" data-t="notes">Note</span><textarea id="notes" maxlength="500"></textarea></label>
    <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
@@ -327,6 +335,7 @@ const MAX_AHEAD_DAYS = 90;
 const CAPACITY = 60;                 /* coperti massimi ai tavoli nello stesso momento, allineato a Code.gs */
 const HOLD_MIN = 90;                 /* minuti per cui il tavolo resta vostro, allineato a Code.gs */
 const MAX_PEOPLE = 60;               /* tavoli, allineato a Code.gs */
+const LIST_GROUP = 5;                /* lista dal sito: persone massime per richiesta, ognuna con i propri dati. Allineato a Code.gs */
 const NIGHT_MAX = 180;               /* persone massime per serata, tavoli + lista insieme: poi sold out per entrambi. Allineato a Code.gs */
 const BIG_GROUP = 20;                /* da qui in su: si prenota lo stesso, ma consigliamo di contattarci */
 const CLOSED = [];                   /* date chiuse, es. ['2026-12-24'] */
@@ -369,6 +378,8 @@ const T = {
   eDateExt:ev=>`${ev} è curata da altri organizzatori: non gestiamo le prenotazioni.`,eDateNo:'Serata non prenotabile online.',
   eListFull:n=>n===0?'La serata è appena andata sold out.':n===1?'Resta un solo posto per questa serata.':`Restano solo ${n} posti per questa serata.`,
   eOnlyList:'Quella sera solo lista dopo cena.',eOnlyTables:'Quella sera solo tavoli.',
+  s4L:'Chi viene',person:n=>n===1?'Persona 1, chi prenota':`Persona ${n}`,lHint:m=>`Fino a ${m} persone per richiesta, ognuna con nome e cognome, cellulare ed email.`,
+  eEmailReq:'Inserite un indirizzo email valido.',ePhoneSame:'Ogni persona deve avere un numero diverso.',eGuestDup:'Questo numero è già in lista per quella serata.',
   fineV:m=>`Dopo l'invio vi arriva un messaggio WhatsApp: toccate Conferma entro ${m} minuti per rendere valida la richiesta.`,
   vT:'Confermate su WhatsApp',vP:m=>`Vi abbiamo scritto su WhatsApp: toccate Conferma entro ${m} minuti, altrimenti la richiesta decade.`,vOpen:'Apri WhatsApp',
   cWait:'Conferma in corso…',cOkT:'Prenotazione confermata',cOkL:'Siete in lista',cOkP:"Mostrate questa pagina o il messaggio WhatsApp all'ingresso.",
@@ -410,6 +421,8 @@ const T = {
   eDateExt:ev=>`${ev} is run by another organiser: we do not take bookings for it.`,eDateNo:'This night cannot be booked online.',
   eListFull:n=>n===0?'This night has just sold out.':n===1?'Only one spot left for this night.':`Only ${n} spots left for this night.`,
   eOnlyList:'That night: after-dinner list only.',eOnlyTables:'That night: tables only.',
+  s4L:"Who's coming",person:n=>n===1?'Guest 1, booking':`Guest ${n}`,lHint:m=>`Up to ${m} people per request, each with full name, mobile and email.`,
+  eEmailReq:'Enter a valid email address.',ePhoneSame:'Each person needs a different number.',eGuestDup:'This number is already on the list for that night.',
   fineV:m=>`After sending you will get a WhatsApp message: tap Confirm within ${m} minutes to make the request valid.`,
   vT:'Confirm on WhatsApp',vP:m=>`We have sent you a WhatsApp message: tap Confirm within ${m} minutes or the request lapses.`,vOpen:'Open WhatsApp',
   cWait:'Confirming…',cOkT:'Booking confirmed',cOkL:'You are on the list',cOkP:'Show this page or the WhatsApp message at the door.',
@@ -433,7 +446,7 @@ const t0 = Date.now();
 
 let lang = 'it';
 try { lang = localStorage.getItem('bamboo-lang') || ((navigator.language||'it').toLowerCase().startsWith('it') ? 'it' : 'en'); } catch(e) {}
-const st = {date:'', time:'', people:2, step:0, mode:'table'};   /* step 0 = copertina; mode: 'table' tavolo, 'list' lista dopo cena */
+const st = {date:'', time:'', people:2, step:0, mode:'table', guests:[]};   /* guests: persone 2..5 della lista */   /* step 0 = copertina; mode: 'table' tavolo, 'list' lista dopo cena */
 let EVENTS = {}, CAL = {}, AVAIL = {}, LIST = {}, availAt = 0, showMore = false, VERIFY = false, VMIN = 10;   /* CAL = calendario serate dal pannello */
 const isList = () => st.mode === 'list';
 
@@ -507,7 +520,7 @@ if (HERO_MEDIA) {
 
 /* ---------- passi ---------- */
 const MAX_STEP = () => st.date ? (isList() || st.time ? 4 : 3) : 1;
-const STEPS = () => isList() ? [1,2,4] : [1,2,3,4];       /* la lista salta l'orario */
+const STEPS = () => isList() ? [1,4] : [1,2,3,4];       /* lista: serata, poi una pagina sola con persone e dati di ognuno */
 function renderSteps(){
  const t = T[lang], names = isList() ? t.stepsL : t.steps, ids = STEPS();
  $('steps').innerHTML = ids.map((n,i) => {
@@ -525,6 +538,8 @@ function renderMode(){                       /* testi che cambiano tra tavolo e 
  $('h1s').textContent = l ? t.s1L : t.s1;
  $('occBox').hidden = l;
  $('notesL').textContent = l ? t.notesL : t.notes;
+ $('h4s').textContent = l ? t.s4L : t.s4;
+ renderList();
  $('fine').textContent = VERIFY ? t.fineV(VMIN) : l ? t.fineL : t.fine;
  document.title = 'Bamboo Lounge · ' + (l && st.step ? t.ctaList : t.cta);
 }
@@ -542,7 +557,7 @@ function renderPicks(){
 }
 function show(step, opts = {}){
  const prev = st.step;
- if (isList() && step === 3) step = prev > 3 ? 2 : 4;    /* la lista non ha l'orario */
+ if (isList() && (step === 2 || step === 3)) step = prev >= 4 ? 1 : 4;    /* la lista non ha i passi persone e orario */
  st.step = step;
  $('land').hidden = step !== 0;
  document.querySelector('meta[name=theme-color]').content = step === 0 ? '#0E4552' : '#F7F1E6';
@@ -557,6 +572,7 @@ function show(step, opts = {}){
  renderSteps(); renderPicks(); renderMode();
  if (step === 2) { renderPeople(); refreshAvail(); }
  if (step === 3) { renderTimes(); refreshAvail(); }
+ if (step === 4 && isList()) refreshAvail();
  if (!opts.fromHistory) history.pushState({step}, '', step ? '#' + step : location.pathname + location.search);
  window.scrollTo(0, 0);
  const h = document.querySelector(`.step[data-step="${step}"] h2`);
@@ -614,6 +630,35 @@ $('otherDate').addEventListener('change', e => {
 /* ---------- 2. ospiti ---------- */
 const maxPpl = () => isList() ? Math.max(1, Math.min(NIGHT_MAX, st.date ? listFree(st.date) : NIGHT_MAX)) : MAX_PEOPLE;
 const TILES = 12;                    /* numeri a vista; oltre si usa il contatore */
+/* lista: numero di persone (1-5) e un modulo per ognuna, sulla stessa pagina */
+const listMax = () => Math.max(1, Math.min(LIST_GROUP, st.date ? listFree(st.date) : LIST_GROUP));
+function syncGuests(){ $$('#guests input[data-g]').forEach(i => { const n = +i.dataset.g - 2; st.guests[n] = st.guests[n] || {}; st.guests[n][i.dataset.k] = i.value; }); }
+function renderList(){
+ const t = T[lang], l = isList();
+ $('lHead').hidden = !l;
+ if (!l) { $('guests').innerHTML = ''; return; }
+ syncGuests();
+ const max = listMax();
+ if (st.people > max) st.people = max;
+ $('lTiles').innerHTML = Array.from({length: LIST_GROUP}, (_, i) => i + 1).map(n =>
+  `<button type="button" class="tile" role="radio" data-n="${n}" aria-checked="${st.people === n}" aria-label="${n} ${n === 1 ? t.ppl1 : t.ppl}" ${n > max ? 'disabled' : ''}>${n}</button>`).join('');
+ $('lHint').textContent = t.lHint(LIST_GROUP);
+ const left = st.date ? listFree(st.date) : NIGHT_MAX;
+ $('lLeft').hidden = !(st.date && left < LIST_GROUP); $('lLeft').textContent = st.date && left < LIST_GROUP ? t.listLeft(left) : '';
+ $('who1').textContent = t.person(1);
+ let html = '';
+ for (let n = 2; n <= st.people; n++) {
+  const g = st.guests[n - 2] || {}, k = 'g' + n;
+  html += `<p class="who">${esc(t.person(n))}</p>`
+   + `<label class="f"><span>${esc(t.name)}</span><input type="text" id="${k}-name" data-g="${n}" data-k="name" autocomplete="off" autocapitalize="words" maxlength="80" value="${esc(g.name || '')}"></label><p class="err" id="e-${k}-name"></p>`
+   + `<label class="f"><span>${esc(t.phone)}</span><input type="tel" id="${k}-phone" data-g="${n}" data-k="phone" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" autocomplete="off" value="${esc(g.phone || '')}"></label><p class="err" id="e-${k}-phone"></p>`
+   + `<label class="f"><span>${esc(t.email)}</span><input type="email" id="${k}-email" data-g="${n}" data-k="email" autocapitalize="none" autocorrect="off" maxlength="120" autocomplete="off" value="${esc(g.email || '')}"></label><p class="err" id="e-${k}-email"></p>`;
+ }
+ $('guests').innerHTML = html;
+}
+$('lTiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (!b || b.disabled) return; syncGuests(); st.people = +b.dataset.n; err('lppl',''); renderList(); renderPicks(); });
+$('guests').addEventListener('input', syncGuests);
+
 function renderPeople(){
  const t = T[lang], max = maxPpl();
  if (st.people > max) st.people = max;
@@ -660,7 +705,7 @@ $('privacy').addEventListener('change', () => err('privacy',''));
 $('mkt').addEventListener('change', () => { if (!$('mkt').checked) err('email',''); });
 function err(k, msg){
  const el = $('e-'+k); if (el) el.textContent = msg || '';
- if (['name','phone','email'].includes(k)) $(k).setAttribute('aria-invalid', msg ? 'true' : 'false');
+ const inp = $(k); if (inp && inp.matches('input:not([type=checkbox])')) inp.setAttribute('aria-invalid', msg ? 'true' : 'false');
 }
 function checkDate(v){
  const t = T[lang];
@@ -686,11 +731,23 @@ function validate(){
  if (!isList() && !st.time) { show(3); err('time', t.eTime); return false; }
  let first = null;
  const fail = (k, m, el) => { err(k, m); if (m && !first) first = el; };
- fail('name', $('name').value.trim().length >= 2 ? '' : t.eName, $('name'));
+ const l = isList(), okMail = x => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x), full = x => /\S\s+\S/.test(x);
+ fail('name', (l ? full($('name').value.trim()) : $('name').value.trim().length >= 2) ? '' : t.eName, $('name'));
  const ph = normPhone($('phone').value);
  fail('phone', !ph ? t.ePhone : (CONTACT_WA && ph.replace(/\D/g,'') === CONTACT_WA) ? t.ePhoneVenue : '', $('phone'));
  const em = $('email').value.trim();
- fail('email', em ? (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) ? '' : t.eEmail) : ($('mkt').checked ? t.eMkt : ''), $('email'));
+ fail('email', l ? (okMail(em) ? '' : t.eEmailReq) : em ? (okMail(em) ? '' : t.eEmail) : ($('mkt').checked ? t.eMkt : ''), $('email'));
+ if (l) {
+  syncGuests();
+  const seen = ph ? [ph] : [];
+  for (let n = 2; n <= st.people; n++) {
+   const g = st.guests[n - 2] || {}, k = 'g' + n, gp = normPhone(g.phone);
+   fail(k + '-name', full(String(g.name || '').trim()) ? '' : t.eName, $(k + '-name'));
+   fail(k + '-phone', !gp ? t.ePhone : (CONTACT_WA && gp.replace(/\D/g,'') === CONTACT_WA) ? t.ePhoneVenue : seen.includes(gp) ? t.ePhoneSame : '', $(k + '-phone'));
+   if (gp) seen.push(gp);
+   fail(k + '-email', okMail(String(g.email || '').trim()) ? '' : t.eEmailReq, $(k + '-email'));
+  }
+ }
  fail('privacy', $('privacy').checked ? '' : t.ePrivacy, $('privacy'));
  if (first) { first.scrollIntoView({behavior:'smooth', block:'center'}); if (first.matches('input')) setTimeout(() => first.focus({preventScroll:true}), 350); }
  return !first;
@@ -790,7 +847,8 @@ $('f').addEventListener('submit', async e => {
  const t = T[lang];
  const data = {v:5, kind:st.mode, date:st.date, time:isList() ? '' : st.time, people:st.people, type:'', name:$('name').value.trim(), phone:normPhone($('phone').value),
   email:$('email').value.trim(), occasion:isList() ? '' : $('occ').value, notes:$('notes').value.trim(), lang, privacy:true, marketing:$('mkt').checked,
-  hp:$('website').value, ms:Date.now()-t0};
+  hp:$('website').value, ms:Date.now()-t0,
+  guests:isList() ? st.guests.slice(0, st.people - 1).map(g => ({name:String(g.name||'').trim(), phone:normPhone(g.phone), email:String(g.email||'').trim()})) : []};
  const btn = $('send'); busy = true; btn.setAttribute('aria-busy','true'); btn.textContent = t.sending;
  try {
   let res;
@@ -799,7 +857,7 @@ $('f').addEventListener('submit', async e => {
   if (!res.ok && isList() && res.error === 'full') {      /* lista riempita nel frattempo: si torna alle persone o alle serate */
    const n = res.listFree || 0;
    LIST = {...LIST, [st.date]: n}; availAt = Date.now(); renderDates();
-   if (n > 0) { st.people = Math.min(st.people, n); show(2); err('ppl', t.eListFull(n)); }
+   if (n > 0) { st.people = Math.min(st.people, n); renderList(); renderPicks(); show(4); err('lppl', t.eListFull(n)); }
    else { show(1); err('date', t.eListFull(0)); }
    return;
   }
@@ -807,6 +865,13 @@ $('f').addEventListener('submit', async e => {
    if (res.free) { AVAIL = {...AVAIL, [st.date]: res.free}; availAt = Date.now(); renderDates(); }
    st.time = ''; show(3); err('time', res.error === 'full' ? t.eFull : t.eTimeGone); return;
   }
+  if (!res.ok && isList() && (res.error === 'guestDup' || (res.error === 'invalid' && res.field === 'guest'))) {   /* un ospite non va: errore sul suo modulo */
+   const k = 'g' + ((res.i || 0) + 2), part = res.error === 'guestDup' ? 'phone' : res.part === 'same' ? 'phone' : res.part;
+   err(k + '-' + part, res.error === 'guestDup' ? t.eGuestDup : part === 'phone' ? (res.part === 'same' ? t.ePhoneSame : t.ePhone) : part === 'email' ? t.eEmailReq : t.eName);
+   const el = $(k + '-' + part); if (el) { el.scrollIntoView({behavior:'smooth', block:'center'}); setTimeout(() => el.focus({preventScroll:true}), 350); }
+   return;
+  }
+  if (!res.ok && res.error === 'invalid' && (res.field === 'name' || res.field === 'email')) { err(res.field, res.field === 'name' ? t.eName : isList() ? t.eEmailReq : t.eEmail); $(res.field).focus(); return; }
   if (!res.ok) { sendErr(res.error === 'dup' ? t.eDup(res.id) : res.error === 'limit' ? t.eLimit : res.error === 'invalid' ? (res.field === 'phone' ? t.ePhone : res.field === 'date' ? t.eDateNo : t.eSrv) : t.eSend); return; }
   last = data;
   LIST = {...LIST, [st.date]: Math.max(0, listFree(st.date) - st.people)};   /* tavolo o lista, il posto nella serata è preso */
@@ -824,7 +889,7 @@ $('f').addEventListener('submit', async e => {
 });
 $('again').addEventListener('click', () => {
  if (CONFIRM) { location.href = location.pathname; return; }   /* dalla conferma: si riparte dalla copertina */
- st.date = ''; st.time = ''; $('notes').value = ''; $('occ').value = ''; $('privacy').checked = false;
+ st.date = ''; st.time = ''; st.guests = []; $('notes').value = ''; $('occ').value = ''; $('privacy').checked = false;
  render(); show(1);
 });
 
