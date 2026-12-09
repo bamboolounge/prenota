@@ -265,7 +265,7 @@ function paintRows() {
  var list = S.kind === 'table' ? n.tables : n.list;
  if (!list.length) { $('rows').innerHTML = '<li class="empty">' + (S.kind === 'table' ? 'Nessun tavolo per questa serata' : 'Nessuno in lista per questa serata') + '</li>'; return; }
  $('rows').innerHTML = list.map(function (b, i) {
-  var meta = [people(b.people)]; if (b.table) meta.push('tavolo ' + b.table); if (b.notes) meta.push(b.notes); if (b.staff) meta.push(b.staff);
+  var meta = [people(b.people)]; if (b.guests && b.guests.length) meta.push('con ' + b.guests.map(function (g) { return g.name; }).join(', ')); if (b.table) meta.push('tavolo ' + b.table); if (b.notes) meta.push(b.notes); if (b.staff) meta.push(b.staff);
   return '<li><button class="row' + (OFF.indexOf(b.status) >= 0 ? ' off' : '') + '" data-i="' + i + '"><span class="t">' + (b.kind === 'table' ? esc(b.time) : b.people) + '</span><span class="n">' + esc(b.name) + '</span>'
    + '<span class="st k-' + (KIND[b.status] || 'wait') + '">' + esc(b.status || 'Senza stato') + '</span><span class="m">' + esc(meta.join(', ')) + '</span></button></li>';
  }).join('');
@@ -284,7 +284,8 @@ function openSheet(b) {
  $('shMeta').textContent = cap(nice(b.date)) + ', ' + (b.kind === 'table' ? 'ore ' + b.time : 'lista') + ', ' + people(b.people) + '. Codice ' + b.id + '. Stato: ' + (b.status || 'nessuno');
  var ph = String(b.phone || '').replace(/[^0-9+]/g, '');
  $('shContact').innerHTML = ph ? '<a href="tel:' + esc(ph) + '">Chiama</a><a href="https://wa.me/' + esc(ph.replace('+', '')) + '">WhatsApp</a>' : '';
- var note = [b.notes ? 'Cliente: ' + b.notes : '', b.staff ? 'Staff: ' + b.staff : ''].filter(Boolean).join('\n');
+ var gl = (b.guests || []).map(function (g) { return g.name + (g.phone ? ', ' + g.phone : '') + (g.email ? ', ' + g.email : ''); });
+ var note = [gl.length ? 'Con:\n' + gl.join('\n') : '', b.notes ? 'Cliente: ' + b.notes : '', b.staff ? 'Staff: ' + b.staff : ''].filter(Boolean).join('\n\n');
  $('shNote').hidden = !note; $('shNote').textContent = note;
  var a = ACT[b.kind];
  $('shActs').innerHTML = [a.main].concat(a.more).map(function (s, i) {
@@ -311,6 +312,7 @@ function find() {
   $('found').innerHTML = list.map(function (b, i) {
    var done = b.kind === 'table' ? 'Arrivati' : 'Entrati', already = b.status === done, off = OFF.indexOf(b.status) >= 0;
    return '<div class="card"><h3>' + esc(b.name) + '</h3><p>' + (b.tonight ? 'Stasera' : cap(b.nice)) + ', ' + (b.kind === 'table' ? 'ore ' + esc(b.time) : 'lista') + ', ' + people(b.people) + '. Codice ' + esc(b.id) + '</p>'
+    + (b.guests && b.guests.length ? '<p>Con ' + esc(b.guests.map(function (g) { return g.name; }).join(', ')) + '</p>' : '')
     + '<p><span class="st k-' + (KIND[b.status] || 'wait') + '">' + esc(b.status || 'Senza stato') + '</span></p>'
     + (already ? '' : '<button class="btn' + (off || !b.tonight ? ' ghost' : '') + '" data-in="' + i + '">Segna ' + done.toLowerCase() + '</button>') + '</div>';
   }).join('');

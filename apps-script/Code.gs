@@ -22,6 +22,7 @@ const CFG = {
   MAX_PEOPLE: 60,             // oltre la capienza non ha senso, allineato a MAX_PEOPLE della pagina
   NIGHT_MAX: 180,             // persone massime per serata, tavoli + lista dopo cena insieme: raggiunto il tetto è sold out per entrambi
   LIST_SAME_DAY_UNTIL: '23:30',   // per la lista di stasera si può chiedere fino a quest'ora
+  LIST_GROUP_MAX: 5,          // lista dal sito: al massimo 5 persone per richiesta, ognuna con nome e cognome, cellulare ed email propri
   VERIFY_MIN: 10,             // minuti per confermare dal link WhatsApp: poi la richiesta decade e libera i posti
   WA_MAX_PER_HOUR: 60,        // freno: messaggi WhatsApp di conferma al massimo all'ora (costi e abusi)
   NOTIFY_CONFIRMED: false,    // true = mail allo staff anche per ogni prenotazione confermata dal cliente (le richieste da gestire a mano arrivano sempre)
@@ -45,7 +46,8 @@ const COLS = ['ID', 'Ricevuta il', 'Serata', 'Orario', 'Persone', 'Nome', 'Telef
   'Note cliente', 'Stato', 'Tavolo', 'Note staff', 'Gestita da', 'Aggiornata il', 'WhatsApp', 'Lingua', 'Consenso marketing', '_ord'];
 const C = {}; COLS.forEach((n, i) => C[n] = i + 1);             // indice colonna 1-based per nome
 // Lista dopo cena (chi viene senza tavolo): foglio a parte, la approva lo staff
-const COLS_L = ['ID', 'Ricevuta il', 'Serata', 'Persone', 'Nome', 'Telefono', 'Email', 'Note cliente', 'Stato', 'Note staff', 'Gestita da', 'Aggiornata il', 'WhatsApp', 'Lingua', 'Consenso marketing'];
+const COLS_L = ['ID', 'Ricevuta il', 'Serata', 'Persone', 'Nome', 'Telefono', 'Email', 'Note cliente', 'Stato', 'Note staff', 'Gestita da', 'Aggiornata il', 'WhatsApp', 'Lingua', 'Consenso marketing', 'Ospiti'];
+// Ospiti: gli altri del gruppo, una riga ciascuno "Nome Cognome | +39... | email" (chi prenota è in Nome, Telefono, Email)
 const CL = {}; COLS_L.forEach((n, i) => CL[n] = i + 1);
 const STATI_L = ['In verifica', 'Da confermare', 'In lista', 'Rifiutata', 'Annullata', 'Scaduta', 'Entrati', 'No-show'];
 const LIBERANO_L = ['Rifiutata', 'Annullata', 'Scaduta', 'No-show'];   // stati della lista che NON occupano posti
@@ -463,7 +465,7 @@ function listAvailSafe_() { try { return listAvail_(); } catch (err) { console.e
 /** Richiesta per la lista dopo cena dalla pagina. */
 function postList_(d) {
   const v = validate_(d, true);
-  if (!v.ok) return json_({ ok: false, error: 'invalid', field: v.field });
+  if (!v.ok) return json_({ ok: false, error: 'invalid', field: v.field, i: v.i, part: v.part });
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   let id, count, hist;
@@ -482,6 +484,13 @@ function postList_(d) {
       else if ((st === 'Entrati' || st === 'In lista') && ymd_(r[CL['Serata'] - 1]) < tn) seen++;
     }
     if (recent >= CFG.MAX_PER_PHONE_PER_DAY) return json_({ ok: false, error: 'limit' });
+    const taken = {};
+    rows.forEach(r => {
+      if (ymd_(r[CL['Serata'] - 1]) !== v.date || NON_BLOCCA.indexOf(r[CL['Stato'] - 1]) >= 0 || lapsed_(r[CL['Stato'] - 1], r[CL['Ricevuta il'] - 1])) return;
+      [String(r[CL['Telefono'] - 1])].concat(String(r[CL['Ospiti'] - 1] || '').match(/\+\d{8,15}/g) || []).forEach(x => { taken[x.replace(/\D/g, '')] = 1; });
+    });
+    const gi = (v.guests || []).findIndex(g => taken[g.phone.replace(/\D/g, '')]);
+    if (gi >= 0) return json_({ ok: false, error: 'guestDup', i: gi });
     hist = seen || noshow ? `già venuto ${seen} ${seen === 1 ? 'volta' : 'volte'} in lista${noshow ? `, ${noshow} no-show` : ''}` : 'prima volta in lista';
     const used = nightPax_(null, rows)[v.date] || 0;                // tetto della serata: tavoli + lista
     if (used + v.people > v.nc.max) return json_({ ok: false, error: 'full', listFree: Math.max(0, v.nc.max - used) });
@@ -501,6 +510,7 @@ function postList_(d) {
     row[CL['WhatsApp'] - 1] = waFormula_(v, id);
     row[CL['Lingua'] - 1] = v.lang.toUpperCase();
     row[CL['Consenso marketing'] - 1] = v.marketing ? 'Sì' : 'No';
+    row[CL['Ospiti'] - 1] = safe_((v.guests || []).map(g => `${g.name} | ${g.phone} | ${g.email}`).join('\n'));
     writeRow_(sh, last + 1, row);
   } finally {
     lock.releaseLock();
@@ -528,7 +538,23 @@ function validate_(d, list) {
   if (list) {
     if (v.date === today && nowOrd_() > ord_(CFG.LIST_SAME_DAY_UNTIL)) return { ok: false, field: 'date' };   // lista di stasera chiusa
     v.time = '';
-    if (!Number.isInteger(v.people) || v.people < 1 || v.people > Math.max(CFG.NIGHT_MAX, v.nc.max)) return { ok: false, field: 'people' };
+    if (!Number.isInteger(v.people) || v.people < 1 || v.people > CFG.LIST_GROUP_MAX) return { ok: false, field: 'people' };
+    // ognuno con i propri dati: chi prenota (nome, telefono, email) e gli altri in d.guests
+    if (!/\S\s+\S/.test(v.name)) return { ok: false, field: 'name' };
+    if (!v.email) return { ok: false, field: 'email' };
+    const raw = Array.isArray(d.guests) ? d.guests.slice(0, CFG.LIST_GROUP_MAX) : [];
+    if (raw.length !== v.people - 1) return { ok: false, field: 'people' };
+    const seen = [v.phone.replace(/\D/g, '')];
+    v.guests = [];
+    for (let i = 0; i < raw.length; i++) {
+      const g = raw[i] || {}, name = s(g.name, 80), phone = normPhone_(g.phone), email = s(g.email, 120).toLowerCase();
+      if (!/\S\s+\S/.test(name)) return { ok: false, field: 'guest', i: i, part: 'name' };
+      if (!phone || (CFG.VENUE_PHONE && phone.replace(/\D/g, '') === CFG.VENUE_PHONE.replace(/\D/g, ''))) return { ok: false, field: 'guest', i: i, part: 'phone' };
+      if (seen.indexOf(phone.replace(/\D/g, '')) >= 0) return { ok: false, field: 'guest', i: i, part: 'same' };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, field: 'guest', i: i, part: 'email' };
+      seen.push(phone.replace(/\D/g, ''));
+      v.guests.push({ name: name, phone: phone, email: email });
+    }
   } else {
     if (CFG.SLOTS.indexOf(v.time) < 0) return { ok: false, field: 'time' };
     if (v.date === today && ord_(v.time) < nowOrd_() - 15) return { ok: false, field: 'time' };   // orario già passato stasera
@@ -695,7 +721,7 @@ function sendReport_(to) {
     const k = daysBetween_(from, ymd_(r[CL['Serata'] - 1]));
     return k >= 0 && k <= CFG.REPORT_DAYS && ['Annullata', 'Rifiutata'].indexOf(r[CL['Stato'] - 1]) < 0;
   }).sort((a, b) => (a[CL['Serata'] - 1] - b[CL['Serata'] - 1]) || String(a[CL['Nome'] - 1]).localeCompare(String(b[CL['Nome'] - 1])));
-  const lout = ['Serata', 'Persone', 'Nome', 'Telefono', 'Stato', 'Note cliente', 'Note staff', 'ID', 'Email', 'Ricevuta il'];
+  const lout = ['Serata', 'Persone', 'Nome', 'Telefono', 'Stato', 'Ospiti', 'Note cliente', 'Note staff', 'ID', 'Email', 'Ricevuta il'];
   const ldata = [lout].concat(lkeep.map(r => lout.map(h => r[CL[h] - 1])));
   const blob = toXlsx_(data, `Bamboo_Prenotazioni_${from}`, [{ name: 'Lista dopo cena', data: ldata }]);
   const listBy = {};
@@ -900,8 +926,9 @@ function setup() {
   l.getRange(2, CL['Aggiornata il'], NL).setNumberFormat('dd/MM HH:mm');
   l.getRange(2, CL['Stato'], NL).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATI_L, true).setAllowInvalid(false).build());
   const wl = { 'ID': 95, 'Ricevuta il': 120, 'Serata': 120, 'Persone': 65, 'Nome': 170, 'Telefono': 130, 'Email': 180, 'Note cliente': 200,
-    'Stato': 120, 'Note staff': 200, 'Gestita da': 100, 'Aggiornata il': 100, 'WhatsApp': 150, 'Lingua': 55, 'Consenso marketing': 90 };
+    'Stato': 120, 'Note staff': 200, 'Gestita da': 100, 'Aggiornata il': 100, 'WhatsApp': 150, 'Lingua': 55, 'Consenso marketing': 90, 'Ospiti': 320 };
   Object.keys(wl).forEach(k => l.setColumnWidth(CL[k], wl[k]));
+  l.getRange(2, CL['Ospiti'], NL).setWrap(true);
   if (!l.getFilter()) l.getRange(1, 1, l.getMaxRows(), COLS_L.length).createFilter();
   const lArea = l.getRange(2, 1, NL, COLS_L.length);
   const lRule = (f, bg, fg) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(f).setBackground(bg).setFontColor(fg || null).setRanges([lArea]).build();
@@ -966,10 +993,10 @@ function setup() {
     [F(`=SUMIFS(${L}!D:D§${ld}§${L}!I:I§"Entrati")`)]
   ]).setFontWeight('bold').setHorizontalAlignment('left');
   n.getRange('R4').setNote(`Tetto di ${CFG.NIGHT_MAX} persone per serata, tavoli + lista insieme: a 0 è sold out per entrambi (contano anche le richieste da confermare)`);
-  const ql = F(`=IFERROR(QUERY(${L}!A1:O§"select D,E,F,I,H,J,A where C = date '"&TEXT(YEAR(B1)§"0000")&"-"&TEXT(MONTH(B1)§"00")&"-"&TEXT(DAY(B1)§"00")&"' and I <> 'Annullata' and I <> 'Rifiutata' order by E"§1)§"Nessuno in lista per questa serata")`);
+  const ql = F(`=IFERROR(QUERY(${L}!A1:P§"select D,E,F,I,P,H,J,A where C = date '"&TEXT(YEAR(B1)§"0000")&"-"&TEXT(MONTH(B1)§"00")&"-"&TEXT(DAY(B1)§"00")&"' and I <> 'Annullata' and I <> 'Rifiutata' order by E"§1)§"Nessuno in lista per questa serata")`);
   n.getRange('Q7').setFormula(ql);
-  n.getRange('Q7:W7').setFontWeight('bold').setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT);
-  [60, 65, 170, 130, 120, 70, 110, 110, 220, 200, 95, 24, 70, 80, 70, 24, 65, 170, 130, 120, 180, 180, 95].forEach((w, i) => n.setColumnWidth(i + 1, w));
+  n.getRange('Q7:X7').setFontWeight('bold').setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT);
+  [60, 65, 170, 130, 120, 70, 110, 110, 220, 200, 95, 24, 70, 80, 70, 24, 65, 170, 130, 120, 260, 180, 180, 95].forEach((w, i) => n.setColumnWidth(i + 1, w));
 
   // pulizia fogli vuoti di default
   const def = ss.getSheetByName('Foglio1') || ss.getSheetByName('Sheet1');
@@ -1171,7 +1198,8 @@ function readList_() {
       name: String(g('Nome')).trim(), phoneRaw: String(g('Telefono')).trim(), phone: String(g('Telefono')).replace(/\D/g, ''),
       email: String(g('Email')).trim().toLowerCase(), occ: '', status: lapsed_(g('Stato'), recv) ? 'Scaduta' : String(g('Stato')).trim(), lang: String(g('Lingua')).trim().toUpperCase(),
       mkt: String(g('Consenso marketing')).trim() === 'Sì', recv: recv instanceof Date ? ymd_(recv) : '', list: true,
-      notes: String(g('Note cliente')).replace(/^'/, '').trim(), staff: String(g('Note staff')).replace(/^'/, '').trim(), table: ''
+      notes: String(g('Note cliente')).replace(/^'/, '').trim(), staff: String(g('Note staff')).replace(/^'/, '').trim(), table: '',
+      guests: String(g('Ospiti') || '').replace(/^'/, '').split('\n').map(x => x.split('|').map(y => y.trim())).filter(x => x[0]).map(x => ({ name: x[0], phone: x[1] || '', email: x[2] || '' }))
     };
   }).filter(b => /^\d{4}-\d{2}-\d{2}$/.test(b.date));
 }
@@ -1729,7 +1757,7 @@ function panelInit() {
   return { me: m, today: todayNight_(), wa: !!waCfg_(), verifyMin: CFG.VERIFY_MIN };
 }
 const panelPub_ = b => ({ id: b.id, kind: b.list ? 'list' : 'table', date: b.date, time: b.time, people: b.people, name: b.name.replace(/^'/, ''),
-  phone: b.phoneRaw.replace(/^'/, ''), status: b.status, notes: b.notes || '', staff: b.staff || '', table: b.table || '' });
+  phone: b.phoneRaw.replace(/^'/, ''), status: b.status, notes: b.notes || '', staff: b.staff || '', table: b.table || '', guests: b.guests || [] });
 
 /** Tutto della serata: impostazioni, contatori, tavoli e lista. */
 function panelNight(date) {
@@ -1774,7 +1802,7 @@ function panelFind(q) {
   const tn = todayNight_(), Q = q.toUpperCase().replace(/\s/g, ''), low = q.toLowerCase();
   return readBook_().concat(readList_()).filter(b => b.id.toUpperCase() === Q
     || (b.date === tn && Q.length === 3 && b.id.toUpperCase().slice(-4) === '-' + Q)
-    || (b.date === tn && low.length >= 3 && b.name.toLowerCase().indexOf(low) >= 0))
+    || (b.date === tn && low.length >= 3 && [b.name].concat((b.guests || []).map(g => g.name)).some(n => n.toLowerCase().indexOf(low) >= 0)))
     .sort((a, b) => (a.date === tn ? 0 : 1) - (b.date === tn ? 0 : 1) || a.name.localeCompare(b.name))
     .slice(0, 20).map(b => Object.assign(panelPub_(b), { nice: niceDate_(b.date, 'it'), tonight: b.date === tn }));
 }
@@ -2093,7 +2121,7 @@ function paintRows() {
  var list = S.kind === 'table' ? n.tables : n.list;
  if (!list.length) { $('rows').innerHTML = '<li class="empty">' + (S.kind === 'table' ? 'Nessun tavolo per questa serata' : 'Nessuno in lista per questa serata') + '</li>'; return; }
  $('rows').innerHTML = list.map(function (b, i) {
-  var meta = [people(b.people)]; if (b.table) meta.push('tavolo ' + b.table); if (b.notes) meta.push(b.notes); if (b.staff) meta.push(b.staff);
+  var meta = [people(b.people)]; if (b.guests && b.guests.length) meta.push('con ' + b.guests.map(function (g) { return g.name; }).join(', ')); if (b.table) meta.push('tavolo ' + b.table); if (b.notes) meta.push(b.notes); if (b.staff) meta.push(b.staff);
   return '<li><button class="row' + (OFF.indexOf(b.status) >= 0 ? ' off' : '') + '" data-i="' + i + '"><span class="t">' + (b.kind === 'table' ? esc(b.time) : b.people) + '</span><span class="n">' + esc(b.name) + '</span>'
    + '<span class="st k-' + (KIND[b.status] || 'wait') + '">' + esc(b.status || 'Senza stato') + '</span><span class="m">' + esc(meta.join(', ')) + '</span></button></li>';
  }).join('');
@@ -2112,7 +2140,8 @@ function openSheet(b) {
  $('shMeta').textContent = cap(nice(b.date)) + ', ' + (b.kind === 'table' ? 'ore ' + b.time : 'lista') + ', ' + people(b.people) + '. Codice ' + b.id + '. Stato: ' + (b.status || 'nessuno');
  var ph = String(b.phone || '').replace(/[^0-9+]/g, '');
  $('shContact').innerHTML = ph ? '<a href="tel:' + esc(ph) + '">Chiama</a><a href="https://wa.me/' + esc(ph.replace('+', '')) + '">WhatsApp</a>' : '';
- var note = [b.notes ? 'Cliente: ' + b.notes : '', b.staff ? 'Staff: ' + b.staff : ''].filter(Boolean).join('\n');
+ var gl = (b.guests || []).map(function (g) { return g.name + (g.phone ? ', ' + g.phone : '') + (g.email ? ', ' + g.email : ''); });
+ var note = [gl.length ? 'Con:\n' + gl.join('\n') : '', b.notes ? 'Cliente: ' + b.notes : '', b.staff ? 'Staff: ' + b.staff : ''].filter(Boolean).join('\n\n');
  $('shNote').hidden = !note; $('shNote').textContent = note;
  var a = ACT[b.kind];
  $('shActs').innerHTML = [a.main].concat(a.more).map(function (s, i) {
@@ -2139,6 +2168,7 @@ function find() {
   $('found').innerHTML = list.map(function (b, i) {
    var done = b.kind === 'table' ? 'Arrivati' : 'Entrati', already = b.status === done, off = OFF.indexOf(b.status) >= 0;
    return '<div class="card"><h3>' + esc(b.name) + '</h3><p>' + (b.tonight ? 'Stasera' : cap(b.nice)) + ', ' + (b.kind === 'table' ? 'ore ' + esc(b.time) : 'lista') + ', ' + people(b.people) + '. Codice ' + esc(b.id) + '</p>'
+    + (b.guests && b.guests.length ? '<p>Con ' + esc(b.guests.map(function (g) { return g.name; }).join(', ')) + '</p>' : '')
     + '<p><span class="st k-' + (KIND[b.status] || 'wait') + '">' + esc(b.status || 'Senza stato') + '</span></p>'
     + (already ? '' : '<button class="btn' + (off || !b.tonight ? ' ghost' : '') + '" data-in="' + i + '">Segna ' + done.toLowerCase() + '</button>') + '</div>';
   }).join('');
