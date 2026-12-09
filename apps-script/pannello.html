@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<base target="_blank">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..700&display=swap">
+<style>
+/* Pannello Bamboo: la console blu sullo sfondo panna, stesso linguaggio della pagina. Una mano sola, pollice sulla barra in basso. */
+:root{--petrol:#2B5696;--petrol-d:#21467D;--ivory:#F3EAD8;--paper:#F3EAD8;--card:#FBF6EC;--ink:#172B45;--mut:#55617A;--sky:#80ABEA;
+ --line:rgba(23,43,69,.16);--line2:rgba(23,43,69,.38);--soft:rgba(23,43,69,.05);--err:#B3261E;--ok:#1F6B45;--warn:#8A5A00;--r:8px;
+ --sans:"Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--petrol);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.top{position:sticky;top:0;z-index:5;background:var(--petrol);color:var(--ivory)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:52px}
+.top b{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+.top span{font-size:12px;color:rgba(243,234,216,.78);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+main{padding:18px 0 calc(96px + env(safe-area-inset-bottom,0px))}
+h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;margin:0;text-align:center}
+.sub{color:var(--mut);font-size:14px;text-align:center;margin:6px 0 0}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);vertical-align:1px}
+.chip.c{background:var(--soft);color:var(--mut);border-color:transparent}
+.nav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px}
+.icon{width:44px;height:44px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-size:18px;line-height:1}
+.linkbtn{background:none;border:0;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:6px 4px;min-height:36px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.stat small{display:block;font-size:12px;color:var(--mut)}
+.stat b{display:block;font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.stat b i{font-style:normal;font-size:14px;font-weight:500;color:var(--mut)}
+.stat.full{border-color:var(--err)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;background:var(--soft);border-radius:var(--r)}
+.seg button{border:0;background:none;border-radius:9px;min-height:40px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1.5px var(--line)}
+.rows{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:54px 1fr auto;gap:2px 12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.row .t{font-weight:600;font-variant-numeric:tabular-nums}
+.row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{grid-column:2/4;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.off{opacity:.5}
+.st{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;background:var(--soft)}
+.st.k-ok{background:#DCEFE2;color:var(--ok)}.st.k-in{background:#DCE9F6;color:#1D4F7A}.st.k-wait{background:#FBEFD2;color:var(--warn)}.st.k-ver{background:#E4F1F8;color:#24627A}.st.k-no{background:#F8D9D5;color:var(--err)}.st.k-off{background:#ECECEC;color:#777}
+.empty{text-align:center;color:var(--mut);padding:28px 0}
+.field{display:block;margin-top:12px}
+.field>span{display:block;font-size:13px;font-weight:500;color:var(--mut);margin:0 0 6px 2px}
+.field input,.field select,.field textarea{display:block;width:100%;min-height:48px;padding:0 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);font-size:16px}
+.field textarea{min-height:76px;padding:12px 14px}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--petrol)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:var(--r);border:1px solid var(--petrol);background:var(--petrol);color:var(--ivory);font-weight:600;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-top:16px}
+.btn.ghost{background:transparent;color:var(--petrol)}
+.btn:disabled{opacity:.5}
+.search{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:16px}
+.search input{min-height:52px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-size:18px}
+.search input:focus{outline:none;border-color:var(--petrol)}
+.search button{min-width:96px;border-radius:var(--r);border:0;background:var(--petrol);color:var(--ivory);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:10px}
+.card h3{margin:0;font-size:18px;font-weight:600}
+.card p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.card .btn{margin-top:12px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:16px;font-size:12px;color:var(--mut);text-align:center}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.day{position:relative;min-height:62px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:5px 4px 4px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.day b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.day i{font-style:normal;font-size:10.5px;line-height:1.15;color:var(--mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.day em{font-style:normal;font-size:10px;color:var(--mut);margin-top:auto;font-variant-numeric:tabular-nums}
+.day.closed{background:transparent;border-style:dashed;color:var(--mut)}
+.day.part::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#C98A00}
+.day.set b{text-decoration:underline;text-underline-offset:3px}
+.day.today{border-color:var(--petrol)}
+.day[aria-pressed=true]{background:var(--petrol);border-color:var(--petrol);color:var(--ivory)}
+.day[aria-pressed=true] i,.day[aria-pressed=true] em{color:rgba(244,234,214,.75)}
+.day.pad{visibility:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin-top:10px}
+.editor{margin-top:16px;padding:16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.editor h2{margin:0 0 4px;font:600 18px/1.3 var(--sans)}
+.editor .hint{font-size:13px;color:var(--mut);margin:0 0 12px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--petrol);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+.tabs button{border:0;background:none;min-height:60px;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:rgba(243,234,216,.7);border-top:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ivory);border-top-color:var(--sky)}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(10,53,64,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:560px;background:var(--paper);border-radius:16px 16px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto}
+.sheet h2{margin:0;font:600 20px/1.25 var(--sans)}
+.sheet .meta{color:var(--mut);margin:4px 0 0}
+.sheet .note{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px;white-space:pre-wrap}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.acts button{min-height:48px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);font-weight:600}
+.acts button.main{grid-column:1/3;background:var(--petrol);border-color:var(--petrol);color:var(--ivory)}
+.acts button[aria-current=true]{border-color:var(--petrol);box-shadow:inset 0 0 0 1px var(--petrol)}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.contact a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--r);border:1px solid var(--line);text-decoration:none;font-weight:600;color:var(--ink);background:var(--card)}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;background:var(--petrol);color:var(--ivory);padding:10px 16px;border-radius:999px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.toast.bad{background:var(--err)}
+.busy{position:fixed;top:0;left:0;right:0;height:2px;z-index:30;background:linear-gradient(90deg,transparent,var(--petrol),transparent);background-size:50% 100%;animation:b 1s linear infinite}
+@keyframes b{from{background-position:-50% 0}to{background-position:150% 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="busy" id="busy" hidden></div>
+<header class="top"><div class="wrap"><b>Bamboo</b><span id="me"></span></div></header>
+
+<main class="wrap">
+ <!-- SERATA -->
+ <section id="v-sera">
+  <div class="nav">
+   <button class="icon" id="prev" aria-label="Serata precedente">‹</button>
+   <h1 id="nTitle">Serata</h1>
+   <button class="icon" id="next" aria-label="Serata successiva">›</button>
+  </div>
+  <p class="sub" id="nSub"></p>
+  <div class="stats">
+   <div class="stat" id="sT"><small>Tavoli, picco</small><b>0</b></div>
+   <div class="stat" id="sN"><small>Serata</small><b>0</b></div>
+   <div class="stat" id="sL"><small>Lista</small><b>0</b></div>
+  </div>
+  <div class="seg" id="kind"><button data-k="table" aria-pressed="true">Tavoli</button><button data-k="list" aria-pressed="false">Lista</button></div>
+  <ul class="rows" id="rows"></ul>
+  <p class="sub"><button class="linkbtn" id="todayBtn" hidden>Torna a stasera</button></p>
+ </section>
+
+ <!-- INGRESSO -->
+ <section id="v-porta" hidden>
+  <h1>Ingresso</h1>
+  <p class="sub">Codice, ultime tre lettere o nome di stasera</p>
+  <form class="search" id="findF"><input id="q" autocomplete="off" autocapitalize="characters" placeholder="K7Q" enterkeyhint="search"><button type="submit">Cerca</button></form>
+  <div id="found"></div>
+ </section>
+
+ <!-- CALENDARIO -->
+ <section id="v-cal" hidden>
+  <div class="nav">
+   <button class="icon" id="mPrev" aria-label="Mese precedente">‹</button>
+   <h1 id="mTitle">Calendario</h1>
+   <button class="icon" id="mNext" aria-label="Mese successivo">›</button>
+  </div>
+  <div class="week"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="legend"><span>Bordo tratteggiato: chiusa</span><span>Punto: solo tavoli o solo lista</span><span>Numero sottolineato: impostata a mano</span></div>
+  <div class="editor" id="ed" hidden>
+   <h2 id="edTitle"></h2>
+   <p class="hint" id="edHint"></p>
+   <div class="seg" id="edState"><button data-s="Aperta">Aperta</button><button data-s="Solo tavoli">Solo tavoli</button><button data-s="Solo lista">Solo lista</button><button data-s="Chiusa">Chiusa</button></div>
+   <label class="field"><span>Evento</span><input id="edEv" maxlength="60" placeholder="Nome della serata"></label>
+   <div class="two">
+    <label class="field"><span>Coperti ai tavoli</span><input id="edCap" type="number" inputmode="numeric" min="0" max="1000"></label>
+    <label class="field"><span>Tetto serata</span><input id="edMax" type="number" inputmode="numeric" min="0" max="1000"></label>
+   </div>
+   <button class="btn" id="edSave">Salva serata</button>
+   <button class="btn ghost" id="edReset">Ripristina predefinito</button>
+  </div>
+ </section>
+
+ <!-- NUOVA -->
+ <section id="v-nuova" hidden>
+  <h1>Nuova</h1>
+  <p class="sub">Prenotazione o lista presa al telefono o alla porta</p>
+  <div class="seg" id="nKind" style="margin-top:16px"><button data-k="table" aria-pressed="true">Tavolo</button><button data-k="list" aria-pressed="false">Lista dopo cena</button></div>
+  <label class="field"><span>Serata</span><input id="nDate" type="date"></label>
+  <p class="sub" id="nInfo" style="text-align:left;margin:6px 2px 0"></p>
+  <div class="two">
+   <label class="field" id="nTimeBox"><span>Orario</span><select id="nTime"></select></label>
+   <label class="field"><span>Persone</span><input id="nPeople" type="number" inputmode="numeric" min="1" max="500" value="2"></label>
+  </div>
+  <label class="field"><span>Nome</span><input id="nName" maxlength="80" autocomplete="off"></label>
+  <label class="field"><span>Telefono (facoltativo)</span><input id="nPhone" type="tel" placeholder="+39 333 123 4567" autocomplete="off"></label>
+  <label class="field"><span>Note</span><input id="nNotes" maxlength="500" autocomplete="off"></label>
+  <label class="field"><span>Stato</span><select id="nStato"></select></label>
+  <button class="btn" id="nSave">Salva</button>
+ </section>
+</main>
+
+<nav class="tabs" role="tablist"><div class="wrap">
+ <button role="tab" data-v="sera" aria-selected="true">Serata</button>
+ <button role="tab" data-v="porta" aria-selected="false">Ingresso</button>
+ <button role="tab" data-v="cal" aria-selected="false">Calendario</button>
+ <button role="tab" data-v="nuova" aria-selected="false">Nuova</button>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="shName">
+ <h2 id="shName"></h2>
+ <p class="meta" id="shMeta"></p>
+ <div class="contact" id="shContact"></div>
+ <div class="note" id="shNote" hidden></div>
+ <div class="acts" id="shActs"></div>
+ <button class="btn ghost" id="shClose">Chiudi</button>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+var CONF = __CONF__;
+var S = { view: 'sera', date: null, today: null, kind: 'table', night: null, ym: null, month: null, sel: null, nKind: 'table', info: {} };
+var MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+var GIORNI = ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+var ACT = {
+ table: { main: 'Arrivati', more: ['Confermata', 'No-show', 'Annullata', 'Rifiutata', 'Da confermare'] },
+ list: { main: 'Entrati', more: ['In lista', 'No-show', 'Annullata', 'Rifiutata', 'Da confermare'] }
+};
+var KIND = { 'Confermata': 'ok', 'In lista': 'ok', 'Arrivati': 'in', 'Entrati': 'in', 'Da confermare': 'wait', 'In verifica': 'ver', 'No-show': 'no',
+ 'Annullata': 'off', 'Rifiutata': 'off', 'Scaduta': 'off', 'In attesa': 'wait' };
+var OFF = ['Annullata', 'Rifiutata', 'Scaduta', 'In attesa', 'No-show'];
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function fromIso(d) { var x = d.split('-'); return new Date(Date.UTC(+x[0], +x[1] - 1, +x[2], 12)); }
+function iso(dt) { return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1) + '-' + pad(dt.getUTCDate()); }
+function addDays(d, n) { var x = fromIso(d); x.setUTCDate(x.getUTCDate() + n); return iso(x); }
+function nice(d) { var x = fromIso(d); return GIORNI[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + MESI[x.getUTCMonth()]; }
+function people(n) { return n + (n === 1 ? ' persona' : ' persone'); }
+var pending = 0;
+function busy(on) { pending += on ? 1 : -1; $('busy').hidden = pending <= 0; }
+var tt;
+function toast(msg, bad) { var t = $('toast'); t.textContent = msg; t.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(function () { t.className = 'toast'; }, bad ? 5000 : 2200); }
+function run(fn, args, ok) {
+ busy(true);
+ var r = google.script.run.withSuccessHandler(function (x) { busy(false); ok(x); }).withFailureHandler(function (e) { busy(false); toast((e && e.message) || String(e), true); });
+ r[fn].apply(r, args || []);
+}
+
+/* ---------- viste ---------- */
+function show(v) {
+ S.view = v;
+ ['sera', 'porta', 'cal', 'nuova'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
+ Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-v') === v ? 'true' : 'false'); });
+ if (v === 'sera') loadNight(S.date);
+ if (v === 'cal') loadMonth(S.ym || (S.date || S.today).slice(0, 7));
+ if (v === 'porta') setTimeout(function () { $('q').focus(); }, 50);
+ if (v === 'nuova') { if (!$('nDate').value) $('nDate').value = S.date || S.today; loadInfo(); }
+ window.scrollTo(0, 0);
+}
+document.querySelector('.tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) show(b.getAttribute('data-v')); });
+
+/* ---------- serata ---------- */
+function loadNight(d) { run('panelNight', [d || S.today], paintNight); }
+function stateLabel(c) { return !c.open ? 'Chiusa' : c.tables && c.list ? 'Aperta' : c.tables ? 'Solo tavoli' : 'Solo lista'; }
+function paintNight(n) {
+ S.night = n; S.date = n.date;
+ $('nTitle').textContent = cap(n.nice);
+ $('nSub').innerHTML = (n.event ? esc(n.event) + ' ' : '') + '<span class="chip' + (n.cfg.open ? '' : ' c') + '">' + stateLabel(n.cfg) + '</span>';
+ $('todayBtn').hidden = n.date === n.today;
+ $('sT').querySelector('b').innerHTML = n.peak + ' <i>/ ' + n.cfg.cap + '</i>';
+ $('sN').querySelector('b').innerHTML = n.nightPax + ' <i>/ ' + n.cfg.max + '</i>';
+ $('sL').querySelector('b').innerHTML = n.listPax + ' <i>pers.</i>';
+ $('sT').className = 'stat' + (n.peak >= n.cfg.cap ? ' full' : '');
+ $('sN').className = 'stat' + (n.nightPax >= n.cfg.max ? ' full' : '');
+ var kb = document.querySelectorAll('#kind button');
+ kb[0].textContent = 'Tavoli ' + n.tables.filter(function (b) { return OFF.indexOf(b.status) < 0; }).length;
+ kb[1].textContent = 'Lista ' + n.list.filter(function (b) { return OFF.indexOf(b.status) < 0; }).length;
+ paintRows();
+}
+function paintRows() {
+ var n = S.night; if (!n) return;
+ Array.prototype.forEach.call(document.querySelectorAll('#kind button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-k') === S.kind ? 'true' : 'false'); });
+ var list = S.kind === 'table' ? n.tables : n.list;
+ if (!list.length) { $('rows').innerHTML = '<li class="empty">' + (S.kind === 'table' ? 'Nessun tavolo per questa serata' : 'Nessuno in lista per questa serata') + '</li>'; return; }
+ $('rows').innerHTML = list.map(function (b, i) {
+  var meta = [people(b.people)]; if (b.table) meta.push('tavolo ' + b.table); if (b.notes) meta.push(b.notes); if (b.staff) meta.push(b.staff);
+  return '<li><button class="row' + (OFF.indexOf(b.status) >= 0 ? ' off' : '') + '" data-i="' + i + '"><span class="t">' + (b.kind === 'table' ? esc(b.time) : b.people) + '</span><span class="n">' + esc(b.name) + '</span>'
+   + '<span class="st k-' + (KIND[b.status] || 'wait') + '">' + esc(b.status || 'Senza stato') + '</span><span class="m">' + esc(meta.join(', ')) + '</span></button></li>';
+ }).join('');
+}
+$('kind').addEventListener('click', function (e) { var b = e.target.closest('button[data-k]'); if (b) { S.kind = b.getAttribute('data-k'); paintRows(); } });
+$('rows').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (!b) return; var n = S.night; openSheet((S.kind === 'table' ? n.tables : n.list)[+b.getAttribute('data-i')]); });
+$('prev').addEventListener('click', function () { loadNight(addDays(S.date, -1)); });
+$('next').addEventListener('click', function () { loadNight(addDays(S.date, 1)); });
+$('todayBtn').addEventListener('click', function () { loadNight(S.today); });
+
+/* ---------- scheda prenotazione ---------- */
+var cur = null;
+function openSheet(b) {
+ cur = b;
+ $('shName').textContent = b.name;
+ $('shMeta').textContent = cap(nice(b.date)) + ', ' + (b.kind === 'table' ? 'ore ' + b.time : 'lista') + ', ' + people(b.people) + '. Codice ' + b.id + '. Stato: ' + (b.status || 'nessuno');
+ var ph = String(b.phone || '').replace(/[^0-9+]/g, '');
+ $('shContact').innerHTML = ph ? '<a href="tel:' + esc(ph) + '">Chiama</a><a href="https://wa.me/' + esc(ph.replace('+', '')) + '">WhatsApp</a>' : '';
+ var note = [b.notes ? 'Cliente: ' + b.notes : '', b.staff ? 'Staff: ' + b.staff : ''].filter(Boolean).join('\n');
+ $('shNote').hidden = !note; $('shNote').textContent = note;
+ var a = ACT[b.kind];
+ $('shActs').innerHTML = [a.main].concat(a.more).map(function (s, i) {
+  return '<button data-s="' + esc(s) + '"' + (i === 0 ? ' class="main"' : '') + (b.status === s ? ' aria-current="true"' : '') + '>' + esc(s) + '</button>';
+ }).join('');
+ $('sheet').hidden = false;
+}
+function closeSheet() { $('sheet').hidden = true; cur = null; }
+$('shClose').addEventListener('click', closeSheet);
+$('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
+$('shActs').addEventListener('click', function (e) {
+ var b = e.target.closest('button[data-s]'); if (!b || !cur) return;
+ var s = b.getAttribute('data-s'), id = cur.id;
+ if ((s === 'Annullata' || s === 'Rifiutata') && !confirm(s + ': ' + cur.name + '?')) return;
+ closeSheet();
+ run('panelSetStatus', [id, s], function (n) { toast(id + ': ' + s); if (S.view === 'sera') paintNight(n); else find(); });
+});
+
+/* ---------- ingresso ---------- */
+function find() {
+ var q = $('q').value.trim(); if (q.length < 2) { $('found').innerHTML = ''; return; }
+ run('panelFind', [q], function (list) {
+  if (!list.length) { $('found').innerHTML = '<p class="empty">Nessuna prenotazione trovata</p>'; return; }
+  $('found').innerHTML = list.map(function (b, i) {
+   var done = b.kind === 'table' ? 'Arrivati' : 'Entrati', already = b.status === done, off = OFF.indexOf(b.status) >= 0;
+   return '<div class="card"><h3>' + esc(b.name) + '</h3><p>' + (b.tonight ? 'Stasera' : cap(b.nice)) + ', ' + (b.kind === 'table' ? 'ore ' + esc(b.time) : 'lista') + ', ' + people(b.people) + '. Codice ' + esc(b.id) + '</p>'
+    + '<p><span class="st k-' + (KIND[b.status] || 'wait') + '">' + esc(b.status || 'Senza stato') + '</span></p>'
+    + (already ? '' : '<button class="btn' + (off || !b.tonight ? ' ghost' : '') + '" data-in="' + i + '">Segna ' + done.toLowerCase() + '</button>') + '</div>';
+  }).join('');
+  S.found = list;
+ });
+}
+$('findF').addEventListener('submit', function (e) { e.preventDefault(); find(); });
+$('found').addEventListener('click', function (e) {
+ var b = e.target.closest('button[data-in]'); if (!b) return;
+ var x = S.found[+b.getAttribute('data-in')], done = x.kind === 'table' ? 'Arrivati' : 'Entrati';
+ if ((OFF.indexOf(x.status) >= 0 || !x.tonight) && !confirm('Stato ' + (x.status || 'vuoto') + (x.tonight ? '' : ', non è di stasera') + '. Segnare ' + done.toLowerCase() + ' lo stesso?')) return;
+ run('panelSetStatus', [x.id, done], function () { toast(x.name + ': ' + done.toLowerCase()); find(); });
+});
+
+/* ---------- calendario ---------- */
+function loadMonth(ym) { run('panelMonth', [ym], paintMonth); }
+function paintMonth(m) {
+ S.month = m; S.ym = m.ym;
+ var y = +m.ym.slice(0, 4), mo = +m.ym.slice(5, 7);
+ $('mTitle').textContent = cap(MESI[mo - 1]) + ' ' + y;
+ var lead = (m.days[0].wd + 6) % 7, html = '';
+ for (var i = 0; i < lead; i++) html += '<span class="day pad"></span>';
+ m.days.forEach(function (d, i) {
+  var cls = 'day' + (!d.open ? ' closed' : '') + (d.open && !(d.tables && d.list) ? ' part' : '') + (d.set ? ' set' : '') + (d.d === m.today ? ' today' : '');
+  var lab = cap(nice(d.d)) + ', ' + stateLabel(d) + (d.ev ? ', ' + d.ev : '');
+  html += '<button class="' + cls + '" data-i="' + i + '" aria-pressed="' + (S.sel === d.d ? 'true' : 'false') + '" aria-label="' + esc(lab) + '"><b>' + (+d.d.slice(8)) + '</b><i>' + esc(d.ev || '') + '</i><em>' + (d.open && d.pax ? d.pax + '/' + d.max : '') + '</em></button>';
+ });
+ $('grid').innerHTML = html;
+ var sel = m.days.filter(function (d) { return d.d === S.sel; })[0];
+ if (sel) paintEditor(sel); else $('ed').hidden = true;
+}
+var edState = '';
+function paintEditor(d) {
+ $('ed').hidden = false;
+ $('edTitle').textContent = cap(nice(d.d));
+ var def = CONF.closedWd.indexOf(d.wd) >= 0 ? 'chiusa' : 'aperta, tavoli e lista';
+ $('edHint').textContent = (d.ext ? 'Serata di altri organizzatori nel calendario eventi: senza impostazioni resta chiusa. ' : 'Senza impostazioni: ' + def + '. ') + (d.pax ? 'Già dentro: ' + people(d.pax) + '.' : '');
+ edState = d.s || '';
+ paintEdState();
+ $('edEv').value = d.evSet || ''; $('edEv').placeholder = d.ev && !d.evSet ? d.ev + ' (dal calendario eventi)' : 'Nome della serata';
+ $('edCap').value = d.capSet == null ? '' : d.capSet; $('edCap').placeholder = String(CONF.cap);
+ $('edMax').value = d.maxSet == null ? '' : d.maxSet; $('edMax').placeholder = String(CONF.max);
+}
+function paintEdState() { Array.prototype.forEach.call(document.querySelectorAll('#edState button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-s') === edState ? 'true' : 'false'); }); }
+$('edState').addEventListener('click', function (e) { var b = e.target.closest('button[data-s]'); if (!b) return; var s = b.getAttribute('data-s'); edState = edState === s ? '' : s; paintEdState(); });
+$('grid').addEventListener('click', function (e) {
+ var b = e.target.closest('button[data-i]'); if (!b) return;
+ var d = S.month.days[+b.getAttribute('data-i')]; S.sel = d.d;
+ Array.prototype.forEach.call(document.querySelectorAll('#grid .day'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+ paintEditor(d);
+ setTimeout(function () { $('ed').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+});
+$('mPrev').addEventListener('click', function () { var y = +S.ym.slice(0, 4), m = +S.ym.slice(5, 7) - 1; if (m < 1) { m = 12; y--; } S.sel = null; loadMonth(y + '-' + pad(m)); });
+$('mNext').addEventListener('click', function () { var y = +S.ym.slice(0, 4), m = +S.ym.slice(5, 7) + 1; if (m > 12) { m = 1; y++; } S.sel = null; loadMonth(y + '-' + pad(m)); });
+function saveDay(reset) {
+ var o = reset ? { date: S.sel } : { date: S.sel, s: edState, ev: $('edEv').value.trim(), cap: $('edCap').value.trim(), max: $('edMax').value.trim() };
+ run('panelSaveDay', [o], function (m) { toast(reset ? 'Serata riportata al predefinito' : 'Serata salvata'); paintMonth(m); });
+}
+$('edSave').addEventListener('click', function () { saveDay(false); });
+$('edReset').addEventListener('click', function () { saveDay(true); });
+
+/* ---------- nuova ---------- */
+var STATI_N = { table: ['Confermata', 'Da confermare', 'Arrivati'], list: ['In lista', 'Da confermare', 'Entrati'] };
+function paintNew() {
+ Array.prototype.forEach.call(document.querySelectorAll('#nKind button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-k') === S.nKind ? 'true' : 'false'); });
+ $('nTimeBox').hidden = S.nKind === 'list';
+ var st = $('nStato').value;
+ $('nStato').innerHTML = STATI_N[S.nKind].map(function (x) { return '<option>' + x + '</option>'; }).join('');
+ if (STATI_N[S.nKind].indexOf(st) >= 0) $('nStato').value = st;
+ var n = Math.max(1, parseInt($('nPeople').value, 10) || 1), free = S.info.free || {}, curT = $('nTime').value;
+ $('nTime').innerHTML = CONF.slots.map(function (t) { var f = free[t] == null ? CONF.cap : free[t]; return '<option value="' + t + '">' + t + (f >= n ? ', ' + f + ' liberi' : ', pieno (' + f + ' liberi)') + '</option>'; }).join('');
+ if (curT) $('nTime').value = curT;
+ var i = S.info, bits = [];
+ if (i.event) bits.push(i.event);
+ if (i.closed) bits.push('serata chiusa');
+ else { if (!i.tables) bits.push('niente tavoli'); if (!i.list) bits.push('niente lista'); }
+ if (i.listFree != null) bits.push(i.listFree > 0 ? 'nella serata restano ' + i.listFree + ' posti su ' + i.listMax : 'serata sold out');
+ $('nInfo').textContent = bits.map(cap).join('. ');
+}
+function loadInfo() { var d = $('nDate').value; if (!d) return; run('manualInfo', [d], function (r) { S.info = r || {}; paintNew(); }); }
+$('nKind').addEventListener('click', function (e) { var b = e.target.closest('button[data-k]'); if (b) { S.nKind = b.getAttribute('data-k'); paintNew(); } });
+$('nDate').addEventListener('change', loadInfo);
+$('nPeople').addEventListener('input', paintNew);
+function saveNew(force) {
+ var d = { kind: S.nKind, date: $('nDate').value, time: $('nTime').value, people: parseInt($('nPeople').value, 10), name: $('nName').value.trim(), phone: $('nPhone').value.trim(), notes: $('nNotes').value.trim(), stato: $('nStato').value };
+ $('nSave').disabled = true;
+ google.script.run.withSuccessHandler(function (r) {
+  $('nSave').disabled = false;
+  if (r && r.ok) { toast('Salvata: ' + r.id); $('nName').value = ''; $('nPhone').value = ''; $('nNotes').value = ''; loadInfo(); return; }
+  if (r && r.full && confirm(r.msg + '\n\nSalvare lo stesso?')) return saveNew(true);
+  if (r && !r.full) toast(r.msg || 'Non salvata', true);
+ }).withFailureHandler(function (e) { $('nSave').disabled = false; toast(e.message || String(e), true); }).manualAdd(d, !!force);
+}
+$('nSave').addEventListener('click', function () { saveNew(false); });
+
+/* ---------- avvio ---------- */
+run('panelInit', [], function (r) {
+ S.today = r.today; S.date = r.today;
+ $('me').textContent = r.me + (r.wa ? '' : ', WhatsApp non collegato');
+ show('sera');
+});
+setInterval(function () { if (S.view === 'sera' && !document.hidden && $('sheet').hidden && pending <= 0 && S.date) loadNight(S.date); }, 60000);
+</script>
+</body>
+</html>

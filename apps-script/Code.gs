@@ -22,6 +22,9 @@ const CFG = {
   MAX_PEOPLE: 60,             // oltre la capienza non ha senso, allineato a MAX_PEOPLE della pagina
   NIGHT_MAX: 180,             // persone massime per serata, tavoli + lista dopo cena insieme: raggiunto il tetto è sold out per entrambi
   LIST_SAME_DAY_UNTIL: '23:30',   // per la lista di stasera si può chiedere fino a quest'ora
+  VERIFY_MIN: 10,             // minuti per confermare dal link WhatsApp: poi la richiesta decade e libera i posti
+  WA_MAX_PER_HOUR: 60,        // freno: messaggi WhatsApp di conferma al massimo all'ora (costi e abusi)
+  NOTIFY_CONFIRMED: false,    // true = mail allo staff anche per ogni prenotazione confermata dal cliente (le richieste da gestire a mano arrivano sempre)
   MAX_AHEAD_DAYS: 90,
   MAX_PER_PHONE_PER_DAY: 3,   // anti-spam: richieste per numero nelle 24 ore
   MIN_FILL_MS: 2500,          // anti-bot: moduli compilati più in fretta vengono scartati in silenzio
@@ -34,25 +37,34 @@ const CFG = {
 };
 /* ============================================================== */
 
-const SH = { BOOK: 'Prenotazioni', LIST: 'Liste', NIGHT: 'Serata', DASH: 'Dashboard', CLIENTS: 'Clienti' };
+const SH = { BOOK: 'Prenotazioni', LIST: 'Liste', NIGHT: 'Serata', DASH: 'Dashboard', CLIENTS: 'Clienti', CAL: 'Calendario' };
 const PAL = { HEAD: '#0F4C5C', HEAD_TXT: '#E8F3F4', PICK: '#D4EBEE' };   // palette gestionale: blu petrolio
-const STATI = ['Da confermare', 'Confermata', 'In attesa', 'Rifiutata', 'Annullata', 'Arrivati', 'No-show'];
-const LIBERANO = ['In attesa', 'Rifiutata', 'Annullata', 'No-show', "Lista d'attesa"];   // stati che NON occupano posti: tutti gli altri sì, anche lo stato vuoto. "Lista d'attesa" = nome vecchio di In attesa
+const STATI = ['In verifica', 'Da confermare', 'Confermata', 'In attesa', 'Rifiutata', 'Annullata', 'Scaduta', 'Arrivati', 'No-show'];
+const LIBERANO = ['In attesa', 'Rifiutata', 'Annullata', 'Scaduta', 'No-show', "Lista d'attesa"];   // stati che NON occupano posti: tutti gli altri sì, anche lo stato vuoto. "Lista d'attesa" = nome vecchio di In attesa
 const COLS = ['ID', 'Ricevuta il', 'Serata', 'Orario', 'Persone', 'Nome', 'Telefono', 'Email', 'Tipo tavolo', 'Occasione',
   'Note cliente', 'Stato', 'Tavolo', 'Note staff', 'Gestita da', 'Aggiornata il', 'WhatsApp', 'Lingua', 'Consenso marketing', '_ord'];
 const C = {}; COLS.forEach((n, i) => C[n] = i + 1);             // indice colonna 1-based per nome
 // Lista dopo cena (chi viene senza tavolo): foglio a parte, la approva lo staff
 const COLS_L = ['ID', 'Ricevuta il', 'Serata', 'Persone', 'Nome', 'Telefono', 'Email', 'Note cliente', 'Stato', 'Note staff', 'Gestita da', 'Aggiornata il', 'WhatsApp', 'Lingua', 'Consenso marketing'];
 const CL = {}; COLS_L.forEach((n, i) => CL[n] = i + 1);
-const STATI_L = ['Da confermare', 'In lista', 'Rifiutata', 'Annullata', 'Entrati', 'No-show'];
-const LIBERANO_L = ['Rifiutata', 'Annullata', 'No-show'];          // stati della lista che NON occupano posti
+const STATI_L = ['In verifica', 'Da confermare', 'In lista', 'Rifiutata', 'Annullata', 'Scaduta', 'Entrati', 'No-show'];
+const LIBERANO_L = ['Rifiutata', 'Annullata', 'Scaduta', 'No-show'];   // stati della lista che NON occupano posti
+// "In verifica" = il cliente deve ancora toccare Conferma nel messaggio WhatsApp: tiene i posti per VERIFY_MIN minuti
+const NON_BLOCCA = ['Annullata', 'Rifiutata', 'Scaduta'];         // richieste che non impediscono di riprovare la stessa serata
+// Calendario delle serate, gestito dal pannello: una riga per serata con impostazioni diverse dal solito
+const COLS_K = ['Serata', 'Stato', 'Evento', 'Coperti', 'Tetto serata', 'Note', 'Aggiornata il', 'Da'];
+const CK = {}; COLS_K.forEach((n, i) => CK[n] = i + 1);
+const STATI_K = ['Aperta', 'Solo tavoli', 'Solo lista', 'Chiusa'];
 const OCC = { compleanno: 'Compleanno', anniversario: 'Anniversario', addio: 'Addio celibato/nubilato', lavoro: 'Lavoro', altro: 'Altro' };
 
 /* ---------------------------- WEB APP ---------------------------- */
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.events) return json_({ ok: true, events: events_(), avail: availSafe_(), list: listAvailSafe_() });
-  if (e && e.parameter && e.parameter.avail) return json_({ ok: true, avail: availSafe_(), list: listAvailSafe_() });
+  const q = (e && e.parameter) || {};
+  if (q.p === 'pannello') return panelPage_();
+  if (q.confirm) { try { return json_(confirm_(q.confirm)); } catch (err) { console.error('conferma', err); return json_({ ok: false, error: 'server' }); } }
+  if (q.events) return json_({ ok: true, events: events_(), cal: calPublicSafe_(), verify: !!waCfg_(), vmin: CFG.VERIFY_MIN, avail: availSafe_(), list: listAvailSafe_() });
+  if (q.avail) return json_({ ok: true, avail: availSafe_(), list: listAvailSafe_() });
   return json_({ ok: true, service: 'bamboo-prenota' });
 }
 
@@ -77,7 +89,7 @@ function doPost(e) {
       const tn = todayNight_();
       for (const r of rows) {
         if (String(r[C['Telefono'] - 1]).replace(/\D/g, '') !== v.phone.replace(/\D/g, '')) continue;
-        if (ymd_(r[C['Serata'] - 1]) === v.date && ['Annullata', 'Rifiutata'].indexOf(r[C['Stato'] - 1]) < 0)
+        if (ymd_(r[C['Serata'] - 1]) === v.date && NON_BLOCCA.indexOf(r[C['Stato'] - 1]) < 0 && !lapsed_(r[C['Stato'] - 1], r[C['Ricevuta il'] - 1]))
           return json_({ ok: false, error: 'dup', id: r[C['ID'] - 1] });
         if (r[C['Ricevuta il'] - 1] instanceof Date && r[C['Ricevuta il'] - 1].getTime() > dayAgo) recent++;
         const st = r[C['Stato'] - 1];                                   // storico del cliente, per la mail allo staff
@@ -90,10 +102,10 @@ function doPost(e) {
       // capienza: posti liberi per tutte le 2 ore a partire dall'orario scelto
       const times = last > 1 ? sh.getRange(2, C['Orario'], last - 1, 1).getDisplayValues() : [];
       const list = seatsOf_(rows, times, v.date)[v.date] || [];
-      const free = freeAt_(list, ord_(v.time));
-      const used = nightPax_(rows)[v.date] || 0, left = Math.max(0, CFG.NIGHT_MAX - used);   // tetto della serata: tavoli + lista
-      if (free < v.people || left < v.people) return json_({ ok: false, error: 'full', free: capMap_(freeMap_(list), left) });
-      seats = CFG.CAPACITY - free + v.people;
+      const free = freeAt_(list, ord_(v.time), v.nc.cap);
+      const used = nightPax_(rows)[v.date] || 0, left = Math.max(0, v.nc.max - used);   // tetto della serata: tavoli + lista
+      if (free < v.people || left < v.people) return json_({ ok: false, error: 'full', free: capMap_(freeMap_(list, v.nc.cap), left) });
+      seats = v.nc.cap - free + v.people;
       night = used + v.people;
 
       const ids = new Set(rows.map(r => r[0]));
@@ -111,7 +123,7 @@ function doPost(e) {
       row[C['Tipo tavolo'] - 1] = safe_(v.type);
       row[C['Occasione'] - 1] = OCC[v.occasion] || '';
       row[C['Note cliente'] - 1] = safe_(v.notes);
-      row[C['Stato'] - 1] = 'Da confermare';
+      row[C['Stato'] - 1] = waCfg_() ? 'In verifica' : 'Da confermare';
       row[C['WhatsApp'] - 1] = waFormula_(v, id);
       row[C['Lingua'] - 1] = v.lang.toUpperCase();
       row[C['Consenso marketing'] - 1] = v.marketing ? 'Sì' : 'No';
@@ -122,13 +134,260 @@ function doPost(e) {
       lock.releaseLock();
     }
 
-    try { notify_(v, id, seats, hist, night); } catch (err) { console.error('notify', err); }
-    if (CFG.ACK_EMAIL && v.email) { try { ack_(v, id); } catch (err) { console.error('ack', err); } }
-    return json_({ ok: true, id: id });
+    return json_(afterRequest_(v, id, seats, hist, night));
   } catch (err) {
     console.error(err);
     return json_({ ok: false, error: 'server' });
   }
+}
+
+/* ------------------- VERIFICA DEL CLIENTE (WhatsApp) ------------------- *
+ * Il cliente prenota, la richiesta resta "In verifica" e tiene i posti. Gli arriva un messaggio WhatsApp
+ * (template approvato da Meta) con il pulsante Conferma: il link porta alla pagina, che chiama ?confirm=.
+ * Senza conferma entro VERIFY_MIN minuti la richiesta decade ("Scaduta") e i posti tornano liberi.
+ * Credenziali in Proprietà script (mai nel codice): WA_TOKEN, WA_PHONE_ID, facoltative WA_TEMPLATE, WA_LANGS, WA_API_VERSION,
+ * WA_NUMBER (numero che manda i messaggi, se diverso da quello del locale: la pagina apre quella chat).
+ * Senza credenziali si resta al flusso di prima: richiesta "Da confermare", conferma a mano dello staff.
+ */
+
+/** Richiesta in verifica e oltre il tempo per confermare? Allora non tiene più i posti. */
+function lapsed_(st, recv) {
+  if (String(st == null ? '' : st).trim() !== 'In verifica') return false;
+  const t = recv instanceof Date ? recv.getTime() : NaN;
+  return !(t > 0) || Date.now() - t > CFG.VERIFY_MIN * 60e3;
+}
+
+function waCfg_() {
+  const p = PropertiesService.getScriptProperties(), token = p.getProperty('WA_TOKEN'), phone = p.getProperty('WA_PHONE_ID');
+  if (!token || !phone) return null;
+  return { token: token, phone: phone, tpl: p.getProperty('WA_TEMPLATE') || 'bamboo_conferma', ver: p.getProperty('WA_API_VERSION') || 'v23.0',
+    langs: (p.getProperty('WA_LANGS') || 'it').split(',').map(x => x.trim()).filter(Boolean) };
+}
+
+/** Firma del link di conferma: senza la chiave nessuno può confermare un codice altrui. */
+function signKey_() {
+  const p = PropertiesService.getScriptProperties();
+  let k = p.getProperty('SIGN_KEY');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('SIGN_KEY', k); }
+  return k;
+}
+function sign_(id) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(id, signKey_())).replace(/=+$/, '').slice(0, 16); }
+function confirmToken_(id) { return id + '.' + sign_(id); }
+
+/** Dopo aver scritto la richiesta: messaggio WhatsApp di conferma o, se non si può, richiesta da gestire a mano. */
+function afterRequest_(v, id, seats, hist, night) {
+  if (waCfg_()) {
+    let sent = false;
+    try { sent = waSendConfirm_(v, id); } catch (err) { console.error('whatsapp', err); }
+    if (sent) return { ok: true, id: id, verify: true, mins: CFG.VERIFY_MIN, wa: String(PropertiesService.getScriptProperties().getProperty('WA_NUMBER') || '').replace(/\D/g, '') };
+    try { const hit = findById_(id); if (hit) setStatus_(hit, 'Da confermare', '', 'WhatsApp di conferma non partito: confermare a mano'); } catch (err) { console.error('stato', err); }
+  }
+  try { notify_(v, id, seats, hist, night); } catch (err) { console.error('notify', err); }
+  if (CFG.ACK_EMAIL && v.email) { try { ack_(v, id); } catch (err) { console.error('ack', err); } }
+  return { ok: true, id: id };
+}
+
+/** Manda il template WhatsApp con il pulsante Conferma. true se Meta l'ha accettato. */
+function waSendConfirm_(v, id) {
+  const w = waCfg_();
+  if (!w) return false;
+  const cache = CacheService.getScriptCache(), hk = 'wa_h_' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMddHH');
+  const n = Number(cache.get(hk) || 0);
+  if (n >= CFG.WA_MAX_PER_HOUR) { console.error('whatsapp: freno orario raggiunto'); return false; }
+  cache.put(hk, String(n + 1), 3700);
+  const lang = w.langs.indexOf(v.lang) >= 0 ? v.lang : w.langs[0], en = lang === 'en';
+  const when = niceDate_(v.date, en ? 'en' : 'it') + (v.kind === 'list' ? (en ? ', after-dinner list' : ', lista dopo cena') : (en ? ', at ' : ', ore ') + v.time);
+  const first = String(v.name).split(/\s+/)[0] || v.name;
+  const payload = {
+    messaging_product: 'whatsapp', to: v.phone.replace(/\D/g, ''), type: 'template',
+    template: { name: w.tpl, language: { code: lang }, components: [
+      { type: 'body', parameters: [first, when, String(v.people), id].map(t => ({ type: 'text', text: String(t) })) },
+      { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: confirmToken_(id) }] }
+    ] }
+  };
+  const res = UrlFetchApp.fetch('https://graph.facebook.com/' + w.ver + '/' + w.phone + '/messages', {
+    method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + w.token },
+    payload: JSON.stringify(payload), muteHttpExceptions: true
+  });
+  const code = res.getResponseCode(), body = res.getContentText();
+  if (code === 200) { try { const j = JSON.parse(body); if (j.messages && j.messages[0]) return true; } catch (e) { /* risposta strana */ } }
+  console.error('whatsapp', code, String(body).slice(0, 500));
+  return false;
+}
+
+/** Conferma dal link del messaggio (?confirm=ID.FIRMA): idempotente, rifiuta link alterati e richieste scadute. */
+function confirm_(c) {
+  const m = String(c || '').trim().match(/^([BLM]\d{4}-[A-Z0-9]{3})\.([\w-]{16})$/);
+  if (!m || sign_(m[1]) !== m[2]) return { ok: false, error: 'bad' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let res, hit, done = null;
+  try {
+    hit = findById_(m[1]);
+    if (!hit) return { ok: false, error: 'bad' };
+    const st = String(hit.r[hit.M['Stato'] - 1]).trim(), okSt = hit.list ? 'In lista' : 'Confermata';
+    if (st === 'In verifica') {
+      if (lapsed_(st, hit.r[hit.M['Ricevuta il'] - 1])) { setStatus_(hit, 'Scaduta', ''); res = { ok: false, error: 'expired' }; }
+      else { setStatus_(hit, okSt, 'cliente'); res = { ok: true, status: 'confirmed' }; done = okSt; }
+    } else if ([okSt, 'Arrivati', 'Entrati'].indexOf(st) >= 0) res = { ok: true, status: 'already' };
+    else if (st === 'Da confermare' || st === '') res = { ok: true, status: 'pending' };
+    else if (st === 'Scaduta') res = { ok: false, error: 'expired' };
+    else res = { ok: false, error: 'cancelled' };
+  } finally {
+    lock.releaseLock();
+  }
+  const b = bookingOf_(hit);
+  if (done) {
+    if (CFG.MAIL_CLIENT[done]) { try { mailFor_(b.id, done); } catch (err) { console.error('mail conferma', err); } }
+    if (CFG.NOTIFY_CONFIRMED) { try { notify_(Object.assign({}, b, { type: '', occasion: '', marketing: false }), b.id, null, 'confermata dal cliente', null); } catch (err) { console.error('notify conferma', err); } }
+  }
+  let ev = {}; try { ev = events_(); } catch (e) { /* facoltativo */ }
+  const name = nightCfg_(b.date, null, ev).ev || evName_(ev, b.date);
+  res.b = { id: b.id, kind: b.kind, date: b.date, time: b.time, people: b.people, name: b.name, event: name === NOEVENT ? '' : name };
+  return res;
+}
+
+/** Riga di una prenotazione o lista dal codice (B, M = tavoli; L = lista). */
+function findById_(id) {
+  id = String(id || '').trim().toUpperCase();
+  if (!id) return null;
+  const list = id[0] === 'L', sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(list ? SH.LIST : SH.BOOK);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const M = list ? CL : C, W = list ? COLS_L.length : COLS.length;
+  const i = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().findIndex(x => String(x[0]).trim().toUpperCase() === id);
+  if (i < 0) return null;
+  const row = i + 2;
+  return { sh: sh, M: M, W: W, row: row, list: list, r: sh.getRange(row, 1, 1, W).getValues()[0], time: list ? '' : sh.getRange(row, C['Orario']).getDisplayValue() };
+}
+function bookingOf_(hit) {
+  const g = k => hit.r[hit.M[k] - 1], clean = x => String(x == null ? '' : x).replace(/^'/, '').trim();
+  return { id: clean(g('ID')), kind: hit.list ? 'list' : 'table', date: ymd_(g('Serata')), time: String(hit.time || '').trim(), people: Number(g('Persone')) || 0,
+    name: clean(g('Nome')), phone: clean(g('Telefono')), email: clean(g('Email')).toLowerCase(), notes: clean(g('Note cliente')),
+    lang: clean(g('Lingua')).toUpperCase() === 'EN' ? 'en' : 'it', status: clean(g('Stato')) };
+}
+function setStatus_(hit, st, who, note) {
+  const sh = hit.sh, M = hit.M, row = hit.row;
+  withoutFilter_(sh, () => {
+    sh.getRange(row, M['Stato']).setValue(st);
+    sh.getRange(row, M['Aggiornata il']).setValue(new Date());
+    if (who && !sh.getRange(row, M['Gestita da']).getValue()) sh.getRange(row, M['Gestita da']).setValue(who);
+    if (note) { const c = sh.getRange(row, M['Note staff']), old = String(c.getValue() || ''); c.setValue(old ? old + ' | ' + note : note); }
+  });
+  hit.r[M['Stato'] - 1] = st;
+}
+
+/** Trigger ogni 5 minuti: chiude le richieste non confermate in tempo e manda le mail messe in coda dal pannello. */
+function pendingJobs() {
+  try { expirePending_(); } catch (err) { console.error('scadenze', err); }
+  try { sendMailQueue_(); } catch (err) { console.error('coda mail', err); }
+}
+function expirePending_() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    [[SH.BOOK, C, COLS.length], [SH.LIST, CL, COLS_L.length]].forEach(x => {
+      const sh = ss.getSheetByName(x[0]), M = x[1];
+      if (!sh || sh.getLastRow() < 2) return;
+      const rows = [];
+      sh.getRange(2, 1, sh.getLastRow() - 1, x[2]).getValues().forEach((r, i) => { if (lapsed_(r[M['Stato'] - 1], r[M['Ricevuta il'] - 1])) rows.push(i + 2); });
+      if (rows.length) withoutFilter_(sh, () => rows.forEach(row => { sh.getRange(row, M['Stato']).setValue('Scaduta'); sh.getRange(row, M['Aggiornata il']).setValue(new Date()); }));
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Le mail ai clienti partono sempre dall'account del proprietario: il pannello le mette in coda. */
+function queueMail_(id, st) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const p = PropertiesService.getScriptProperties(), q = JSON.parse(p.getProperty('mailq') || '[]');
+    q.push([id, st]);
+    p.setProperty('mailq', JSON.stringify(q.slice(-200)));
+  } finally {
+    lock.releaseLock();
+  }
+}
+function sendMailQueue_() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  let q;
+  try {
+    const p = PropertiesService.getScriptProperties();
+    q = JSON.parse(p.getProperty('mailq') || '[]');
+    p.deleteProperty('mailq');
+  } finally {
+    lock.releaseLock();
+  }
+  q.forEach(x => { try { mailFor_(x[0], x[1]); } catch (err) { console.error('mail', x[0], err); } });
+}
+/** Mail al cliente per lo stato st, se lo stato è ancora quello, ha l'email, la serata non è passata e non l'ha già ricevuta. */
+function mailFor_(id, st) {
+  const hit = findById_(id);
+  if (!hit || String(hit.r[hit.M['Stato'] - 1]).trim() !== st || !CFG.MAIL_CLIENT[st]) return false;
+  const b = bookingOf_(hit), props = PropertiesService.getScriptProperties(), key = 'mail:' + b.id;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.email) || b.date < todayNight_() || props.getProperty(key) === st) return false;
+  const when = Utilities.formatDate(new Date(), CFG.TZ, 'dd/MM HH:mm'), cell = hit.sh.getRange(hit.row, hit.M['Stato']);
+  if (MailApp.getRemainingDailyQuota() < 1) { cell.setNote(`${when} · mail "${st}" NON inviata: finita la quota giornaliera di Gmail.`); return false; }
+  let ev = {}; try { ev = events_(); } catch (e) { /* facoltativo */ }
+  const name = nightCfg_(b.date, null, ev).ev || evName_(ev, b.date);
+  clientMail_(Object.assign({}, b, { event: name }), st);
+  props.setProperty(key, st);
+  cell.setNote(`${when} · mail "${st}" inviata a ${b.email}`);
+  return true;
+}
+
+/* ------------------------ CALENDARIO SERATE ------------------------ *
+ * Foglio "Calendario", scritto dal pannello: solo le serate diverse dal solito (aperte da mercoledì a domenica,
+ * tavoli e lista, capienze di CFG). Stato: Aperta, Solo tavoli, Solo lista, Chiusa. Coperti e Tetto vuoti = predefiniti.
+ */
+function calendar_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('cal_v1');
+  if (hit) return JSON.parse(hit);
+  const out = {}, sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.CAL);
+  const num = x => (x === '' || x == null || !isFinite(Number(x))) ? null : Math.max(0, Math.round(Number(x)));
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, COLS_K.length).getValues().forEach(r => {
+    const d = ymd_(r[CK['Serata'] - 1]), st = String(r[CK['Stato'] - 1]).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    out[d] = { s: STATI_K.indexOf(st) >= 0 ? st : '', ev: String(r[CK['Evento'] - 1] == null ? '' : r[CK['Evento'] - 1]).replace(/^'/, '').trim(),
+      cap: num(r[CK['Coperti'] - 1]), max: num(r[CK['Tetto serata'] - 1]) };
+  });
+  cache.put('cal_v1', JSON.stringify(out), 120);
+  return out;
+}
+const capOf_ = (cal, d) => cal[d] && cal[d].cap != null ? cal[d].cap : CFG.CAPACITY;
+const maxOf_ = (cal, d) => cal[d] && cal[d].max != null ? cal[d].max : CFG.NIGHT_MAX;
+/** Come va una serata: aperta? tavoli? lista? nome evento e capienze. ev = calendario eventi (facoltativo). */
+function nightCfg_(d, cal, ev) {
+  cal = cal || calendar_();
+  const k = cal[d] || {};
+  let open, tables, list;
+  if (k.s) { open = k.s !== 'Chiusa'; tables = open && k.s !== 'Solo lista'; list = open && k.s !== 'Solo tavoli'; }
+  else {
+    if (!ev) { try { ev = events_(); } catch (e) { ev = {}; } }
+    open = CFG.CLOSED_WEEKDAYS.indexOf(wday_(d)) < 0 && !isExt_(ev, d);
+    tables = list = open;
+  }
+  return { open: open, tables: tables, list: list, s: k.s || '', ev: k.ev || '', cap: capOf_(cal, d), max: maxOf_(cal, d), set: !!cal[d] };
+}
+function calPublic_() { const cal = calendar_(), tn = todayNight_(), out = {}; Object.keys(cal).forEach(d => { if (d >= tn) out[d] = cal[d]; }); return out; }
+function calPublicSafe_() { try { return calPublic_(); } catch (err) { console.error('calendario', err); return {}; } }
+function calSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let k = ss.getSheetByName(SH.CAL);
+  if (!k) {
+    k = ss.insertSheet(SH.CAL);
+    k.getRange(1, 1, 1, COLS_K.length).setValues([COLS_K]).setFontWeight('bold').setBackground(PAL.HEAD).setFontColor(PAL.HEAD_TXT);
+    k.setFrozenRows(1);
+  }
+  const N = k.getMaxRows() - 1;
+  k.getRange(2, CK['Serata'], N).setNumberFormat('ddd dd/MM/yyyy');
+  k.getRange(2, CK['Aggiornata il'], N).setNumberFormat('dd/MM HH:mm');
+  k.getRange(2, CK['Stato'], N).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATI_K, true).setAllowInvalid(false).build());
+  [120, 110, 200, 80, 100, 240, 100, 90].forEach((w, i) => k.setColumnWidth(i + 1, w));
+  return k;
 }
 
 /* ---------------------------- CAPIENZA ----------------------------- */
@@ -141,13 +400,14 @@ function seatsOf_(rows, times, fromDate) {
     const d = ymd_(r[C['Serata'] - 1]), n = Number(r[C['Persone'] - 1]);
     const t = String((times[i] && times[i][0]) || '').trim().replace('.', ':');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || (fromDate && d < fromDate) || !(n > 0) || !/^\d{1,2}:\d{2}$/.test(t)) return;
-    if (LIBERANO.indexOf(String(r[C['Stato'] - 1]).trim()) >= 0) return;
+    const st = String(r[C['Stato'] - 1]).trim();
+    if (LIBERANO.indexOf(st) >= 0 || lapsed_(st, r[C['Ricevuta il'] - 1])) return;
     (out[d] = out[d] || []).push([ord_(t), n]);
   });
   return out;
 }
 /** Posti liberi per chi arriva a `start` (scala ord_) e tiene il tavolo HOLD_MIN minuti. */
-function freeAt_(list, start) {
+function freeAt_(list, start, cap) {
   const end = start + CFG.HOLD_MIN;
   const pts = [start].concat(list.map(x => x[0]).filter(s => s > start && s < end));   // l'occupazione sale solo agli arrivi
   let peak = 0;
@@ -156,21 +416,22 @@ function freeAt_(list, start) {
     list.forEach(x => { if (x[0] <= t && t < x[0] + CFG.HOLD_MIN) occ += x[1]; });
     if (occ > peak) peak = occ;
   });
-  return Math.max(0, CFG.CAPACITY - peak);
+  return Math.max(0, (cap == null ? CFG.CAPACITY : cap) - peak);
 }
-function freeMap_(list) { const o = {}; CFG.SLOTS.forEach(t => { o[t] = freeAt_(list || [], ord_(t)); }); return o; }
+function freeMap_(list, cap) { const o = {}; CFG.SLOTS.forEach(t => { o[t] = freeAt_(list || [], ord_(t), cap); }); return o; }
 /** Persone che contano sul tetto della serata (NIGHT_MAX), tavoli + lista, esclusi gli stati che liberano il posto.
  *  bookRows / listRows = valori dei fogli Prenotazioni e Liste; se mancano li legge. Torna { 'yyyy-MM-dd': persone }. */
 function nightPax_(bookRows, listRows) {
   const out = {}, add = (d, n) => { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && n > 0) out[d] = (out[d] || 0) + n; };
   if (!bookRows) { const sh = book_(), last = sh.getLastRow(); bookRows = last > 1 ? sh.getRange(2, 1, last - 1, COLS.length).getValues() : []; }
   if (!listRows) { const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.LIST); listRows = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, COLS_L.length).getValues() : []; }
-  bookRows.forEach(r => { if (LIBERANO.indexOf(String(r[C['Stato'] - 1]).trim()) < 0) add(ymd_(r[C['Serata'] - 1]), Number(r[C['Persone'] - 1])); });
-  listRows.forEach(r => { if (LIBERANO_L.indexOf(String(r[CL['Stato'] - 1]).trim()) < 0) add(ymd_(r[CL['Serata'] - 1]), Number(r[CL['Persone'] - 1])); });
+  const holds = (st, recv, L) => L.indexOf(st) < 0 && !lapsed_(st, recv);
+  bookRows.forEach(r => { if (holds(String(r[C['Stato'] - 1]).trim(), r[C['Ricevuta il'] - 1], LIBERANO)) add(ymd_(r[C['Serata'] - 1]), Number(r[C['Persone'] - 1])); });
+  listRows.forEach(r => { if (holds(String(r[CL['Stato'] - 1]).trim(), r[CL['Ricevuta il'] - 1], LIBERANO_L)) add(ymd_(r[CL['Serata'] - 1]), Number(r[CL['Persone'] - 1])); });
   return out;
 }
 /** Posti ancora liberi sotto il tetto della serata. */
-const nightFree_ = (pax, d) => Math.max(0, CFG.NIGHT_MAX - (pax[d] || 0));
+const nightFree_ = (pax, d, max) => Math.max(0, (max == null ? CFG.NIGHT_MAX : max) - (pax[d] || 0));
 /** Posti per orario, limitati anche da quelli rimasti nella serata. */
 function capMap_(m, night) { const o = {}; Object.keys(m).forEach(t => { o[t] = Math.min(m[t], night); }); return o; }
 /** Posti liberi per la pagina: solo serate e orari non completamente liberi. */
@@ -178,10 +439,10 @@ function avail_() {
   const sh = book_(), last = sh.getLastRow();
   const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS.length).getValues() : [];
   const times = last > 1 ? sh.getRange(2, C['Orario'], last - 1, 1).getDisplayValues() : [];
-  const tn = todayNight_(), by = seatsOf_(rows, times, tn), pax = nightPax_(rows), out = {};
-  Object.keys(by).concat(Object.keys(pax)).forEach(d => {          // anche serate senza tavoli ma con la lista quasi piena
+  const tn = todayNight_(), by = seatsOf_(rows, times, tn), pax = nightPax_(rows), cal = calendar_(), out = {};
+  Object.keys(by).concat(Object.keys(pax), Object.keys(cal)).forEach(d => {   // anche serate senza tavoli ma con la lista quasi piena o capienze ridotte
     if (d < tn || out[d]) return;
-    const m = capMap_(freeMap_(by[d]), nightFree_(pax, d)), o = {};
+    const m = capMap_(freeMap_(by[d], capOf_(cal, d)), nightFree_(pax, d, maxOf_(cal, d))), o = {};
     Object.keys(m).forEach(t => { if (m[t] < CFG.CAPACITY) o[t] = m[t]; });
     if (Object.keys(o).length) out[d] = o;
   });
@@ -193,8 +454,8 @@ function availSafe_() { try { return avail_(); } catch (err) { console.error('av
 
 /** Posti liberi nella serata (tavoli + lista) per la pagina: solo serate da stasera in poi con qualcuno dentro. */
 function listAvail_() {
-  const pax = nightPax_(), tn = todayNight_(), out = {};
-  Object.keys(pax).forEach(d => { if (d >= tn) out[d] = nightFree_(pax, d); });
+  const pax = nightPax_(), cal = calendar_(), tn = todayNight_(), out = {};
+  Object.keys(pax).concat(Object.keys(cal)).forEach(d => { if (d >= tn && (pax[d] || cal[d].max != null)) out[d] = nightFree_(pax, d, maxOf_(cal, d)); });
   return out;
 }
 function listAvailSafe_() { try { return listAvail_(); } catch (err) { console.error('lista', err); return {}; } }
@@ -213,7 +474,7 @@ function postList_(d) {
     let recent = 0, seen = 0, noshow = 0;
     for (const r of rows) {
       if (String(r[CL['Telefono'] - 1]).replace(/\D/g, '') !== ph) continue;
-      if (ymd_(r[CL['Serata'] - 1]) === v.date && ['Annullata', 'Rifiutata'].indexOf(r[CL['Stato'] - 1]) < 0)
+      if (ymd_(r[CL['Serata'] - 1]) === v.date && NON_BLOCCA.indexOf(r[CL['Stato'] - 1]) < 0 && !lapsed_(r[CL['Stato'] - 1], r[CL['Ricevuta il'] - 1]))
         return json_({ ok: false, error: 'dup', id: r[CL['ID'] - 1] });
       if (r[CL['Ricevuta il'] - 1] instanceof Date && r[CL['Ricevuta il'] - 1].getTime() > dayAgo) recent++;
       const st = r[CL['Stato'] - 1];
@@ -223,7 +484,7 @@ function postList_(d) {
     if (recent >= CFG.MAX_PER_PHONE_PER_DAY) return json_({ ok: false, error: 'limit' });
     hist = seen || noshow ? `già venuto ${seen} ${seen === 1 ? 'volta' : 'volte'} in lista${noshow ? `, ${noshow} no-show` : ''}` : 'prima volta in lista';
     const used = nightPax_(null, rows)[v.date] || 0;                // tetto della serata: tavoli + lista
-    if (used + v.people > CFG.NIGHT_MAX) return json_({ ok: false, error: 'full', listFree: Math.max(0, CFG.NIGHT_MAX - used) });
+    if (used + v.people > v.nc.max) return json_({ ok: false, error: 'full', listFree: Math.max(0, v.nc.max - used) });
     count = used + v.people;
     const ids = new Set(rows.map(r => r[0]));
     do { id = newId_(v.date, 'L'); } while (ids.has(id));
@@ -236,7 +497,7 @@ function postList_(d) {
     row[CL['Telefono'] - 1] = v.phone;
     row[CL['Email'] - 1] = safe_(v.email);
     row[CL['Note cliente'] - 1] = safe_(v.notes);
-    row[CL['Stato'] - 1] = 'Da confermare';
+    row[CL['Stato'] - 1] = waCfg_() ? 'In verifica' : 'Da confermare';
     row[CL['WhatsApp'] - 1] = waFormula_(v, id);
     row[CL['Lingua'] - 1] = v.lang.toUpperCase();
     row[CL['Consenso marketing'] - 1] = v.marketing ? 'Sì' : 'No';
@@ -244,9 +505,7 @@ function postList_(d) {
   } finally {
     lock.releaseLock();
   }
-  try { notify_(v, id, null, hist, count); } catch (err) { console.error('notify lista', err); }
-  if (CFG.ACK_EMAIL && v.email) { try { ack_(v, id); } catch (err) { console.error('ack lista', err); } }
-  return json_({ ok: true, id: id });
+  return json_(afterRequest_(v, id, null, hist, count));
 }
 
 /* --------------------------- VALIDAZIONE -------------------------- */
@@ -264,13 +523,12 @@ function validate_(d, list) {
   const today = todayNight_();
   const diff = daysBetween_(today, v.date);
   if (diff < 0 || diff > CFG.MAX_AHEAD_DAYS) return { ok: false, field: 'date' };
-  const wd = new Date(Date.UTC(+v.date.slice(0, 4), +v.date.slice(5, 7) - 1, +v.date.slice(8, 10))).getUTCDay();
-  if (CFG.CLOSED_WEEKDAYS.indexOf(wd) >= 0) return { ok: false, field: 'date' };
-  if (extNight_(v.date)) return { ok: false, field: 'date' };   // serata esterna (es. Fabulosa)
+  v.nc = nightCfg_(v.date);                                         // calendario: aperta, solo tavoli, solo lista, chiusa
+  if (!v.nc.open || (list ? !v.nc.list : !v.nc.tables)) return { ok: false, field: 'date' };
   if (list) {
     if (v.date === today && nowOrd_() > ord_(CFG.LIST_SAME_DAY_UNTIL)) return { ok: false, field: 'date' };   // lista di stasera chiusa
     v.time = '';
-    if (!Number.isInteger(v.people) || v.people < 1 || v.people > CFG.NIGHT_MAX) return { ok: false, field: 'people' };
+    if (!Number.isInteger(v.people) || v.people < 1 || v.people > Math.max(CFG.NIGHT_MAX, v.nc.max)) return { ok: false, field: 'people' };
   } else {
     if (CFG.SLOTS.indexOf(v.time) < 0) return { ok: false, field: 'time' };
     if (v.date === today && ord_(v.time) < nowOrd_() - 15) return { ok: false, field: 'time' };   // orario già passato stasera
@@ -502,6 +760,7 @@ function onOpen() {
     .addItem('Vai alla serata di oggi', 'goTonight')
     .addItem('Nuova prenotazione o lista (telefono o di persona)', 'showManual')
     .addItem('Check-in con codice', 'checkIn')
+    .addItem('Pannello: soci autorizzati', 'panelAdmins')
     .addSeparator()
     .addItem('Aggiorna dashboard e clienti', 'refreshDashboard')
     .addItem('Mandami l\'Excel dei prossimi giorni', 'reportToMe')
@@ -621,11 +880,12 @@ function setup() {
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(F('=AND($L2="Da confermare"§NOW()-$B2>3/24)'))
       .setBackground('#FFC98B').setBold(true).setRanges([b.getRange(2, C['Stato'], N, 1)]).build(),
     rule('=$L2="Da confermare"', '#FFF1C2'),
+    rule('=$L2="In verifica"', '#E4F1F8'),
     rule('=$L2="Confermata"', '#D7F0D9'),
     rule('=$L2="Arrivati"', '#D6E8FB'),
     rule('=$L2="In attesa"', '#EDE3F7'),
     rule('=$L2="No-show"', '#F8D0CC'),
-    rule(F('=OR($L2="Rifiutata"§$L2="Annullata")'), '#EEEEEE', '#999999')
+    rule(F('=OR($L2="Rifiutata"§$L2="Annullata"§$L2="Scaduta")'), '#EEEEEE', '#999999')
   ]);
 
   // --- Liste (lista dopo cena)
@@ -649,10 +909,11 @@ function setup() {
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(F('=AND($I2="Da confermare"§NOW()-$B2>3/24)'))
       .setBackground('#FFC98B').setBold(true).setRanges([l.getRange(2, CL['Stato'], NL, 1)]).build(),
     lRule('=$I2="Da confermare"', '#FFF1C2'),
+    lRule('=$I2="In verifica"', '#E4F1F8'),
     lRule('=$I2="In lista"', '#D7F0D9'),
     lRule('=$I2="Entrati"', '#D6E8FB'),
     lRule('=$I2="No-show"', '#F8D0CC'),
-    lRule(F('=OR($I2="Rifiutata"§$I2="Annullata")'), '#EEEEEE', '#999999')
+    lRule(F('=OR($I2="Rifiutata"§$I2="Annullata"§$I2="Scaduta")'), '#EEEEEE', '#999999')
   ]);
 
   // --- Serata (vista di lavoro per la sera)
@@ -716,14 +977,21 @@ function setup() {
 
   // --- Trigger
   ScriptApp.getProjectTriggers().forEach(t => {
-    if (['dailyReport', 'purgeOld', 'onCalendarEdit', 'refreshDashboard', 'onStatusEdit'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['dailyReport', 'purgeOld', 'onCalendarEdit', 'refreshDashboard', 'onStatusEdit', 'pendingJobs'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('dailyReport').timeBased().everyDays(1).atHour(CFG.REPORT_HOUR).inTimezone(CFG.TZ).create();
   ScriptApp.newTrigger('purgeOld').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(5).inTimezone(CFG.TZ).create();
   try { ScriptApp.newTrigger('onCalendarEdit').forSpreadsheet(CFG.EVENTS_ID).onEdit().create(); } catch (e) { console.error('trigger calendario', e); }
   ScriptApp.newTrigger('refreshDashboard').timeBased().everyMinutes(30).create();
   ScriptApp.newTrigger('onStatusEdit').forSpreadsheet(ss).onEdit().create();   // mail al cliente quando cambia lo stato
-  CacheService.getScriptCache().remove('events_v1');
+  ScriptApp.newTrigger('pendingJobs').timeBased().everyMinutes(5).create();    // richieste non confermate in tempo + mail dal pannello
+  CacheService.getScriptCache().removeAll(['events_v1', 'cal_v1']);
+
+  // --- Calendario serate (pannello) e accessi
+  calSheet_();
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('OWNER')) props.setProperty('OWNER', Session.getEffectiveUser().getEmail());
+  signKey_();
 
   // --- Dashboard e Clienti
   refreshDashboard();
@@ -779,8 +1047,8 @@ function events_() {
   try {
     const vals = SpreadsheetApp.openById(CFG.EVENTS_ID).getSheets()[0].getDataRange().getDisplayValues();
     out = parseEvents_(vals, new Date());
+    cache.put('events_v1', JSON.stringify(out), 300);      // in cache solo se letto: chi non ha accesso al calendario non lo svuota per tutti
   } catch (err) { console.error('events', err); }
-  cache.put('events_v1', JSON.stringify(out), 300);
   return out;
 }
 
@@ -885,8 +1153,9 @@ function readBook_() {
       id: String(g('ID')).trim(), date: ymd_(g('Serata')), time: ok ? t : '', ord: ok ? ord_(t) : null,
       people: Number(g('Persone')) || 0, name: String(g('Nome')).trim(), phoneRaw: String(g('Telefono')).trim(),
       phone: String(g('Telefono')).replace(/\D/g, ''), email: String(g('Email')).trim().toLowerCase(),
-      occ: String(g('Occasione')).trim(), status: String(g('Stato')).trim(), lang: String(g('Lingua')).trim().toUpperCase(),
-      mkt: String(g('Consenso marketing')).trim() === 'Sì', recv: recv instanceof Date ? ymd_(recv) : ''
+      occ: String(g('Occasione')).trim(), status: lapsed_(g('Stato'), recv) ? 'Scaduta' : String(g('Stato')).trim(), lang: String(g('Lingua')).trim().toUpperCase(),
+      mkt: String(g('Consenso marketing')).trim() === 'Sì', recv: recv instanceof Date ? ymd_(recv) : '',
+      notes: String(g('Note cliente')).replace(/^'/, '').trim(), staff: String(g('Note staff')).replace(/^'/, '').trim(), table: String(g('Tavolo')).trim()
     };
   }).filter(b => /^\d{4}-\d{2}-\d{2}$/.test(b.date));
 }
@@ -900,8 +1169,9 @@ function readList_() {
     return {
       id: String(g('ID')).trim(), date: ymd_(g('Serata')), time: '', ord: null, people: Number(g('Persone')) || 0,
       name: String(g('Nome')).trim(), phoneRaw: String(g('Telefono')).trim(), phone: String(g('Telefono')).replace(/\D/g, ''),
-      email: String(g('Email')).trim().toLowerCase(), occ: '', status: String(g('Stato')).trim(), lang: String(g('Lingua')).trim().toUpperCase(),
-      mkt: String(g('Consenso marketing')).trim() === 'Sì', recv: recv instanceof Date ? ymd_(recv) : '', list: true
+      email: String(g('Email')).trim().toLowerCase(), occ: '', status: lapsed_(g('Stato'), recv) ? 'Scaduta' : String(g('Stato')).trim(), lang: String(g('Lingua')).trim().toUpperCase(),
+      mkt: String(g('Consenso marketing')).trim() === 'Sì', recv: recv instanceof Date ? ymd_(recv) : '', list: true,
+      notes: String(g('Note cliente')).replace(/^'/, '').trim(), staff: String(g('Note staff')).replace(/^'/, '').trim(), table: ''
     };
   }).filter(b => /^\d{4}-\d{2}-\d{2}$/.test(b.date));
 }
@@ -919,7 +1189,8 @@ function peak_(list) {
 }
 
 /** Calcola tutte le tabelle della dashboard. tn = serata di oggi, ev = eventi del calendario. */
-function dashData_(books, tn, ev, lists) {
+function dashData_(books, tn, ev, lists, cal) {
+  cal = cal || {};
   books = books.filter(b => !isExt_(ev, b.date));                  // le serate di altri organizzatori non le gestiamo
   lists = (lists || []).filter(b => !isExt_(ev, b.date));
   const listBy = {};
@@ -929,7 +1200,7 @@ function dashData_(books, tn, ev, lists) {
   const occOf = d => (byDate[d] || []).filter(occupies_);
   const peakOf = d => peak_(occOf(d).filter(b => b.ord != null).map(b => [b.ord, b.people]));
   const sum = arr => arr.reduce((s, b) => s + b.people, 0);
-  const open = d => CFG.CLOSED_WEEKDAYS.indexOf(wday_(d)) < 0 && !isExt_(ev, d);
+  const open = d => nightCfg_(d, cal, ev).open;
 
   // 1. prossime 14 serate aperte
   const next = [];
@@ -939,7 +1210,7 @@ function dashData_(books, tn, ev, lists) {
     const bs = occOf(d), p = peakOf(d).peak;
     next.push([short_(d), evName_(ev, d), bs.length, sum(bs),
       sum(bs.filter(b => b.status === 'Confermata' || b.status === 'Arrivati')), sum(bs.filter(b => b.status === 'Da confermare')),
-      p, CFG.CAPACITY - p, listBy[d] || 0, CFG.NIGHT_MAX - sum(bs) - (listBy[d] || 0)]);
+      p, capOf_(cal, d) - p, listBy[d] || 0, maxOf_(cal, d) - sum(bs) - (listBy[d] || 0)]);
   }
 
   // periodo per lo storico: ultimi 90 giorni, ma non prima della prima prenotazione
@@ -1041,7 +1312,8 @@ function refreshDashboard() {
   try { ev = events_(); } catch (e) { console.error('eventi', e); }
   let lists = [];
   try { lists = readList_(); } catch (e) { console.error('lista', e); }
-  drawDashboard_(ss, dashData_(books, todayNight_(), ev, lists));
+  let cal = {}; try { cal = calendar_(); } catch (e) { /* calendario non ancora creato */ }
+  drawDashboard_(ss, dashData_(books, todayNight_(), ev, lists, cal));
   const asBook = { 'In lista': 'Confermata', 'Entrati': 'Arrivati' };     // per Clienti la lista conta come una serata
   drawClients_(ss, clientsData_(books.concat(lists.map(b => Object.assign({}, b, { status: asBook[b.status] || b.status })))));
   try { ss.toast('Dashboard e clienti aggiornati', 'Bamboo', 4); } catch (e) { /* trigger: niente interfaccia */ }
@@ -1234,17 +1506,20 @@ function showManual() {
 
 /** Posti liberi per orario + evento della serata, per il modulo a mano. */
 function manualInfo(date) {
+  guard_();
   date = String(date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { free: {} };
   const list = readBook_().filter(b => b.date === date && occupies_(b) && b.ord != null).map(b => [b.ord, b.people]);
   let ev = {};
   try { ev = events_(); } catch (e) { /* il calendario è facoltativo */ }
-  const listFree = nightFree_(nightPax_(), date);                    // tetto della serata: tavoli + lista
-  return { free: capMap_(freeMap_(list), listFree), listFree: listFree, listMax: CFG.NIGHT_MAX, event: evName_(ev, date), closed: CFG.CLOSED_WEEKDAYS.indexOf(wday_(date)) >= 0, ext: isExt_(ev, date) };
+  const nc = nightCfg_(date, null, ev), listFree = nightFree_(nightPax_(), date, nc.max);   // tetto della serata: tavoli + lista
+  return { free: capMap_(freeMap_(list, nc.cap), listFree), listFree: listFree, listMax: nc.max, cap: nc.cap, event: nc.ev || evName_(ev, date),
+    closed: !nc.open, tables: nc.tables, list: nc.list, ext: !nc.set && isExt_(ev, date) };
 }
 
 /** Salva una prenotazione presa al telefono o di persona. force = salva anche oltre la capienza. */
 function manualAdd(d, force) {
+  guard_();
   d = d || {};
   if (d.kind === 'list') return manualAddList_(d, force);
   const v = {
@@ -1263,11 +1538,12 @@ function manualAdd(d, force) {
     const sh = book_(), last = sh.getLastRow();
     const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS.length).getValues() : [];
     const times = last > 1 ? sh.getRange(2, C['Orario'], last - 1, 1).getDisplayValues() : [];
-    const free = freeAt_(seatsOf_(rows, times, v.date)[v.date] || [], ord_(v.time)), left = nightFree_(nightPax_(rows), v.date);
+    const nc = nightCfg_(v.date);
+    const free = freeAt_(seatsOf_(rows, times, v.date)[v.date] || [], ord_(v.time), nc.cap), left = nightFree_(nightPax_(rows), v.date, nc.max);
     if (free < v.people && !force)
-      return { ok: false, full: true, free: free, msg: `Alle ${v.time} restano ${free} posti su ${CFG.CAPACITY} per i ${CFG.HOLD_MIN} minuti successivi.` };
+      return { ok: false, full: true, free: free, msg: `Alle ${v.time} restano ${free} posti su ${nc.cap} per i ${CFG.HOLD_MIN} minuti successivi.` };
     if (left < v.people && !force)
-      return { ok: false, full: true, free: left, msg: `Nella serata restano ${left} posti su ${CFG.NIGHT_MAX} tra tavoli e lista.` };
+      return { ok: false, full: true, free: left, msg: `Nella serata restano ${left} posti su ${nc.max} tra tavoli e lista.` };
     const ids = new Set(rows.map(r => r[0]));
     let id;
     do { id = newId_(v.date, 'M'); } while (ids.has(id));
@@ -1289,7 +1565,7 @@ function manualAdd(d, force) {
     row[C['Consenso marketing'] - 1] = 'No';
     row[C['_ord'] - 1] = ord_(v.time);
     writeRow_(sh, last + 1, row);
-    return { ok: true, id: id, seats: CFG.CAPACITY - free + v.people, night: CFG.NIGHT_MAX - left + v.people };
+    return { ok: true, id: id, seats: nc.cap - free + v.people, night: nc.max - left + v.people };
   } finally {
     lock.releaseLock();
   }
@@ -1311,8 +1587,8 @@ function manualAddList_(d, force) {
   try {
     const sh = list_(), last = sh.getLastRow();
     const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS_L.length).getValues() : [];
-    const free = nightFree_(nightPax_(null, rows), v.date), used = CFG.NIGHT_MAX - free;   // tetto della serata: tavoli + lista
-    if (free < v.people && !force) return { ok: false, full: true, free: free, msg: `Nella serata restano ${free} posti su ${CFG.NIGHT_MAX} tra tavoli e lista.` };
+    const max = nightCfg_(v.date).max, free = nightFree_(nightPax_(null, rows), v.date, max), used = max - free;   // tetto della serata: tavoli + lista
+    if (free < v.people && !force) return { ok: false, full: true, free: free, msg: `Nella serata restano ${free} posti su ${max} tra tavoli e lista.` };
     const ids = new Set(rows.map(r => r[0]));
     let id;
     do { id = newId_(v.date, 'L'); } while (ids.has(id));
@@ -1406,6 +1682,569 @@ $('date').onchange = load; $('people').oninput = paint; $('save').onclick = func
 paint(); load();
 </script></body></html>`;
 }
+
+/* ============================ PANNELLO WEB ============================ *
+ * Seconda distribuzione della stessa app web: "Esegui come: utente che accede", "Chi ha accesso: chiunque abbia
+ * un account Google". Link: .../exec?p=pannello. Entrano il proprietario e gli indirizzi in ADMINS
+ * (menu Bamboo > Pannello: soci autorizzati): la verifica in due passaggi è quella dell'account Google.
+ * I soci devono avere il foglio condiviso in modifica. Le mail ai clienti partono dalla coda, con l'account del proprietario.
+ */
+function owner_() { return String(PropertiesService.getScriptProperties().getProperty('OWNER') || '').toLowerCase(); }
+function admins_() {
+  const list = String(PropertiesService.getScriptProperties().getProperty('ADMINS') || '').split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  return owner_() ? list.concat([owner_()]) : list;
+}
+function me_() { try { return String(Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) { return ''; } }
+function guard_() {
+  const m = me_();
+  if (!m || admins_().indexOf(m) < 0) throw new Error('Accesso non autorizzato' + (m ? ' per ' + m : ''));
+  return m;
+}
+/** La pagina del pannello si costruisce solo per chi è autorizzato: agli altri arriva un avviso, senza accesso alle funzioni. */
+function panelPage_() {
+  const m = me_(), ok = m && admins_().indexOf(m) >= 0;
+  return HtmlService.createHtmlOutput(ok ? panelHtml_() : deniedHtml_(m)).setTitle('Bamboo · Pannello')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+function deniedHtml_(m) {
+  return '<!doctype html><html lang="it"><head><meta charset="utf-8"><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F7F1E6;color:#0E4552;font:16px/1.5 Helvetica,Arial,sans-serif;padding:24px;text-align:center}p{max-width:380px}</style></head><body><div>'
+    + '<p style="font-size:22px;margin:0 0 10px">Accesso non autorizzato</p>'
+    + '<p>' + (m ? 'L\'account ' + esc_(m) + ' non è tra i soci autorizzati.' : 'Accedi con il tuo account Google per entrare.') + ' Chiedi al proprietario del foglio di aggiungerti dal menu Bamboo.</p></div></body></html>';
+}
+/** Menu del foglio: il proprietario sceglie chi entra nel pannello. */
+function panelAdmins() {
+  const ui = SpreadsheetApp.getUi(), p = PropertiesService.getScriptProperties();
+  if (!owner_()) p.setProperty('OWNER', Session.getEffectiveUser().getEmail());
+  if (me_() && me_() !== owner_()) { ui.alert('Solo il proprietario del foglio può cambiare gli accessi.'); return; }
+  const url = p.getProperty('PANEL_URL') || '(link della distribuzione "Pannello" + ?p=pannello)';
+  const a = ui.prompt('Soci autorizzati al pannello', 'Indirizzi Google separati da virgola (tu entri sempre).\n\nAttuali: ' + (p.getProperty('ADMINS') || 'nessuno') + '\n\nPannello: ' + url, ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  const list = a.getResponseText().split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(x => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x));
+  p.setProperty('ADMINS', list.join(','));
+  ui.alert('Accessi aggiornati', (list.length ? list.join(', ') : 'Nessun socio') + '. Condividi il foglio con loro in modifica, altrimenti il pannello non legge le prenotazioni.', ui.ButtonSet.OK);
+}
+
+function panelInit() {
+  const m = guard_();
+  return { me: m, today: todayNight_(), wa: !!waCfg_(), verifyMin: CFG.VERIFY_MIN };
+}
+const panelPub_ = b => ({ id: b.id, kind: b.list ? 'list' : 'table', date: b.date, time: b.time, people: b.people, name: b.name.replace(/^'/, ''),
+  phone: b.phoneRaw.replace(/^'/, ''), status: b.status, notes: b.notes || '', staff: b.staff || '', table: b.table || '' });
+
+/** Tutto della serata: impostazioni, contatori, tavoli e lista. */
+function panelNight(date) {
+  guard_();
+  date = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? String(date) : todayNight_();
+  let ev = {}; try { ev = events_(); } catch (e) { /* facoltativo */ }
+  const nc = nightCfg_(date, null, ev), name = nc.ev || evName_(ev, date);
+  const books = readBook_().filter(b => b.date === date), lists = readList_().filter(b => b.date === date);
+  const sum = a => a.reduce((x, b) => x + b.people, 0), occT = books.filter(occupies_), occL = lists.filter(listOcc_);
+  const pk = peak_(occT.filter(b => b.ord != null).map(b => [b.ord, b.people]));
+  books.sort((a, b) => ((a.ord || 9999) - (b.ord || 9999)) || a.name.localeCompare(b.name));
+  lists.sort((a, b) => a.name.localeCompare(b.name));
+  return { date: date, today: todayNight_(), nice: niceDate_(date, 'it'), cfg: nc, event: name === NOEVENT ? '' : name,
+    peak: pk.peak, peakAt: pk.at, tablePax: sum(occT), listPax: sum(occL), nightPax: sum(occT) + sum(occL),
+    tables: books.map(panelPub_), list: lists.map(panelPub_) };
+}
+
+/** Cambia lo stato (Confermata, Arrivati, Entrati, No-show, Annullata...). La mail al cliente, se serve, va in coda. */
+function panelSetStatus(id, st) {
+  const m = guard_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let date;
+  try {
+    const hit = findById_(id);
+    if (!hit) throw new Error('Codice non trovato: ' + id);
+    if ((hit.list ? STATI_L : STATI).indexOf(st) < 0) throw new Error('Stato non valido: ' + st);
+    setStatus_(hit, st, m.split('@')[0]);
+    date = ymd_(hit.r[hit.M['Serata'] - 1]);
+  } finally {
+    lock.releaseLock();
+  }
+  if (CFG.MAIL_CLIENT[st]) queueMail_(String(id).toUpperCase(), st);
+  return panelNight(date);
+}
+
+/** Ingresso: codice intero, ultime 3 lettere (stasera) o nome (stasera). */
+function panelFind(q) {
+  guard_();
+  q = String(q || '').trim();
+  if (q.length < 2) return [];
+  const tn = todayNight_(), Q = q.toUpperCase().replace(/\s/g, ''), low = q.toLowerCase();
+  return readBook_().concat(readList_()).filter(b => b.id.toUpperCase() === Q
+    || (b.date === tn && Q.length === 3 && b.id.toUpperCase().slice(-4) === '-' + Q)
+    || (b.date === tn && low.length >= 3 && b.name.toLowerCase().indexOf(low) >= 0))
+    .sort((a, b) => (a.date === tn ? 0 : 1) - (b.date === tn ? 0 : 1) || a.name.localeCompare(b.name))
+    .slice(0, 20).map(b => Object.assign(panelPub_(b), { nice: niceDate_(b.date, 'it'), tonight: b.date === tn }));
+}
+
+/** Mese del calendario: come va ogni serata e quante persone ha già. */
+function panelMonth(ym) {
+  guard_();
+  if (!/^\d{4}-\d{2}$/.test(String(ym || ''))) ym = todayNight_().slice(0, 7);
+  const cal = calendar_(), pax = nightPax_();
+  let ev = {}; try { ev = events_(); } catch (e) { /* facoltativo */ }
+  const y = Number(ym.slice(0, 4)), mo = Number(ym.slice(5, 7)), n = new Date(Date.UTC(y, mo, 0)).getUTCDate(), days = [];
+  for (let i = 1; i <= n; i++) {
+    const d = ym + '-' + ('0' + i).slice(-2), c = nightCfg_(d, cal, ev), name = c.ev || evName_(ev, d), k = cal[d] || {};
+    days.push({ d: d, wd: wday_(d), s: c.s, open: c.open, tables: c.tables, list: c.list, ev: name === NOEVENT ? '' : name, evSet: k.ev || '',
+      cap: c.cap, max: c.max, capSet: k.cap != null ? k.cap : null, maxSet: k.max != null ? k.max : null, pax: pax[d] || 0, set: c.set, ext: !c.set && isExt_(ev, d) });
+  }
+  return { ym: ym, today: todayNight_(), days: days, defCap: CFG.CAPACITY, defMax: CFG.NIGHT_MAX, closedWd: CFG.CLOSED_WEEKDAYS };
+}
+
+/** Salva una serata del calendario. Tutto vuoto = torna alle impostazioni predefinite. */
+function panelSaveDay(o) {
+  const m = guard_();
+  o = o || {};
+  const d = String(o.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Data non valida');
+  const s = STATI_K.indexOf(o.s) >= 0 ? o.s : '', ev = String(o.ev || '').trim().slice(0, 60);
+  const num = x => (x === '' || x == null) ? '' : (isFinite(Number(x)) && Number(x) >= 0 && Number(x) <= 1000 ? Math.round(Number(x)) : null);
+  const cap = num(o.cap), max = num(o.max);
+  if (cap === null || max === null) throw new Error('Coperti e tetto: numeri da 0 a 1000');
+  const reset = !s && !ev && cap === '' && max === '';
+  const sh = calSheet_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    withoutFilter_(sh, () => {
+      const last = sh.getLastRow(), i = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().findIndex(r => ymd_(r[0]) === d) : -1;
+      if (reset) { if (i >= 0) sh.deleteRow(i + 2); return; }
+      sh.getRange(i >= 0 ? i + 2 : last + 1, 1, 1, COLS_K.length).setValues([[Utilities.parseDate(d, CFG.TZ, 'yyyy-MM-dd'), s, safe_(ev), cap, max, '', new Date(), m.split('@')[0]]]);
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  CacheService.getScriptCache().remove('cal_v1');
+  return panelMonth(d.slice(0, 7));
+}
+
+/** HTML del pannello (sorgente leggibile: apps-script/pannello.html). */
+function panelHtml_() {
+  const conf = { slots: CFG.SLOTS, cap: CFG.CAPACITY, max: CFG.NIGHT_MAX, closedWd: CFG.CLOSED_WEEKDAYS };
+  return PANEL_HTML.replace('__CONF__', JSON.stringify(conf));
+}
+const PANEL_HTML = String.raw`<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<base target="_blank">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..700&display=swap">
+<style>
+/* Pannello Bamboo: la console blu sullo sfondo panna, stesso linguaggio della pagina. Una mano sola, pollice sulla barra in basso. */
+:root{--petrol:#2B5696;--petrol-d:#21467D;--ivory:#F3EAD8;--paper:#F3EAD8;--card:#FBF6EC;--ink:#172B45;--mut:#55617A;--sky:#80ABEA;
+ --line:rgba(23,43,69,.16);--line2:rgba(23,43,69,.38);--soft:rgba(23,43,69,.05);--err:#B3261E;--ok:#1F6B45;--warn:#8A5A00;--r:8px;
+ --sans:"Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--petrol);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.top{position:sticky;top:0;z-index:5;background:var(--petrol);color:var(--ivory)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:52px}
+.top b{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+.top span{font-size:12px;color:rgba(243,234,216,.78);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+main{padding:18px 0 calc(96px + env(safe-area-inset-bottom,0px))}
+h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;margin:0;text-align:center}
+.sub{color:var(--mut);font-size:14px;text-align:center;margin:6px 0 0}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);vertical-align:1px}
+.chip.c{background:var(--soft);color:var(--mut);border-color:transparent}
+.nav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px}
+.icon{width:44px;height:44px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-size:18px;line-height:1}
+.linkbtn{background:none;border:0;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:6px 4px;min-height:36px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.stat small{display:block;font-size:12px;color:var(--mut)}
+.stat b{display:block;font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.stat b i{font-style:normal;font-size:14px;font-weight:500;color:var(--mut)}
+.stat.full{border-color:var(--err)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;background:var(--soft);border-radius:var(--r)}
+.seg button{border:0;background:none;border-radius:9px;min-height:40px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1.5px var(--line)}
+.rows{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:54px 1fr auto;gap:2px 12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.row .t{font-weight:600;font-variant-numeric:tabular-nums}
+.row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{grid-column:2/4;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.off{opacity:.5}
+.st{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;background:var(--soft)}
+.st.k-ok{background:#DCEFE2;color:var(--ok)}.st.k-in{background:#DCE9F6;color:#1D4F7A}.st.k-wait{background:#FBEFD2;color:var(--warn)}.st.k-ver{background:#E4F1F8;color:#24627A}.st.k-no{background:#F8D9D5;color:var(--err)}.st.k-off{background:#ECECEC;color:#777}
+.empty{text-align:center;color:var(--mut);padding:28px 0}
+.field{display:block;margin-top:12px}
+.field>span{display:block;font-size:13px;font-weight:500;color:var(--mut);margin:0 0 6px 2px}
+.field input,.field select,.field textarea{display:block;width:100%;min-height:48px;padding:0 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);font-size:16px}
+.field textarea{min-height:76px;padding:12px 14px}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--petrol)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:var(--r);border:1px solid var(--petrol);background:var(--petrol);color:var(--ivory);font-weight:600;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-top:16px}
+.btn.ghost{background:transparent;color:var(--petrol)}
+.btn:disabled{opacity:.5}
+.search{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:16px}
+.search input{min-height:52px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-size:18px}
+.search input:focus{outline:none;border-color:var(--petrol)}
+.search button{min-width:96px;border-radius:var(--r);border:0;background:var(--petrol);color:var(--ivory);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:10px}
+.card h3{margin:0;font-size:18px;font-weight:600}
+.card p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.card .btn{margin-top:12px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:16px;font-size:12px;color:var(--mut);text-align:center}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.day{position:relative;min-height:62px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:5px 4px 4px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.day b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.day i{font-style:normal;font-size:10.5px;line-height:1.15;color:var(--mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.day em{font-style:normal;font-size:10px;color:var(--mut);margin-top:auto;font-variant-numeric:tabular-nums}
+.day.closed{background:transparent;border-style:dashed;color:var(--mut)}
+.day.part::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#C98A00}
+.day.set b{text-decoration:underline;text-underline-offset:3px}
+.day.today{border-color:var(--petrol)}
+.day[aria-pressed=true]{background:var(--petrol);border-color:var(--petrol);color:var(--ivory)}
+.day[aria-pressed=true] i,.day[aria-pressed=true] em{color:rgba(244,234,214,.75)}
+.day.pad{visibility:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin-top:10px}
+.editor{margin-top:16px;padding:16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.editor h2{margin:0 0 4px;font:600 18px/1.3 var(--sans)}
+.editor .hint{font-size:13px;color:var(--mut);margin:0 0 12px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--petrol);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+.tabs button{border:0;background:none;min-height:60px;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:rgba(243,234,216,.7);border-top:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ivory);border-top-color:var(--sky)}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(10,53,64,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:560px;background:var(--paper);border-radius:16px 16px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto}
+.sheet h2{margin:0;font:600 20px/1.25 var(--sans)}
+.sheet .meta{color:var(--mut);margin:4px 0 0}
+.sheet .note{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px;white-space:pre-wrap}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.acts button{min-height:48px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);font-weight:600}
+.acts button.main{grid-column:1/3;background:var(--petrol);border-color:var(--petrol);color:var(--ivory)}
+.acts button[aria-current=true]{border-color:var(--petrol);box-shadow:inset 0 0 0 1px var(--petrol)}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.contact a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--r);border:1px solid var(--line);text-decoration:none;font-weight:600;color:var(--ink);background:var(--card)}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;background:var(--petrol);color:var(--ivory);padding:10px 16px;border-radius:999px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.toast.bad{background:var(--err)}
+.busy{position:fixed;top:0;left:0;right:0;height:2px;z-index:30;background:linear-gradient(90deg,transparent,var(--petrol),transparent);background-size:50% 100%;animation:b 1s linear infinite}
+@keyframes b{from{background-position:-50% 0}to{background-position:150% 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="busy" id="busy" hidden></div>
+<header class="top"><div class="wrap"><b>Bamboo</b><span id="me"></span></div></header>
+
+<main class="wrap">
+ <!-- SERATA -->
+ <section id="v-sera">
+  <div class="nav">
+   <button class="icon" id="prev" aria-label="Serata precedente">‹</button>
+   <h1 id="nTitle">Serata</h1>
+   <button class="icon" id="next" aria-label="Serata successiva">›</button>
+  </div>
+  <p class="sub" id="nSub"></p>
+  <div class="stats">
+   <div class="stat" id="sT"><small>Tavoli, picco</small><b>0</b></div>
+   <div class="stat" id="sN"><small>Serata</small><b>0</b></div>
+   <div class="stat" id="sL"><small>Lista</small><b>0</b></div>
+  </div>
+  <div class="seg" id="kind"><button data-k="table" aria-pressed="true">Tavoli</button><button data-k="list" aria-pressed="false">Lista</button></div>
+  <ul class="rows" id="rows"></ul>
+  <p class="sub"><button class="linkbtn" id="todayBtn" hidden>Torna a stasera</button></p>
+ </section>
+
+ <!-- INGRESSO -->
+ <section id="v-porta" hidden>
+  <h1>Ingresso</h1>
+  <p class="sub">Codice, ultime tre lettere o nome di stasera</p>
+  <form class="search" id="findF"><input id="q" autocomplete="off" autocapitalize="characters" placeholder="K7Q" enterkeyhint="search"><button type="submit">Cerca</button></form>
+  <div id="found"></div>
+ </section>
+
+ <!-- CALENDARIO -->
+ <section id="v-cal" hidden>
+  <div class="nav">
+   <button class="icon" id="mPrev" aria-label="Mese precedente">‹</button>
+   <h1 id="mTitle">Calendario</h1>
+   <button class="icon" id="mNext" aria-label="Mese successivo">›</button>
+  </div>
+  <div class="week"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="legend"><span>Bordo tratteggiato: chiusa</span><span>Punto: solo tavoli o solo lista</span><span>Numero sottolineato: impostata a mano</span></div>
+  <div class="editor" id="ed" hidden>
+   <h2 id="edTitle"></h2>
+   <p class="hint" id="edHint"></p>
+   <div class="seg" id="edState"><button data-s="Aperta">Aperta</button><button data-s="Solo tavoli">Solo tavoli</button><button data-s="Solo lista">Solo lista</button><button data-s="Chiusa">Chiusa</button></div>
+   <label class="field"><span>Evento</span><input id="edEv" maxlength="60" placeholder="Nome della serata"></label>
+   <div class="two">
+    <label class="field"><span>Coperti ai tavoli</span><input id="edCap" type="number" inputmode="numeric" min="0" max="1000"></label>
+    <label class="field"><span>Tetto serata</span><input id="edMax" type="number" inputmode="numeric" min="0" max="1000"></label>
+   </div>
+   <button class="btn" id="edSave">Salva serata</button>
+   <button class="btn ghost" id="edReset">Ripristina predefinito</button>
+  </div>
+ </section>
+
+ <!-- NUOVA -->
+ <section id="v-nuova" hidden>
+  <h1>Nuova</h1>
+  <p class="sub">Prenotazione o lista presa al telefono o alla porta</p>
+  <div class="seg" id="nKind" style="margin-top:16px"><button data-k="table" aria-pressed="true">Tavolo</button><button data-k="list" aria-pressed="false">Lista dopo cena</button></div>
+  <label class="field"><span>Serata</span><input id="nDate" type="date"></label>
+  <p class="sub" id="nInfo" style="text-align:left;margin:6px 2px 0"></p>
+  <div class="two">
+   <label class="field" id="nTimeBox"><span>Orario</span><select id="nTime"></select></label>
+   <label class="field"><span>Persone</span><input id="nPeople" type="number" inputmode="numeric" min="1" max="500" value="2"></label>
+  </div>
+  <label class="field"><span>Nome</span><input id="nName" maxlength="80" autocomplete="off"></label>
+  <label class="field"><span>Telefono (facoltativo)</span><input id="nPhone" type="tel" placeholder="+39 333 123 4567" autocomplete="off"></label>
+  <label class="field"><span>Note</span><input id="nNotes" maxlength="500" autocomplete="off"></label>
+  <label class="field"><span>Stato</span><select id="nStato"></select></label>
+  <button class="btn" id="nSave">Salva</button>
+ </section>
+</main>
+
+<nav class="tabs" role="tablist"><div class="wrap">
+ <button role="tab" data-v="sera" aria-selected="true">Serata</button>
+ <button role="tab" data-v="porta" aria-selected="false">Ingresso</button>
+ <button role="tab" data-v="cal" aria-selected="false">Calendario</button>
+ <button role="tab" data-v="nuova" aria-selected="false">Nuova</button>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="shName">
+ <h2 id="shName"></h2>
+ <p class="meta" id="shMeta"></p>
+ <div class="contact" id="shContact"></div>
+ <div class="note" id="shNote" hidden></div>
+ <div class="acts" id="shActs"></div>
+ <button class="btn ghost" id="shClose">Chiudi</button>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+var CONF = __CONF__;
+var S = { view: 'sera', date: null, today: null, kind: 'table', night: null, ym: null, month: null, sel: null, nKind: 'table', info: {} };
+var MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+var GIORNI = ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+var ACT = {
+ table: { main: 'Arrivati', more: ['Confermata', 'No-show', 'Annullata', 'Rifiutata', 'Da confermare'] },
+ list: { main: 'Entrati', more: ['In lista', 'No-show', 'Annullata', 'Rifiutata', 'Da confermare'] }
+};
+var KIND = { 'Confermata': 'ok', 'In lista': 'ok', 'Arrivati': 'in', 'Entrati': 'in', 'Da confermare': 'wait', 'In verifica': 'ver', 'No-show': 'no',
+ 'Annullata': 'off', 'Rifiutata': 'off', 'Scaduta': 'off', 'In attesa': 'wait' };
+var OFF = ['Annullata', 'Rifiutata', 'Scaduta', 'In attesa', 'No-show'];
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function fromIso(d) { var x = d.split('-'); return new Date(Date.UTC(+x[0], +x[1] - 1, +x[2], 12)); }
+function iso(dt) { return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1) + '-' + pad(dt.getUTCDate()); }
+function addDays(d, n) { var x = fromIso(d); x.setUTCDate(x.getUTCDate() + n); return iso(x); }
+function nice(d) { var x = fromIso(d); return GIORNI[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + MESI[x.getUTCMonth()]; }
+function people(n) { return n + (n === 1 ? ' persona' : ' persone'); }
+var pending = 0;
+function busy(on) { pending += on ? 1 : -1; $('busy').hidden = pending <= 0; }
+var tt;
+function toast(msg, bad) { var t = $('toast'); t.textContent = msg; t.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(function () { t.className = 'toast'; }, bad ? 5000 : 2200); }
+function run(fn, args, ok) {
+ busy(true);
+ var r = google.script.run.withSuccessHandler(function (x) { busy(false); ok(x); }).withFailureHandler(function (e) { busy(false); toast((e && e.message) || String(e), true); });
+ r[fn].apply(r, args || []);
+}
+
+/* ---------- viste ---------- */
+function show(v) {
+ S.view = v;
+ ['sera', 'porta', 'cal', 'nuova'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
+ Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-v') === v ? 'true' : 'false'); });
+ if (v === 'sera') loadNight(S.date);
+ if (v === 'cal') loadMonth(S.ym || (S.date || S.today).slice(0, 7));
+ if (v === 'porta') setTimeout(function () { $('q').focus(); }, 50);
+ if (v === 'nuova') { if (!$('nDate').value) $('nDate').value = S.date || S.today; loadInfo(); }
+ window.scrollTo(0, 0);
+}
+document.querySelector('.tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) show(b.getAttribute('data-v')); });
+
+/* ---------- serata ---------- */
+function loadNight(d) { run('panelNight', [d || S.today], paintNight); }
+function stateLabel(c) { return !c.open ? 'Chiusa' : c.tables && c.list ? 'Aperta' : c.tables ? 'Solo tavoli' : 'Solo lista'; }
+function paintNight(n) {
+ S.night = n; S.date = n.date;
+ $('nTitle').textContent = cap(n.nice);
+ $('nSub').innerHTML = (n.event ? esc(n.event) + ' ' : '') + '<span class="chip' + (n.cfg.open ? '' : ' c') + '">' + stateLabel(n.cfg) + '</span>';
+ $('todayBtn').hidden = n.date === n.today;
+ $('sT').querySelector('b').innerHTML = n.peak + ' <i>/ ' + n.cfg.cap + '</i>';
+ $('sN').querySelector('b').innerHTML = n.nightPax + ' <i>/ ' + n.cfg.max + '</i>';
+ $('sL').querySelector('b').innerHTML = n.listPax + ' <i>pers.</i>';
+ $('sT').className = 'stat' + (n.peak >= n.cfg.cap ? ' full' : '');
+ $('sN').className = 'stat' + (n.nightPax >= n.cfg.max ? ' full' : '');
+ var kb = document.querySelectorAll('#kind button');
+ kb[0].textContent = 'Tavoli ' + n.tables.filter(function (b) { return OFF.indexOf(b.status) < 0; }).length;
+ kb[1].textContent = 'Lista ' + n.list.filter(function (b) { return OFF.indexOf(b.status) < 0; }).length;
+ paintRows();
+}
+function paintRows() {
+ var n = S.night; if (!n) return;
+ Array.prototype.forEach.call(document.querySelectorAll('#kind button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-k') === S.kind ? 'true' : 'false'); });
+ var list = S.kind === 'table' ? n.tables : n.list;
+ if (!list.length) { $('rows').innerHTML = '<li class="empty">' + (S.kind === 'table' ? 'Nessun tavolo per questa serata' : 'Nessuno in lista per questa serata') + '</li>'; return; }
+ $('rows').innerHTML = list.map(function (b, i) {
+  var meta = [people(b.people)]; if (b.table) meta.push('tavolo ' + b.table); if (b.notes) meta.push(b.notes); if (b.staff) meta.push(b.staff);
+  return '<li><button class="row' + (OFF.indexOf(b.status) >= 0 ? ' off' : '') + '" data-i="' + i + '"><span class="t">' + (b.kind === 'table' ? esc(b.time) : b.people) + '</span><span class="n">' + esc(b.name) + '</span>'
+   + '<span class="st k-' + (KIND[b.status] || 'wait') + '">' + esc(b.status || 'Senza stato') + '</span><span class="m">' + esc(meta.join(', ')) + '</span></button></li>';
+ }).join('');
+}
+$('kind').addEventListener('click', function (e) { var b = e.target.closest('button[data-k]'); if (b) { S.kind = b.getAttribute('data-k'); paintRows(); } });
+$('rows').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (!b) return; var n = S.night; openSheet((S.kind === 'table' ? n.tables : n.list)[+b.getAttribute('data-i')]); });
+$('prev').addEventListener('click', function () { loadNight(addDays(S.date, -1)); });
+$('next').addEventListener('click', function () { loadNight(addDays(S.date, 1)); });
+$('todayBtn').addEventListener('click', function () { loadNight(S.today); });
+
+/* ---------- scheda prenotazione ---------- */
+var cur = null;
+function openSheet(b) {
+ cur = b;
+ $('shName').textContent = b.name;
+ $('shMeta').textContent = cap(nice(b.date)) + ', ' + (b.kind === 'table' ? 'ore ' + b.time : 'lista') + ', ' + people(b.people) + '. Codice ' + b.id + '. Stato: ' + (b.status || 'nessuno');
+ var ph = String(b.phone || '').replace(/[^0-9+]/g, '');
+ $('shContact').innerHTML = ph ? '<a href="tel:' + esc(ph) + '">Chiama</a><a href="https://wa.me/' + esc(ph.replace('+', '')) + '">WhatsApp</a>' : '';
+ var note = [b.notes ? 'Cliente: ' + b.notes : '', b.staff ? 'Staff: ' + b.staff : ''].filter(Boolean).join('\n');
+ $('shNote').hidden = !note; $('shNote').textContent = note;
+ var a = ACT[b.kind];
+ $('shActs').innerHTML = [a.main].concat(a.more).map(function (s, i) {
+  return '<button data-s="' + esc(s) + '"' + (i === 0 ? ' class="main"' : '') + (b.status === s ? ' aria-current="true"' : '') + '>' + esc(s) + '</button>';
+ }).join('');
+ $('sheet').hidden = false;
+}
+function closeSheet() { $('sheet').hidden = true; cur = null; }
+$('shClose').addEventListener('click', closeSheet);
+$('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
+$('shActs').addEventListener('click', function (e) {
+ var b = e.target.closest('button[data-s]'); if (!b || !cur) return;
+ var s = b.getAttribute('data-s'), id = cur.id;
+ if ((s === 'Annullata' || s === 'Rifiutata') && !confirm(s + ': ' + cur.name + '?')) return;
+ closeSheet();
+ run('panelSetStatus', [id, s], function (n) { toast(id + ': ' + s); if (S.view === 'sera') paintNight(n); else find(); });
+});
+
+/* ---------- ingresso ---------- */
+function find() {
+ var q = $('q').value.trim(); if (q.length < 2) { $('found').innerHTML = ''; return; }
+ run('panelFind', [q], function (list) {
+  if (!list.length) { $('found').innerHTML = '<p class="empty">Nessuna prenotazione trovata</p>'; return; }
+  $('found').innerHTML = list.map(function (b, i) {
+   var done = b.kind === 'table' ? 'Arrivati' : 'Entrati', already = b.status === done, off = OFF.indexOf(b.status) >= 0;
+   return '<div class="card"><h3>' + esc(b.name) + '</h3><p>' + (b.tonight ? 'Stasera' : cap(b.nice)) + ', ' + (b.kind === 'table' ? 'ore ' + esc(b.time) : 'lista') + ', ' + people(b.people) + '. Codice ' + esc(b.id) + '</p>'
+    + '<p><span class="st k-' + (KIND[b.status] || 'wait') + '">' + esc(b.status || 'Senza stato') + '</span></p>'
+    + (already ? '' : '<button class="btn' + (off || !b.tonight ? ' ghost' : '') + '" data-in="' + i + '">Segna ' + done.toLowerCase() + '</button>') + '</div>';
+  }).join('');
+  S.found = list;
+ });
+}
+$('findF').addEventListener('submit', function (e) { e.preventDefault(); find(); });
+$('found').addEventListener('click', function (e) {
+ var b = e.target.closest('button[data-in]'); if (!b) return;
+ var x = S.found[+b.getAttribute('data-in')], done = x.kind === 'table' ? 'Arrivati' : 'Entrati';
+ if ((OFF.indexOf(x.status) >= 0 || !x.tonight) && !confirm('Stato ' + (x.status || 'vuoto') + (x.tonight ? '' : ', non è di stasera') + '. Segnare ' + done.toLowerCase() + ' lo stesso?')) return;
+ run('panelSetStatus', [x.id, done], function () { toast(x.name + ': ' + done.toLowerCase()); find(); });
+});
+
+/* ---------- calendario ---------- */
+function loadMonth(ym) { run('panelMonth', [ym], paintMonth); }
+function paintMonth(m) {
+ S.month = m; S.ym = m.ym;
+ var y = +m.ym.slice(0, 4), mo = +m.ym.slice(5, 7);
+ $('mTitle').textContent = cap(MESI[mo - 1]) + ' ' + y;
+ var lead = (m.days[0].wd + 6) % 7, html = '';
+ for (var i = 0; i < lead; i++) html += '<span class="day pad"></span>';
+ m.days.forEach(function (d, i) {
+  var cls = 'day' + (!d.open ? ' closed' : '') + (d.open && !(d.tables && d.list) ? ' part' : '') + (d.set ? ' set' : '') + (d.d === m.today ? ' today' : '');
+  var lab = cap(nice(d.d)) + ', ' + stateLabel(d) + (d.ev ? ', ' + d.ev : '');
+  html += '<button class="' + cls + '" data-i="' + i + '" aria-pressed="' + (S.sel === d.d ? 'true' : 'false') + '" aria-label="' + esc(lab) + '"><b>' + (+d.d.slice(8)) + '</b><i>' + esc(d.ev || '') + '</i><em>' + (d.open && d.pax ? d.pax + '/' + d.max : '') + '</em></button>';
+ });
+ $('grid').innerHTML = html;
+ var sel = m.days.filter(function (d) { return d.d === S.sel; })[0];
+ if (sel) paintEditor(sel); else $('ed').hidden = true;
+}
+var edState = '';
+function paintEditor(d) {
+ $('ed').hidden = false;
+ $('edTitle').textContent = cap(nice(d.d));
+ var def = CONF.closedWd.indexOf(d.wd) >= 0 ? 'chiusa' : 'aperta, tavoli e lista';
+ $('edHint').textContent = (d.ext ? 'Serata di altri organizzatori nel calendario eventi: senza impostazioni resta chiusa. ' : 'Senza impostazioni: ' + def + '. ') + (d.pax ? 'Già dentro: ' + people(d.pax) + '.' : '');
+ edState = d.s || '';
+ paintEdState();
+ $('edEv').value = d.evSet || ''; $('edEv').placeholder = d.ev && !d.evSet ? d.ev + ' (dal calendario eventi)' : 'Nome della serata';
+ $('edCap').value = d.capSet == null ? '' : d.capSet; $('edCap').placeholder = String(CONF.cap);
+ $('edMax').value = d.maxSet == null ? '' : d.maxSet; $('edMax').placeholder = String(CONF.max);
+}
+function paintEdState() { Array.prototype.forEach.call(document.querySelectorAll('#edState button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-s') === edState ? 'true' : 'false'); }); }
+$('edState').addEventListener('click', function (e) { var b = e.target.closest('button[data-s]'); if (!b) return; var s = b.getAttribute('data-s'); edState = edState === s ? '' : s; paintEdState(); });
+$('grid').addEventListener('click', function (e) {
+ var b = e.target.closest('button[data-i]'); if (!b) return;
+ var d = S.month.days[+b.getAttribute('data-i')]; S.sel = d.d;
+ Array.prototype.forEach.call(document.querySelectorAll('#grid .day'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+ paintEditor(d);
+ setTimeout(function () { $('ed').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+});
+$('mPrev').addEventListener('click', function () { var y = +S.ym.slice(0, 4), m = +S.ym.slice(5, 7) - 1; if (m < 1) { m = 12; y--; } S.sel = null; loadMonth(y + '-' + pad(m)); });
+$('mNext').addEventListener('click', function () { var y = +S.ym.slice(0, 4), m = +S.ym.slice(5, 7) + 1; if (m > 12) { m = 1; y++; } S.sel = null; loadMonth(y + '-' + pad(m)); });
+function saveDay(reset) {
+ var o = reset ? { date: S.sel } : { date: S.sel, s: edState, ev: $('edEv').value.trim(), cap: $('edCap').value.trim(), max: $('edMax').value.trim() };
+ run('panelSaveDay', [o], function (m) { toast(reset ? 'Serata riportata al predefinito' : 'Serata salvata'); paintMonth(m); });
+}
+$('edSave').addEventListener('click', function () { saveDay(false); });
+$('edReset').addEventListener('click', function () { saveDay(true); });
+
+/* ---------- nuova ---------- */
+var STATI_N = { table: ['Confermata', 'Da confermare', 'Arrivati'], list: ['In lista', 'Da confermare', 'Entrati'] };
+function paintNew() {
+ Array.prototype.forEach.call(document.querySelectorAll('#nKind button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-k') === S.nKind ? 'true' : 'false'); });
+ $('nTimeBox').hidden = S.nKind === 'list';
+ var st = $('nStato').value;
+ $('nStato').innerHTML = STATI_N[S.nKind].map(function (x) { return '<option>' + x + '</option>'; }).join('');
+ if (STATI_N[S.nKind].indexOf(st) >= 0) $('nStato').value = st;
+ var n = Math.max(1, parseInt($('nPeople').value, 10) || 1), free = S.info.free || {}, curT = $('nTime').value;
+ $('nTime').innerHTML = CONF.slots.map(function (t) { var f = free[t] == null ? CONF.cap : free[t]; return '<option value="' + t + '">' + t + (f >= n ? ', ' + f + ' liberi' : ', pieno (' + f + ' liberi)') + '</option>'; }).join('');
+ if (curT) $('nTime').value = curT;
+ var i = S.info, bits = [];
+ if (i.event) bits.push(i.event);
+ if (i.closed) bits.push('serata chiusa');
+ else { if (!i.tables) bits.push('niente tavoli'); if (!i.list) bits.push('niente lista'); }
+ if (i.listFree != null) bits.push(i.listFree > 0 ? 'nella serata restano ' + i.listFree + ' posti su ' + i.listMax : 'serata sold out');
+ $('nInfo').textContent = bits.map(cap).join('. ');
+}
+function loadInfo() { var d = $('nDate').value; if (!d) return; run('manualInfo', [d], function (r) { S.info = r || {}; paintNew(); }); }
+$('nKind').addEventListener('click', function (e) { var b = e.target.closest('button[data-k]'); if (b) { S.nKind = b.getAttribute('data-k'); paintNew(); } });
+$('nDate').addEventListener('change', loadInfo);
+$('nPeople').addEventListener('input', paintNew);
+function saveNew(force) {
+ var d = { kind: S.nKind, date: $('nDate').value, time: $('nTime').value, people: parseInt($('nPeople').value, 10), name: $('nName').value.trim(), phone: $('nPhone').value.trim(), notes: $('nNotes').value.trim(), stato: $('nStato').value };
+ $('nSave').disabled = true;
+ google.script.run.withSuccessHandler(function (r) {
+  $('nSave').disabled = false;
+  if (r && r.ok) { toast('Salvata: ' + r.id); $('nName').value = ''; $('nPhone').value = ''; $('nNotes').value = ''; loadInfo(); return; }
+  if (r && r.full && confirm(r.msg + '\n\nSalvare lo stesso?')) return saveNew(true);
+  if (r && !r.full) toast(r.msg || 'Non salvata', true);
+ }).withFailureHandler(function (e) { $('nSave').disabled = false; toast(e.message || String(e), true); }).manualAdd(d, !!force);
+}
+$('nSave').addEventListener('click', function () { saveNew(false); });
+
+/* ---------- avvio ---------- */
+run('panelInit', [], function (r) {
+ S.today = r.today; S.date = r.today;
+ $('me').textContent = r.me + (r.wa ? '' : ', WhatsApp non collegato');
+ show('sera');
+});
+setInterval(function () { if (S.view === 'sera' && !document.hidden && $('sheet').hidden && pending <= 0 && S.date) loadNight(S.date); }, 60000);
+</script>
+</body>
+</html>
+`;
 
 /* ------------------------------ CHECK-IN ------------------------------ */
 
