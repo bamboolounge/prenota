@@ -52,6 +52,9 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .next b{font:italic 500 18px/1.2 var(--serif);color:var(--ivory)}
 .cta{display:block;width:100%;min-height:56px;border:0;border-radius:4px;background:var(--ivory);color:var(--petrol);font:600 16px/1 var(--sans);letter-spacing:.02em}
 .cta:active{background:#E4D9C3}
+.cta2{display:block;width:100%;min-height:54px;margin-top:10px;border:1px solid rgba(244,234,214,.55);border-radius:4px;background:transparent;color:var(--ivory);font:600 16px/1 var(--sans);letter-spacing:.02em}
+.cta2:active{background:rgba(244,234,214,.08)}
+@media (hover:hover) and (pointer:fine){.cta2:hover{border-color:var(--ivory)}}
 .addr{margin:14px 0 0;font-size:13px;color:var(--lmut);text-align:center}
 
 /* ---------- testata dei passi ---------- */
@@ -193,6 +196,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  <div class="land-bot wrap">
   <p class="next" id="next" hidden></p>
   <button type="button" class="cta" id="start" data-t="cta">Prenota un tavolo</button>
+  <button type="button" class="cta2" id="startList" data-t="ctaList">Mettiti in lista</button>
   <p class="addr" data-t="addr">Via Alfredo Testoni 5/A, Bologna. Aperti da mercoledì a domenica.</p>
  </div>
 </section>
@@ -228,6 +232,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
     <button type="button" id="plus" aria-label="+1">+</button>
    </div>
    <p class="note" id="bigGroup" hidden></p>
+   <p class="err" id="e-ppl"></p>
    <button type="button" class="go" id="go2" data-t="next">Avanti</button>
   </section>
 
@@ -250,14 +255,14 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <p class="err" id="e-phone"></p>
    <label class="f"><span data-t="email">Email</span><input type="email" id="email" autocomplete="email" autocapitalize="none" autocorrect="off" maxlength="120" enterkeyhint="next"></label>
    <p class="err" id="e-email"></p>
-   <label class="f"><span data-t="occ">Occasione</span><select id="occ"></select></label>
-   <label class="f"><span data-t="notes">Richieste particolari</span><textarea id="notes" maxlength="500"></textarea></label>
+   <label class="f" id="occBox"><span data-t="occ">Occasione</span><select id="occ"></select></label>
+   <label class="f"><span id="notesL" data-t="notes">Richieste particolari</span><textarea id="notes" maxlength="500"></textarea></label>
    <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
    <label class="ck"><input type="checkbox" id="privacy" required><span data-t-html="privacy">Ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.</span></label>
    <p class="err" id="e-privacy"></p>
    <label class="ck"><input type="checkbox" id="mkt"><span data-t="mkt">Voglio ricevere via email le serate e gli eventi di Bamboo (facoltativo).</span></label>
    <button class="go" id="send" type="submit" data-t="send">Invia richiesta</button>
-   <p class="fine" data-t="fine">Si avvisa la gentile clientela che l'invio del modulo non garantisce il tavolo: la prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.</p>
+   <p class="fine" id="fine" data-t="fine">Si avvisa la gentile clientela che l'invio del modulo non garantisce il tavolo: la prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.</p>
    <p class="err" id="e-send" role="alert"></p>
   </section>
  </form>
@@ -272,7 +277,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <div class="t-cut" aria-hidden="true"></div>
    <div class="t-code"><span data-t="code">Codice</span><b id="code"></b><button type="button" id="copy" data-t="copy">Copia</button></div>
   </div>
-  <p class="status" data-t="okP">Ti scriviamo su WhatsApp per confermare il tavolo: mostra la conferma all'ingresso.</p>
+  <p class="status" id="okP" data-t="okP">Ti scriviamo su WhatsApp per confermare il tavolo: mostra la conferma all'ingresso.</p>
   <p class="demo" id="demo" hidden data-t="demo">Modalità prova: il collegamento al gestionale non è ancora attivo, la richiesta NON è stata salvata.</p>
   <div class="acts">
    <a class="wa" id="waBtn" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg><span data-t="waBtn">Scrivici su WhatsApp</span></a>
@@ -293,14 +298,16 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyup0K-Ax47_W6V7t8PPlKfhcSndTQp_Dv0ziS3rJmuCmx7FhwI0ik1_knVBswGGTTM/exec';     /* URL della web app Apps Script (finisce con /exec). Vuoto = modalità prova */
 const HERO_MEDIA = '';               /* foto o video del locale per la copertina, es. 'img/bamboo.jpg' o 'img/bamboo.mp4'. Vuoto = solo logo */
 const OPEN_DAYS = [0,3,4,5,6];       /* serate aperte: 0=dom 1=lun 2=mar 3=mer 4=gio 5=ven 6=sab (lun e mar chiusi) */
-const TIMES = ['19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30','23:00','23:30','00:00','00:30'];
-const SAME_DAY_UNTIL = '21:00';      /* oltre quest'ora non si prenota per la sera stessa */
+const TIMES = ['19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30','23:00','23:30','00:00'];   /* ultimo arrivo mezzanotte: dopo stop tavoli */
+const SAME_DAY_UNTIL = '21:00';      /* tavoli: oltre quest'ora non si prenota per la sera stessa */
+const LIST_SAME_DAY_UNTIL = '23:30'; /* lista dopo cena: per stasera si può chiedere fino a quest'ora, allineato a Code.gs */
 const DAYS_SHOWN = 8;                /* serate visibili subito */
 const DAYS_MORE = 21;                /* serate visibili dopo "Altre date" */
 const MAX_AHEAD_DAYS = 90;
-const CAPACITY = 70;                 /* coperti massimi nello stesso momento, allineato a Code.gs */
-const HOLD_H = 2;                    /* ore per cui il tavolo resta vostro, allineato a HOLD_MIN di Code.gs */
-const MAX_PEOPLE = 70;               /* allineato a Code.gs */
+const CAPACITY = 60;                 /* coperti massimi ai tavoli nello stesso momento, allineato a Code.gs */
+const HOLD_MIN = 90;                 /* minuti per cui il tavolo resta vostro, allineato a Code.gs */
+const MAX_PEOPLE = 60;               /* tavoli, allineato a Code.gs */
+const NIGHT_MAX = 180;               /* persone massime per serata, tavoli + lista insieme: poi sold out per entrambi. Allineato a Code.gs */
 const BIG_GROUP = 20;                /* da qui in su: si prenota lo stesso, ma consigliamo di contattarci */
 const CLOSED = [];                   /* date chiuse, es. ['2026-12-24'] */
 const CONTACT_WA = '393716609596';   /* WhatsApp del locale (solo cifre, con 39) */
@@ -327,8 +334,15 @@ const T = {
   waMsg:(id,d)=>`Ciao! Ho appena inviato una richiesta di prenotazione per ${d}. Codice ${id}.`,
   eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi: scegline un\'altra.',eDateRange:'Questa data non è prenotabile.',eTime:'Scegli a che ora arrivate.',eName:'Scrivi nome e cognome.',ePhone:'Scrivi il numero con il prefisso, per esempio +39 333 123 4567.',ePhoneVenue:'Questo è il numero del locale: scrivi il tuo cellulare.',eEmail:'Controlla l\'email: manca qualcosa.',ePrivacy:'Per gestire la prenotazione serve il consenso.',eMkt:'Per ricevere le serate via email scrivi il tuo indirizzo email.',
   eSend:'La richiesta non è partita. Riprova tra un attimo o scrivici su WhatsApp.',eDup:id=>`Hai già una richiesta per quella serata (codice ${id}). Per cambiarla scrivici su WhatsApp.`,eLimit:'Oggi da questo numero sono arrivate troppe richieste. Scrivici su WhatsApp.',eSrv:'Qualche dato non torna: controlla il modulo.',
-  full:'Completo',hold:h=>`Il tavolo resta vostro per ${h} ore dall'orario che scegliete.`,noSlots:n=>`Per ${n} ${n===1?'persona':'persone'} quella sera è tutto pieno. Prova un'altra serata o scrivici`,
-  eFull:'Nel frattempo quell\'orario si è riempito: scegline un altro.',eDateFull:'Quella sera siamo al completo: scegline un\'altra.',eTimeGone:'Quell\'orario non è più prenotabile: scegline un altro.',eDateExt:ev=>`Quella sera c'è ${ev}, organizzata da altri: non prendiamo prenotazioni. Scegli un'altra serata.`,eDateNo:'Quella sera non si prenota da qui: scegline un\'altra.',
+  full:'Sold out',hold:m=>`Il tavolo resta vostro per ${m===90?"un'ora e mezza":m%60?m+' minuti':m/60+(m===60?' ora':' ore')} dall'orario che scegliete.`,
+  ctaList:'Mettiti in lista',stepsL:['Serata','Ospiti','Dati'],s1L:'Lista dopo cena: scegli la serata',notesL:'Note',pickList:'in lista dopo cena',
+  fineL:"La richiesta non garantisce l'ingresso: sei in lista solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
+  okPL:"Ti scriviamo su WhatsApp per confermarti in lista: mostra la conferma all'ingresso.",
+  metaL:(n,name)=>`Lista dopo cena, ${n} ${n===1?'persona':'persone'}, a nome ${name}`,
+  waMsgL:(id,d)=>`Ciao! Ho appena chiesto di entrare in lista per ${d}. Codice ${id}.`,
+  listLeft:n=>`Per quella serata ${n===1?'resta 1 posto':`restano ${n} posti`}.`,
+  eListFull:n=>n>0?`Nel frattempo la serata si è quasi riempita: ${n===1?'resta 1 posto':`restano ${n} posti`}.`:"Nel frattempo quella serata è andata sold out: scegline un'altra.",noSlots:n=>`Per ${n} ${n===1?'persona':'persone'} quella sera è tutto pieno. Prova un'altra serata o scrivici`,
+  eFull:'Nel frattempo quell\'orario si è riempito: scegline un altro.',eDateFull:'Quella sera è sold out: scegline un\'altra.',eTimeGone:'Quell\'orario non è più prenotabile: scegline un altro.',eDateExt:ev=>`Quella sera c'è ${ev}, organizzata da altri: non prendiamo prenotazioni. Scegli un'altra serata.`,eDateNo:'Quella sera non si prenota da qui: scegline un\'altra.',
   locale:'it-IT'},
  en:{cta:'Book a table',addr:'Via Alfredo Testoni 5/A, Bologna. Open Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
   steps:['Night','Guests','Time','Details'],s1:'Pick a night',s2:'How many of you',s3:'What time are you arriving',s4:'Your details',next:'Next',back:'Back',
@@ -348,8 +362,15 @@ const T = {
   waMsg:(id,d)=>`Hi! I just sent a booking request for ${d}. Code ${id}.`,
   eDate:'Pick a night.',eDateClosed:'We are closed that night: pick another one.',eDateRange:'This date cannot be booked.',eTime:'Pick your arrival time.',eName:'Enter your full name.',ePhone:'Enter the number with the country code, e.g. +39 333 123 4567.',ePhoneVenue:'That is the venue number: enter your own mobile.',eEmail:'Check the email address: something is missing.',ePrivacy:'We need your consent to handle the booking.',eMkt:'To get our nights by email, enter your email address.',
   eSend:'The request did not go through. Try again in a moment or message us on WhatsApp.',eDup:id=>`You already have a request for that night (code ${id}). Message us on WhatsApp to change it.`,eLimit:'Too many requests from this number today. Message us on WhatsApp.',eSrv:'Some details do not add up: check the form.',
-  full:'Full',hold:h=>`The table is yours for ${h} hours from the time you pick.`,noSlots:n=>`That night is fully booked for ${n} ${n===1?'person':'people'}. Try another night or message us`,
-  eFull:'That time just filled up: pick another one.',eDateFull:'That night is fully booked: pick another one.',eTimeGone:'That time can no longer be booked: pick another one.',eDateExt:ev=>`That night is ${ev}, run by another organiser: we do not take bookings. Pick another night.`,eDateNo:'That night cannot be booked here: pick another one.',
+  full:'Sold out',hold:m=>`The table is yours for ${m===90?'an hour and a half':m%60?m+' minutes':m/60+(m===60?' hour':' hours')} from the time you pick.`,
+  ctaList:'Join the list',stepsL:['Night','Guests','Details'],s1L:'After-dinner list: pick a night',notesL:'Notes',pickList:'on the after-dinner list',
+  fineL:'Sending this form does not guarantee entry: you are on the list only once we confirm it on WhatsApp — please show the confirmation at the door.',
+  okPL:'We will message you on WhatsApp to confirm you on the list: show the confirmation at the door.',
+  metaL:(n,name)=>`After-dinner list, ${n} ${n===1?'person':'people'}, under ${name}`,
+  waMsgL:(id,d)=>`Hi! I just asked to join the list for ${d}. Code ${id}.`,
+  listLeft:n=>`Only ${n} ${n===1?'spot':'spots'} left that night.`,
+  eListFull:n=>n>0?`That night has nearly filled up: ${n} ${n===1?'spot':'spots'} left.`:'That night just sold out: pick another one.',noSlots:n=>`That night is fully booked for ${n} ${n===1?'person':'people'}. Try another night or message us`,
+  eFull:'That time just filled up: pick another one.',eDateFull:'That night is sold out: pick another one.',eTimeGone:'That time can no longer be booked: pick another one.',eDateExt:ev=>`That night is ${ev}, run by another organiser: we do not take bookings. Pick another night.`,eDateNo:'That night cannot be booked here: pick another one.',
   locale:'en-GB'}
 };
 const OCC_KEYS = ['','compleanno','anniversario','addio','lavoro','altro'];
@@ -366,8 +387,9 @@ const t0 = Date.now();
 
 let lang = 'it';
 try { lang = localStorage.getItem('bamboo-lang') || ((navigator.language||'it').toLowerCase().startsWith('it') ? 'it' : 'en'); } catch(e) {}
-const st = {date:'', time:'', people:2, step:0};   /* step 0 = copertina */
-let EVENTS = {}, AVAIL = {}, availAt = 0, showMore = false;
+const st = {date:'', time:'', people:2, step:0, mode:'table'};   /* step 0 = copertina; mode: 'table' tavolo, 'list' lista dopo cena */
+let EVENTS = {}, AVAIL = {}, LIST = {}, availAt = 0, showMore = false;
+const isList = () => st.mode === 'list';
 
 const tidy = s => /[a-zà-ù]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s(\-\/])([a-zà-ù])/g, (m,a,b) => a + b.toUpperCase());
 const rename = n => RENAME[n.trim().toLowerCase()] || n;
@@ -375,17 +397,17 @@ const evOf = s => { const e = EVENTS[s]; if (!e) return null; return {name: (e.n
 const evText = s => { const e = evOf(s); return e ? (e.name || e.note) : ''; };
 
 function nowRome(){ return new Date(new Date().toLocaleString('en-US', {timeZone:'Europe/Rome'})); }
-function firstNight(){
+function firstNight(mode){
  const n = nowRome(), d = new Date(n.getFullYear(), n.getMonth(), n.getDate());
  if (n.getHours() < 6) return d;
- const [h,m] = SAME_DAY_UNTIL.split(':').map(Number);
+ const [h,m] = ((mode || st.mode) === 'list' ? LIST_SAME_DAY_UNTIL : SAME_DAY_UNTIL).split(':').map(Number);
  if (n.getHours()*60+n.getMinutes() >= h*60+m) d.setDate(d.getDate()+1);
  return d;
 }
 const extNight = s => { const e = EVENTS[s]; return !!e && (e.n||[]).some(n => NO_BOOKING_EVENTS.some(k => String(n).toLowerCase().includes(k))); };
 function isOpen(d){ return OPEN_DAYS.includes(d.getDay()) && !CLOSED.includes(iso(d)) && !extNight(iso(d)); }
-function nights(count){
- const out = [], d = firstNight();
+function nights(count, mode){
+ const out = [], d = firstNight(mode);
  for (let i=0; out.length < count && i < MAX_AHEAD_DAYS; i++, d.setDate(d.getDate()+1)) if (isOpen(d)) out.push(new Date(d));
  return out;
 }
@@ -400,23 +422,25 @@ function slotsFor(date){                         /* stasera niente orari già pa
  const lim = n.getHours()*60 + n.getMinutes() + 30;
  return TIMES.filter(tm => ordOf(tm) >= lim);
 }
-const freeAt = (d, tm) => { const m = AVAIL[d]; return m && m[tm] != null ? m[tm] : CAPACITY; };
-const dateFull = d => slotsFor(d).every(tm => freeAt(d, tm) < 1);
-function setAvail(a, at){
- const before = JSON.stringify(AVAIL);
- AVAIL = a || {}; availAt = at || Date.now();
- if (JSON.stringify(AVAIL) === before) return;
+const listFree = d => LIST[d] != null ? LIST[d] : NIGHT_MAX;      /* posti rimasti nella serata, tavoli + lista */
+const freeAt = (d, tm) => { const m = AVAIL[d]; return Math.min(m && m[tm] != null ? m[tm] : CAPACITY, listFree(d)); };
+const dateFull = d => isList() ? listFree(d) < 1 : slotsFor(d).every(tm => freeAt(d, tm) < 1);
+function setAvail(a, l, at){
+ const before = JSON.stringify([AVAIL, LIST]);
+ AVAIL = a || {}; LIST = l || {}; availAt = at || Date.now();
+ if (JSON.stringify([AVAIL, LIST]) === before) return;
  renderDates();
+ if (st.step === 2) renderPeople();
  if (st.step === 3) renderTimes();
 }
 async function refreshAvail(){
  if (!ENDPOINT || Date.now() - availAt < 15e3) return;
- try { const j = await (await fetch(ENDPOINT + '?avail=1')).json(); if (j && j.ok && j.avail) setAvail(j.avail); } catch(e) { /* resta l'ultimo dato: il server ricontrolla all'invio */ }
+ try { const j = await (await fetch(ENDPOINT + '?avail=1')).json(); if (j && j.ok && j.avail) setAvail(j.avail, j.list); } catch(e) { /* resta l'ultimo dato: il server ricontrolla all'invio */ }
 }
 
 /* ---------- copertina ---------- */
 function renderLanding(){
- const t = T[lang], first = nights(1)[0];
+ const t = T[lang], first = nights(1, 'list')[0];
  if (!first) { $('next').hidden = true; return; }
  const v = iso(first), ev = evText(v), diff = relDiff(first);
  const when = diff === 0 ? t.tonight : diff === 1 ? t.tomorrowCap : cap(first.toLocaleDateString(t.locale,{weekday:'long', day:'numeric'}));
@@ -431,24 +455,40 @@ if (HERO_MEDIA) {
 }
 
 /* ---------- passi ---------- */
-const MAX_STEP = () => st.date ? (st.time ? 4 : 3) : 1;
+const MAX_STEP = () => st.date ? (isList() || st.time ? 4 : 3) : 1;
+const STEPS = () => isList() ? [1,2,4] : [1,2,3,4];       /* la lista salta l'orario */
 function renderSteps(){
- const t = T[lang];
- $('steps').innerHTML = t.steps.map((s,i) => {
-  const n = i+1, cur = n === st.step, ok = n < st.step || (n <= MAX_STEP() && n !== st.step);
-  return `<li><button type="button" data-go="${n}" ${cur ? 'aria-current="step"' : ''} class="${ok ? 'ok' : ''}" ${n > MAX_STEP() ? 'disabled' : ''}><span>${pad(n)}</span>${esc(s)}</button></li>`;
+ const t = T[lang], names = isList() ? t.stepsL : t.steps, ids = STEPS();
+ $('steps').innerHTML = ids.map((n,i) => {
+  const cur = n === st.step, ok = n < st.step || (n <= MAX_STEP() && n !== st.step);
+  return `<li><button type="button" data-go="${n}" ${cur ? 'aria-current="step"' : ''} class="${ok ? 'ok' : ''}" ${n > MAX_STEP() ? 'disabled' : ''}><span>${pad(i+1)}</span>${esc(names[i])}</button></li>`;
  }).join('');
- $('progFill').style.width = (st.step / 4 * 100) + '%';
+ $('progFill').style.width = ((ids.indexOf(st.step) + 1) / ids.length * 100) + '%';
+}
+function renderMode(){                       /* testi che cambiano tra tavolo e lista */
+ const t = T[lang], l = isList();
+ $('h1s').textContent = l ? t.s1L : t.s1;
+ $('occBox').hidden = l;
+ $('notesL').textContent = l ? t.notesL : t.notes;
+ $('fine').textContent = l ? t.fineL : t.fine;
+ $('okP').textContent = (last && last.kind === 'list') ? t.okPL : t.okP;
+ document.title = 'Bamboo Lounge · ' + (l && st.step ? t.ctaList : t.cta);
+}
+function setMode(m){
+ if (st.mode === m) return;
+ st.mode = m; st.date = ''; st.time = ''; showMore = false;
+ renderMode(); renderDates(); renderPeople();
 }
 function renderPicks(){
  const t = T[lang];
  const d = st.date ? t.pickDate(esc(longDate(st.date)), esc(evText(st.date))) : '';
  $('pick2').innerHTML = d;
  $('pick3').innerHTML = d ? `${d}. ${esc(t.pickPpl(st.people))}` : '';
- $('pick4').innerHTML = d && st.time ? `${d}. ${esc(t.pickPpl(st.people))} ${esc(t.pickTime(st.time))}` : '';
+ $('pick4').innerHTML = d && isList() ? `${d}. ${esc(t.pickPpl(st.people))} ${esc(t.pickList)}` : d && st.time ? `${d}. ${esc(t.pickPpl(st.people))} ${esc(t.pickTime(st.time))}` : '';
 }
 function show(step, opts = {}){
  const prev = st.step;
+ if (isList() && step === 3) step = prev > 3 ? 2 : 4;    /* la lista non ha l'orario */
  st.step = step;
  $('land').hidden = step !== 0;
  document.querySelector('meta[name=theme-color]').content = step === 0 ? '#0E4552' : '#F7F0E2';
@@ -460,7 +500,8 @@ function show(step, opts = {}){
   if (on && prev && prev !== step) { void s.offsetWidth; s.classList.add(step > prev ? 'in' : 'back-in'); }
  });
  $('done').hidden = true; $('f').hidden = step === 0;
- renderSteps(); renderPicks();
+ renderSteps(); renderPicks(); renderMode();
+ if (step === 2) { renderPeople(); refreshAvail(); }
  if (step === 3) { renderTimes(); refreshAvail(); }
  if (!opts.fromHistory) history.pushState({step}, '', step ? '#' + step : location.pathname + location.search);
  window.scrollTo(0, 0);
@@ -472,7 +513,8 @@ window.addEventListener('popstate', e => {
  const s = e.state && typeof e.state.step === 'number' ? e.state.step : 0;
  show(Math.min(s, MAX_STEP()), {fromHistory:true});
 });
-$('start').addEventListener('click', () => show(1));
+$('start').addEventListener('click', () => { setMode('table'); show(1); });
+$('startList').addEventListener('click', () => { setMode('list'); show(1); });
 $('back').addEventListener('click', () => history.back());
 $('steps').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b && !b.disabled) show(+b.dataset.go); });
 
@@ -516,21 +558,24 @@ $('otherDate').addEventListener('change', e => {
 });
 
 /* ---------- 2. ospiti ---------- */
+const maxPpl = () => isList() ? Math.max(1, Math.min(NIGHT_MAX, st.date ? listFree(st.date) : NIGHT_MAX)) : MAX_PEOPLE;
 function renderPeople(){
- const t = T[lang];
+ const t = T[lang], max = maxPpl();
+ if (st.people > max) st.people = max;
  if (document.activeElement !== $('pp')) $('pp').value = st.people;
  $('ppU').textContent = st.people === 1 ? t.ppl1 : t.ppl;
  $('minus').disabled = st.people <= 1;
- $('plus').disabled = st.people >= MAX_PEOPLE;
- const b = $('bigGroup');
- b.hidden = st.people < BIG_GROUP;
- b.innerHTML = esc(t.big(BIG_GROUP)) + (CONTACT_WA ? ` <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">${esc(t.bigWa)}</a>` : '') + '.';
+ $('plus').disabled = st.people >= max;
+ const b = $('bigGroup'), left = isList() && st.date && listFree(st.date) < NIGHT_MAX && st.people >= max;
+ b.hidden = isList() ? !left : st.people < BIG_GROUP;
+ b.innerHTML = isList() ? (left ? esc(t.listLeft(listFree(st.date))) : '')
+  : esc(t.big(BIG_GROUP)) + (CONTACT_WA ? ` <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">${esc(t.bigWa)}</a>` : '') + '.';
 }
-$('minus').addEventListener('click', () => { st.people = Math.max(1, st.people-1); renderPeople(); });
-$('plus').addEventListener('click', () => { st.people = Math.min(MAX_PEOPLE, st.people+1); renderPeople(); });
-$('pp').addEventListener('input', e => { const n = parseInt(e.target.value, 10); if (n >= 1) { st.people = Math.min(MAX_PEOPLE, n); renderPeople(); } });
+$('minus').addEventListener('click', () => { st.people = Math.max(1, st.people-1); err('ppl',''); renderPeople(); });
+$('plus').addEventListener('click', () => { st.people = Math.min(maxPpl(), st.people+1); err('ppl',''); renderPeople(); });
+$('pp').addEventListener('input', e => { const n = parseInt(e.target.value, 10); if (n >= 1) { st.people = Math.min(maxPpl(), n); renderPeople(); } });
 $('pp').addEventListener('blur', () => { $('pp').value = st.people; });
-$('go2').addEventListener('click', () => show(3));
+$('go2').addEventListener('click', () => show(isList() ? 4 : 3));
 
 /* ---------- 3. orario ---------- */
 function renderTimes(){
@@ -541,7 +586,7 @@ function renderTimes(){
  const none = !!st.date && list.every(full);
  $('noSlots').hidden = !none;
  $('noSlots').innerHTML = none ? esc(t.noSlots(st.people)) + (CONTACT_WA ? ` <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">${esc(t.bigWa)}</a>` : '') + '.' : '';
- $('hold').textContent = t.hold(HOLD_H);
+ $('hold').textContent = t.hold(HOLD_MIN);
  $('hold').hidden = none;
 }
 $('times').addEventListener('click', e => {
@@ -579,7 +624,7 @@ function normPhone(raw){
 function validate(){
  const t = T[lang];
  if (checkDate(st.date)) { show(1); err('date', checkDate(st.date)); return false; }
- if (!st.time) { show(3); err('time', t.eTime); return false; }
+ if (!isList() && !st.time) { show(3); err('time', t.eTime); return false; }
  let first = null;
  const fail = (k, m, el) => { err(k, m); if (m && !first) first = el; };
  fail('name', $('name').value.trim().length >= 2 ? '' : t.eName, $('name'));
@@ -609,13 +654,12 @@ function render(){
  $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
  $$('[data-t]').forEach(el => { const v = t[el.dataset.t]; if (typeof v === 'string') el.textContent = v; });
  $$('[data-t-html]').forEach(el => { el.innerHTML = t[el.dataset.tHtml]; });
- document.title = 'Bamboo Lounge · ' + t.cta;
  $('back').setAttribute('aria-label', t.back);
  const occ = $('occ').value;
  $('occ').innerHTML = t.occs.map((o,i) => `<option value="${OCC_KEYS[i]}">${esc(o)}</option>`).join('');
  $('occ').value = occ;
  $$('.waFoot').forEach(el => el.innerHTML = CONTACT_WA ? `, <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">WhatsApp</a>` : '');
- renderLanding(); renderDates(); renderTimes(); renderPeople(); renderSaved(); renderSteps(); renderPicks();
+ renderLanding(); renderDates(); renderTimes(); renderPeople(); renderSaved(); renderSteps(); renderPicks(); renderMode();
  if (!$('done').hidden) renderDone();
 }
 $$('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; try { localStorage.setItem('bamboo-lang', lang); } catch(e) {} render(); }));
@@ -625,14 +669,14 @@ async function loadEvents(){
  if (!ENDPOINT) return;
  try {
   const c = JSON.parse(sessionStorage.getItem('bamboo-events') || 'null');
-  if (c && Date.now() - c.at < 6e4) { EVENTS = c.ev; setAvail(c.av, c.at); renderLanding(); renderDates(); renderPicks(); return; }
+  if (c && Date.now() - c.at < 6e4) { EVENTS = c.ev; setAvail(c.av, c.ls, c.at); renderLanding(); renderDates(); renderPicks(); return; }
  } catch(e) {}
  try {
   const j = await (await fetch(ENDPOINT + '?events=1')).json();
   if (j && j.ok && j.events) {
    EVENTS = j.events;
-   setAvail(j.avail || {});
-   try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), ev:EVENTS, av:AVAIL})); } catch(e) {}
+   setAvail(j.avail || {}, j.list || {});
+   try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), ev:EVENTS, av:AVAIL, ls:LIST})); } catch(e) {}
    renderLanding(); renderDates(); renderPicks();
   }
  } catch(e) { /* senza eventi la pagina funziona uguale */ }
@@ -642,12 +686,13 @@ async function loadEvents(){
 let last = null;
 function renderDone(){
  if (!last) return;
- const t = T[lang];
+ const t = T[lang], l = last.kind === 'list';
  $('tDate').textContent = longDate(last.date);
  $('tEv').textContent = evText(last.date) || t.noEvent;
- $('tMeta').textContent = t.meta(last.time, last.people, last.name);
+ $('tMeta').textContent = l ? t.metaL(last.people, last.name) : t.meta(last.time, last.people, last.name);
+ $('okP').textContent = l ? t.okPL : t.okP;
  $('waBtn').hidden = !CONTACT_WA;
- $('waBtn').href = `https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(t.waMsg($('code').textContent, longDate(last.date) + ', ' + last.time))}`;
+ $('waBtn').href = `https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(l ? t.waMsgL($('code').textContent, longDate(last.date)) : t.waMsg($('code').textContent, longDate(last.date) + ', ' + last.time))}`;
 }
 $('copy').addEventListener('click', async () => {
  try { await navigator.clipboard.writeText($('code').textContent); $('copy').textContent = T[lang].copied; setTimeout(() => $('copy').textContent = T[lang].copy, 1600); } catch(e) {}
@@ -660,20 +705,28 @@ $('f').addEventListener('submit', async e => {
  $('e-send').textContent = '';
  if (!validate()) return;
  const t = T[lang];
- const data = {v:4, date:st.date, time:st.time, people:st.people, type:'', name:$('name').value.trim(), phone:normPhone($('phone').value),
-  email:$('email').value.trim(), occasion:$('occ').value, notes:$('notes').value.trim(), lang, privacy:true, marketing:$('mkt').checked,
+ const data = {v:5, kind:st.mode, date:st.date, time:isList() ? '' : st.time, people:st.people, type:'', name:$('name').value.trim(), phone:normPhone($('phone').value),
+  email:$('email').value.trim(), occasion:isList() ? '' : $('occ').value, notes:$('notes').value.trim(), lang, privacy:true, marketing:$('mkt').checked,
   hp:$('website').value, ms:Date.now()-t0};
  const btn = $('send'); busy = true; btn.setAttribute('aria-busy','true'); btn.textContent = t.sending;
  try {
   let res;
   if (!ENDPOINT) { await new Promise(r => setTimeout(r, 600)); res = {ok:true, id:'DEMO', demo:true}; }
   else res = await (await fetch(ENDPOINT, {method:'POST', body:JSON.stringify(data)})).json();   /* text/plain: nessun preflight CORS */
-  if (!res.ok && (res.error === 'full' || (res.error === 'invalid' && res.field === 'time'))) {   /* orario riempito o passato nel frattempo: si torna agli orari aggiornati */
+  if (!res.ok && isList() && res.error === 'full') {      /* lista riempita nel frattempo: si torna alle persone o alle serate */
+   const n = res.listFree || 0;
+   LIST = {...LIST, [st.date]: n}; availAt = Date.now(); renderDates();
+   if (n > 0) { st.people = Math.min(st.people, n); show(2); err('ppl', t.eListFull(n)); }
+   else { show(1); err('date', t.eListFull(0)); }
+   return;
+  }
+  if (!res.ok && !isList() && (res.error === 'full' || (res.error === 'invalid' && res.field === 'time'))) {   /* orario riempito o passato nel frattempo: si torna agli orari aggiornati */
    if (res.free) { AVAIL = {...AVAIL, [st.date]: res.free}; availAt = Date.now(); renderDates(); }
    st.time = ''; show(3); err('time', res.error === 'full' ? t.eFull : t.eTimeGone); return;
   }
   if (!res.ok) { sendErr(res.error === 'dup' ? t.eDup(res.id) : res.error === 'limit' ? t.eLimit : res.error === 'invalid' ? (res.field === 'phone' ? t.ePhone : res.field === 'date' ? t.eDateNo : t.eSrv) : t.eSend); return; }
   last = data;
+  LIST = {...LIST, [st.date]: Math.max(0, listFree(st.date) - st.people)};   /* tavolo o lista, il posto nella serata è preso */
   store.set('bamboo-guest', {name:data.name, phone:$('phone').value.trim(), email:data.email});
   $('code').textContent = res.id;
   $('demo').hidden = !res.demo;
