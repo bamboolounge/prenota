@@ -7,6 +7,12 @@
  */
 
 /* ======================= CONFIGURAZIONE ======================= */
+/* Il link pubblico e il pannello sono due distribuzioni della stessa app, ognuna ferma su una sua versione.
+ * Il codice salvato resta sempre 'pubblico': il link dei clienti non conosce il pannello (?p=pannello risponde come
+ * un indirizzo qualsiasi). Solo per creare la versione della distribuzione "Pannello" si mette 'pannello', si
+ * distribuisce e si rimette 'pubblico'. Quella distribuzione mostra soltanto il pannello e non accetta prenotazioni. */
+const SURFACE = 'pubblico';
+
 const CFG = {
   TZ: 'Europe/Rome',
   NOTIFY_TO: '',              // mail che ricevono ogni nuova richiesta, separate da virgola. Vuoto = proprietario del foglio
@@ -63,7 +69,7 @@ const OCC = { compleanno: 'Compleanno', anniversario: 'Anniversario', addio: 'Ad
 
 function doGet(e) {
   const q = (e && e.parameter) || {};
-  if (q.p === 'pannello') return panelPage_();
+  if (SURFACE === 'pannello') return panelPage_();             // distribuzione interna: solo il pannello
   if (q.confirm) { try { return json_(confirm_(q.confirm)); } catch (err) { console.error('conferma', err); return json_({ ok: false, error: 'server' }); } }
   if (q.events) return json_({ ok: true, events: events_(), cal: calPublicSafe_(), verify: !!waCfg_(), vmin: CFG.VERIFY_MIN, avail: availSafe_(), list: listAvailSafe_() });
   if (q.avail) return json_({ ok: true, avail: availSafe_(), list: listAvailSafe_() });
@@ -71,6 +77,7 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  if (SURFACE === 'pannello') return json_({ ok: false, error: 'server' });   // dal pannello niente prenotazioni via POST
   try {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (d.hp || (typeof d.ms === 'number' && d.ms < CFG.MIN_FILL_MS)) return json_({ ok: true, id: fakeId_() }); // bot: finto ok
@@ -1712,8 +1719,8 @@ paint(); load();
 }
 
 /* ============================ PANNELLO WEB ============================ *
- * Seconda distribuzione della stessa app web: "Esegui come: utente che accede", "Chi ha accesso: chiunque abbia
- * un account Google". Link: .../exec?p=pannello. Entrano il proprietario e gli indirizzi in ADMINS
+ * Distribuzione a parte, ferma su una versione con SURFACE = 'pannello': "Esegui come: utente che accede", "Chi ha
+ * accesso: chiunque abbia un account Google". Link: il suo .../exec, senza parametri. Entrano il proprietario e gli indirizzi in ADMINS
  * (menu Bamboo > Pannello: soci autorizzati): la verifica in due passaggi è quella dell'account Google.
  * I soci devono avere il foglio condiviso in modifica. Le mail ai clienti partono dalla coda, con l'account del proprietario.
  */
@@ -1727,6 +1734,11 @@ function guard_() {
   const m = me_();
   if (!m || admins_().indexOf(m) < 0) throw new Error('Accesso non autorizzato' + (m ? ' per ' + m : ''));
   return m;
+}
+/** Funzioni del solo pannello: fuori dalla sua distribuzione non rispondono a nessuno. */
+function pguard_() {
+  if (SURFACE !== 'pannello') throw new Error('Accesso non autorizzato');
+  return guard_();
 }
 /** La pagina del pannello si costruisce solo per chi è autorizzato: agli altri arriva un avviso, senza accesso alle funzioni. */
 function panelPage_() {
@@ -1744,7 +1756,7 @@ function panelAdmins() {
   const ui = SpreadsheetApp.getUi(), p = PropertiesService.getScriptProperties();
   if (!owner_()) p.setProperty('OWNER', Session.getEffectiveUser().getEmail());
   if (me_() && me_() !== owner_()) { ui.alert('Solo il proprietario del foglio può cambiare gli accessi.'); return; }
-  const url = p.getProperty('PANEL_URL') || '(link della distribuzione "Pannello" + ?p=pannello)';
+  const url = p.getProperty('PANEL_URL') || '(link della distribuzione "Pannello")';
   const a = ui.prompt('Soci autorizzati al pannello', 'Indirizzi Google separati da virgola (tu entri sempre).\n\nAttuali: ' + (p.getProperty('ADMINS') || 'nessuno') + '\n\nPannello: ' + url, ui.ButtonSet.OK_CANCEL);
   if (a.getSelectedButton() !== ui.Button.OK) return;
   const list = a.getResponseText().split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(x => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x));
@@ -1753,7 +1765,7 @@ function panelAdmins() {
 }
 
 function panelInit() {
-  const m = guard_();
+  const m = pguard_();
   return { me: m, today: todayNight_(), wa: !!waCfg_(), verifyMin: CFG.VERIFY_MIN };
 }
 const panelPub_ = b => ({ id: b.id, kind: b.list ? 'list' : 'table', date: b.date, time: b.time, people: b.people, name: b.name.replace(/^'/, ''),
@@ -1761,7 +1773,7 @@ const panelPub_ = b => ({ id: b.id, kind: b.list ? 'list' : 'table', date: b.dat
 
 /** Tutto della serata: impostazioni, contatori, tavoli e lista. */
 function panelNight(date) {
-  guard_();
+  pguard_();
   date = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? String(date) : todayNight_();
   let ev = {}; try { ev = events_(); } catch (e) { /* facoltativo */ }
   const nc = nightCfg_(date, null, ev), name = nc.ev || evName_(ev, date);
@@ -1777,7 +1789,7 @@ function panelNight(date) {
 
 /** Cambia lo stato (Confermata, Arrivati, Entrati, No-show, Annullata...). La mail al cliente, se serve, va in coda. */
 function panelSetStatus(id, st) {
-  const m = guard_();
+  const m = pguard_();
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   let date;
@@ -1796,7 +1808,7 @@ function panelSetStatus(id, st) {
 
 /** Ingresso: codice intero, ultime 3 lettere (stasera) o nome (stasera). */
 function panelFind(q) {
-  guard_();
+  pguard_();
   q = String(q || '').trim();
   if (q.length < 2) return [];
   const tn = todayNight_(), Q = q.toUpperCase().replace(/\s/g, ''), low = q.toLowerCase();
@@ -1809,7 +1821,7 @@ function panelFind(q) {
 
 /** Mese del calendario: come va ogni serata e quante persone ha già. */
 function panelMonth(ym) {
-  guard_();
+  pguard_();
   if (!/^\d{4}-\d{2}$/.test(String(ym || ''))) ym = todayNight_().slice(0, 7);
   const cal = calendar_(), pax = nightPax_();
   let ev = {}; try { ev = events_(); } catch (e) { /* facoltativo */ }
@@ -1824,7 +1836,7 @@ function panelMonth(ym) {
 
 /** Salva una serata del calendario. Tutto vuoto = torna alle impostazioni predefinite. */
 function panelSaveDay(o) {
-  const m = guard_();
+  const m = pguard_();
   o = o || {};
   const d = String(o.date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Data non valida');
