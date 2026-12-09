@@ -21,11 +21,16 @@ Staff → foglio "Serata" (vista della sera) → link "Conferma su WhatsApp" →
 7. Incolla l'URL in `index.html` → `const ENDPOINT = '...'` → commit. Da quel momento la pagina scrive nel foglio.
 8. Prova: funzione `testInsert` dall'editor, oppure una richiesta vera dalla pagina. Poi cancella la riga di test.
 
-**Quando modifichi `Code.gs`:** `Distribuisci > Gestisci distribuzioni > Modifica (matita) > Versione: Nuova versione`. Così l'URL resta lo stesso; con "Nuova distribuzione" l'URL cambia e va aggiornato nella pagina.
+**Quando modifichi `Code.gs`:** `Distribuisci > Gestisci distribuzioni >` distribuzione del link pubblico `> Modifica (matita) > Versione: Nuova versione`. Così l'URL resta lo stesso; con "Nuova distribuzione" l'URL cambia e va aggiornato nella pagina.
 
 ## Pannello dei soci
 
-Link: URL della distribuzione **Pannello** + `?p=pannello` (salvato anche in Proprietà script → `PANEL_URL`).
+Il pannello è uno strumento interno: **non si apre dal link pubblico**. Ha una distribuzione sua, ferma su una versione in cui `SURFACE = 'pannello'`; quella distribuzione mostra solo il pannello e non accetta prenotazioni. Il codice salvato resta sempre `SURFACE = 'pubblico'`, così il link dei clienti non lo conosce (`?p=pannello` risponde come un indirizzo qualsiasi e le funzioni del pannello rifiutano ogni chiamata).
+
+Per aggiornare il pannello: in `Code.gs` metti `SURFACE = 'pannello'` → salva → `Gestisci distribuzioni >` **Pannello** `> Modifica > Nuova versione` → rimetti `SURFACE = 'pubblico'` e salva. Mai distribuire il link pubblico con `'pannello'`.
+Distribuzione Pannello: Esegui come **Utente che accede all'applicazione web** · Chi ha accesso: **Chiunque abbia un account Google**.
+
+Link: URL `/exec` della distribuzione **Pannello**, senza parametri (salvato anche in Proprietà script → `PANEL_URL`). Al primo accesso Google chiede a ogni socio di autorizzare l'app (Avanzate → Vai a Bamboo Prenotazioni).
 Entrano il proprietario del foglio e gli indirizzi messi da menu **Bamboo → Pannello: soci autorizzati**, con il loro account Google (verifica in due passaggi di Google). I soci devono avere il foglio condiviso in modifica.
 
 - **Serata**: tavoli e lista della sera, contatori (picco coperti, totale serata su tetto, lista), tocca una riga per Arrivati / Entrati, Confermata, No-show, Annullata…
