@@ -23,6 +23,34 @@ Staff → foglio "Serata" (vista della sera) → link "Conferma su WhatsApp" →
 
 **Quando modifichi `Code.gs`:** `Distribuisci > Gestisci distribuzioni > Modifica (matita) > Versione: Nuova versione`. Così l'URL resta lo stesso; con "Nuova distribuzione" l'URL cambia e va aggiornato nella pagina.
 
+## Pannello dei soci
+
+Link: URL della distribuzione **Pannello** + `?p=pannello` (salvato anche in Proprietà script → `PANEL_URL`).
+Entrano il proprietario del foglio e gli indirizzi messi da menu **Bamboo → Pannello: soci autorizzati**, con il loro account Google (verifica in due passaggi di Google). I soci devono avere il foglio condiviso in modifica.
+
+- **Serata**: tavoli e lista della sera, contatori (picco coperti, totale serata su tetto, lista), tocca una riga per Arrivati / Entrati, Confermata, No-show, Annullata…
+- **Ingresso**: cerca per codice, ultime 3 lettere o nome di stasera e segna gli ingressi.
+- **Calendario**: per ogni serata Aperta, Solo tavoli, Solo lista o Chiusa, nome evento, coperti e tetto. Vuoto = predefinito (aperta da mercoledì a domenica, 60 coperti, 180 a serata). La pagina si aggiorna da sola.
+- **Nuova**: prenotazione o lista presa al telefono o alla porta (avvisa se si sfora, si può salvare lo stesso).
+
+Le mail ai clienti partite dal pannello escono dall'account del proprietario (coda svuotata ogni 5 minuti).
+
+## Conferma del cliente su WhatsApp
+
+Con WhatsApp collegato: il cliente invia la richiesta, gli arriva un messaggio WhatsApp con il pulsante **Conferma**; senza conferma entro 10 minuti la richiesta è **Scaduta** e i posti tornano liberi. Nessuno dello staff deve rispondere. Senza WhatsApp collegato si resta al flusso di prima (Da confermare, conferma a mano).
+
+Attivazione (una volta):
+1. Meta Business e app sviluppatore con il prodotto **WhatsApp** (developers.facebook.com). Numero: uno dedicato (SIM non usata su WhatsApp) oppure lo stesso del locale in coesistenza con l'app WhatsApp Business, se la procedura di registrazione lo offre.
+2. In WhatsApp Manager crea il modello **bamboo_conferma**, categoria *Utilità*, lingua *Italiano*:
+   - Testo: `Ciao {{1}}, abbiamo ricevuto la vostra richiesta al Bamboo Lounge per {{2}}, {{3}} persone. Codice {{4}}. Toccate Conferma entro 10 minuti: senza conferma la richiesta decade.`
+   - Pulsante URL, testo `Conferma`, URL dinamico `https://bamboolounge.github.io/prenota/?c={{1}}` (esempio: `B1212-K7Q.abcdefghijklmnop`).
+   - Facoltativo, stesso nome in *Inglese*: `Hi {{1}}, we received your request at Bamboo Lounge for {{2}}, {{3}} people. Code {{4}}. Tap Confirm within 10 minutes: without confirmation the request lapses.` (pulsante `Confirm`).
+3. Utente di sistema con token permanente (permesso `whatsapp_business_messaging`) e metodo di pagamento in WhatsApp Manager (circa 2,5 centesimi a messaggio in Italia).
+4. Apps Script → Impostazioni progetto → Proprietà script: `WA_TOKEN` (token), `WA_PHONE_ID` (ID del numero), `WA_NUMBER` (il numero, solo cifre, se diverso da quello del locale), `WA_LANGS` = `it,en` se c'è anche il modello inglese.
+5. Fatto: la pagina passa da sola al flusso con conferma. Per spegnerlo basta togliere `WA_TOKEN`.
+
+Freno: al massimo 60 messaggi all'ora (`WA_MAX_PER_HOUR`). L'informativa privacy deve citare WhatsApp (Meta) per i messaggi di conferma.
+
 ## Uso quotidiano
 
 - **Pagina**: in copertina due scelte, "Prenota un tavolo" (serata, ospiti, orario, dati) e "Mettiti in lista" per chi viene dopo cena senza tavolo (serata, ospiti, dati). Le serate piene compaiono come Sold out e non si possono scegliere.
@@ -39,15 +67,15 @@ Staff → foglio "Serata" (vista della sera) → link "Conferma su WhatsApp" →
 - **Filtri nel foglio**: si possono usare liberamente, lo script li toglie per un istante quando scrive o cancella righe e li rimette uguali.
 - Excel manuale: `File > Scarica > Microsoft Excel (.xlsx)`.
 
-Stati tavoli: Da confermare · Confermata · In attesa · Rifiutata · Annullata · Arrivati · No-show
-Stati lista: Da confermare · In lista · Rifiutata · Annullata · Entrati · No-show
+Stati tavoli: In verifica · Da confermare · Confermata · In attesa · Rifiutata · Annullata · Scaduta · Arrivati · No-show
+Stati lista: In verifica · Da confermare · In lista · Rifiutata · Annullata · Scaduta · Entrati · No-show
 
 ## Regole già attive
 
 - Serata = data della sera: quello che succede dopo mezzanotte di sabato appartiene alla serata di sabato.
 - Tavoli: arrivi dalle 19:00 alle 00:00, dopo mezzanotte stop tavoli. 60 coperti nello stesso momento, tavolo tenuto un'ora e mezza (`CAPACITY`, `HOLD_MIN`, `SLOTS` in `Code.gs`; `CAPACITY`, `HOLD_MIN`, `TIMES` nella pagina).
 - Tetto della serata: 180 persone tra tavoli e lista insieme (`NIGHT_MAX`, uguale in `Code.gs` e nella pagina). Raggiunto il tetto la serata è sold out per tutti e due; un tavolo si chiude anche prima se le fasce orarie sono piene.
-- Contano sui posti tutte le richieste attive, anche quelle da confermare. Liberano il posto: tavoli In attesa, Rifiutata, Annullata, No-show; lista Rifiutata, Annullata, No-show.
+- Contano sui posti tutte le richieste attive, anche quelle da confermare e quelle in verifica (per 10 minuti). Liberano il posto: tavoli In attesa, Rifiutata, Annullata, No-show; lista Rifiutata, Annullata, No-show.
 - Stessa sera: tavoli fino alle 21:00 (`SAME_DAY_UNTIL`, solo orari ad almeno 30 minuti), lista fino alle 23:30 (`LIST_SAME_DAY_UNTIL`).
 - Inserimento a mano dal menu: avvisa se si sfora e permette di salvare lo stesso (per chi entra alla porta).
 - Un numero può avere una sola richiesta attiva per serata (→ messaggio "hai già una richiesta").
