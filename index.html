@@ -447,7 +447,8 @@ const t0 = Date.now();
 let lang = 'it';
 try { lang = localStorage.getItem('bamboo-lang') || ((navigator.language||'it').toLowerCase().startsWith('it') ? 'it' : 'en'); } catch(e) {}
 const st = {date:'', time:'', people:2, step:0, mode:'table', guests:[]};   /* guests: persone 2..5 della lista */   /* step 0 = copertina; mode: 'table' tavolo, 'list' lista dopo cena */
-let EVENTS = {}, CAL = {}, AVAIL = {}, LIST = {}, availAt = 0, showMore = false, VERIFY = false, VMIN = 10;   /* CAL = calendario serate dal pannello */
+let EVENTS = {}, CAL = {}, AVAIL = {}, LIST = {}, availAt = 0, showMore = false, VERIFY = false, VMIN = 10;
+let NEWSRV = null;   /* true = il server conosce la colonna Ospiti; altrimenti gli ospiti viaggiano anche nelle note */   /* CAL = calendario serate dal pannello */
 const isList = () => st.mode === 'list';
 
 const tidy = s => /[a-zà-ù]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s(\-\/])([a-zà-ù])/g, (m,a,b) => a + b.toUpperCase());
@@ -785,14 +786,14 @@ async function loadEvents(){
  if (!ENDPOINT) return;
  try {
   const c = JSON.parse(sessionStorage.getItem('bamboo-events') || 'null');
-  if (c && Date.now() - c.at < 6e4) { EVENTS = c.ev; CAL = c.ca || {}; VERIFY = !!c.vf; VMIN = c.vm || VMIN; setAvail(c.av, c.ls, c.at); renderLanding(); renderDates(); renderPicks(); renderMode(); return; }
+  if (c && Date.now() - c.at < 6e4) { EVENTS = c.ev; NEWSRV = !!c.ns; CAL = c.ca || {}; VERIFY = !!c.vf; VMIN = c.vm || VMIN; setAvail(c.av, c.ls, c.at); renderLanding(); renderDates(); renderPicks(); renderMode(); return; }
  } catch(e) {}
  try {
   const j = await (await fetch(ENDPOINT + '?events=1')).json();
   if (j && j.ok && j.events) {
-   EVENTS = j.events; CAL = j.cal || {}; VERIFY = !!j.verify; VMIN = j.vmin || VMIN;
+   EVENTS = j.events; NEWSRV = 'cal' in j; CAL = j.cal || {}; VERIFY = !!j.verify; VMIN = j.vmin || VMIN;
    setAvail(j.avail || {}, j.list || {});
-   try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), ev:EVENTS, ca:CAL, vf:VERIFY, vm:VMIN, av:AVAIL, ls:LIST})); } catch(e) {}
+   try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), ev:EVENTS, ns:NEWSRV, ca:CAL, vf:VERIFY, vm:VMIN, av:AVAIL, ls:LIST})); } catch(e) {}
    renderLanding(); renderDates(); renderPicks(); renderMode();
   }
  } catch(e) { /* senza eventi la pagina funziona uguale */ }
@@ -849,6 +850,8 @@ $('f').addEventListener('submit', async e => {
   email:$('email').value.trim(), occasion:isList() ? '' : $('occ').value, notes:$('notes').value.trim(), lang, privacy:true, marketing:$('mkt').checked,
   hp:$('website').value, ms:Date.now()-t0,
   guests:isList() ? st.guests.slice(0, st.people - 1).map(g => ({name:String(g.name||'').trim(), phone:normPhone(g.phone), email:String(g.email||'').trim()})) : []};
+ if (data.guests.length && NEWSRV !== true)   /* server precedente: senza colonna Ospiti i dati restano nelle note */
+  data.notes = ['Con: ' + data.guests.map(g => `${g.name} ${g.phone} ${g.email}`).join('; '), data.notes].filter(Boolean).join('. ').slice(0, 500);
  const btn = $('send'); busy = true; btn.setAttribute('aria-busy','true'); btn.textContent = t.sending;
  try {
   let res;
