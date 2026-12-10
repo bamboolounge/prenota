@@ -23,7 +23,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:52px}
 .top b{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
 .top span{font-size:12px;color:rgba(244,234,214,.78);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
-main{padding:18px 0 calc(96px + env(safe-area-inset-bottom,0px))}
+main.wrap{padding:18px 16px calc(96px + env(safe-area-inset-bottom,0px))}   /* main.wrap: .wrap da solo azzerava sopra e sotto e il fondo finiva sotto il menu */
 h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;margin:0;text-align:center}
 .sub{color:var(--mut);font-size:14px;text-align:center;margin:6px 0 0}
 .chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);vertical-align:1px}
@@ -100,6 +100,7 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
 .contact a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--r);border:1px solid var(--line);text-decoration:none;font-weight:600;color:var(--ink);background:var(--card)}
 .contact a.tk{grid-column:1/-1;background:#1F7A4D;border-color:#1F7A4D;color:#fff}
 .contact a.tk2{grid-column:1/-1}
+.nw{white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;background:var(--petrol);color:var(--ivory);padding:10px 16px;border-radius:999px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .toast.bad{background:var(--err)}
@@ -134,7 +135,7 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
  <!-- INGRESSO -->
  <section id="v-porta" hidden>
   <h1>Ingresso</h1>
-  <p class="sub">Codice, ultime tre lettere o nome di stasera</p>
+  <p class="sub">Codice, ultime tre lettere, nome o link del biglietto</p>
   <form class="search" id="findF"><input id="q" autocomplete="off" autocapitalize="characters" placeholder="K7Q" enterkeyhint="search"><button type="submit">Cerca</button></form>
   <div id="found"></div>
  </section>
@@ -285,7 +286,7 @@ var cur = null;
 function openSheet(b) {
  cur = b;
  $('shName').textContent = b.name;
- $('shMeta').textContent = cap(nice(b.date)) + ', ' + (b.kind === 'table' ? 'ore ' + b.time : 'lista') + ', ' + people(b.people) + '. Codice ' + b.id + '. Stato: ' + (b.status || 'nessuno');
+ $('shMeta').innerHTML = esc(cap(nice(b.date)) + ', ' + (b.kind === 'table' ? 'ore ' + b.time : 'lista') + ', ' + people(b.people) + '. Codice ') + '<span class="nw">' + esc(b.id) + '</span>' + esc('. Stato: ' + (b.status || 'nessuno'));
  var ph = String(b.phone || '').replace(/[^0-9+]/g, '');
  var ok = TICKET.indexOf(b.status) >= 0;
  $('shContact').innerHTML = (ok && b.wa ? '<a class="tk" href="' + esc(b.wa) + '" target="_blank" rel="noopener">Manda il biglietto su WhatsApp</a>' : '')
@@ -320,12 +321,14 @@ $('shActs').addEventListener('click', function (e) {
 
 /* ---------- ingresso ---------- */
 function find() {
- var q = $('q').value.trim(); if (q.length < 2) { $('found').innerHTML = ''; return; }
+ var q = $('q').value.trim(), code = q.toUpperCase().match(/[BLM]\d{4}-[A-Z0-9]{3}/);
+ if (code) { q = code[0]; $('q').value = q; }   /* link del biglietto (QR) o codice intero: basta il codice */
+ if (q.length < 2) { $('found').innerHTML = ''; return; }
  run('panelFind', [q], function (list) {
   if (!list.length) { $('found').innerHTML = '<p class="empty">Nessuna prenotazione trovata</p>'; return; }
   $('found').innerHTML = list.map(function (b, i) {
    var done = b.kind === 'table' ? 'Arrivati' : 'Entrati', already = b.status === done, off = OFF.indexOf(b.status) >= 0;
-   return '<div class="card"><h3>' + esc(b.name) + '</h3><p>' + (b.tonight ? 'Stasera' : cap(b.nice)) + ', ' + (b.kind === 'table' ? 'ore ' + esc(b.time) : 'lista') + ', ' + people(b.people) + '. Codice ' + esc(b.id) + '</p>'
+   return '<div class="card"><h3>' + esc(b.name) + '</h3><p>' + (b.tonight ? 'Stasera' : cap(b.nice)) + ', ' + (b.kind === 'table' ? 'ore ' + esc(b.time) : 'lista') + ', ' + people(b.people) + '. Codice <span class="nw">' + esc(b.id) + '</span></p>'
     + (b.guests && b.guests.length ? '<p>Con ' + esc(b.guests.map(function (g) { return g.name; }).join(', ')) + '</p>' : '')
     + '<p><span class="st k-' + (KIND[b.status] || 'wait') + '">' + esc(b.status || 'Senza stato') + '</span></p>'
     + (already ? '' : '<button class="btn' + (off || !b.tonight ? ' ghost' : '') + '" data-in="' + i + '">Segna ' + done.toLowerCase() + '</button>') + '</div>';
