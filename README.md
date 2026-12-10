@@ -56,6 +56,32 @@ Attivazione (una volta):
 
 Freno: al massimo 60 messaggi all'ora (`WA_MAX_PER_HOUR`). L'informativa privacy deve citare WhatsApp (Meta) per i messaggi di conferma.
 
+## Biglietto con QR
+
+Ogni prenotazione e ogni lista ha il suo biglietto: `biglietto.html?t=CODICE.FIRMA`. Mostra nome e iniziale, serata, orario, persone, codice e un QR. Il QR contiene lo stesso link: alla porta lo si inquadra con la fotocamera del telefono e si apre il biglietto con lo **stato vero letto dal foglio** (Valido, In attesa di conferma, Annullato, Scaduto, Già entrati, Serata passata). Uno screenshot vecchio non inganna: conta quello che si apre. Poi si segna l'ingresso dal pannello (Ingresso, ultime 3 lettere del codice).
+
+- La firma è diversa da quella del link di conferma: il biglietto non conferma niente e il link di un altro non si indovina. Telefono ed email non compaiono mai.
+- Dove arriva al cliente:
+  - nella mail di conferma (pulsante **Apri il biglietto**);
+  - nel messaggio WhatsApp pronto del foglio (colonna WhatsApp) e del pannello: dopo **Confermata** o **In lista** la scheda si riapre con **Manda il biglietto su WhatsApp**;
+  - sulla pagina, subito dopo che il cliente ha confermato dal link WhatsApp.
+- **In automatico su WhatsApp** (con WhatsApp collegato): crea il modello **bamboo_biglietto**, categoria *Utilità*:
+  - Testo: `Ciao {{1}}, ci vediamo al Bamboo Lounge: {{2}}, {{3}} persone. Codice {{4}}. All'ingresso mostra il biglietto con il QR.`
+  - Pulsante URL, testo `Apri il biglietto`, URL dinamico `https://bamboolounge.github.io/prenota/biglietto.html?t={{1}}` (esempio: `B1212-K7Q.abcdefghijklmnop`).
+  - Facoltativo in *Inglese*: `Hi {{1}}, see you at Bamboo Lounge: {{2}}, {{3}} people. Code {{4}}. Show your ticket with the QR code at the door.` (pulsante `Open your ticket`).
+  - Proprietà script `WA_TICKET_TEMPLATE` = `bamboo_biglietto`. Parte una volta sola per prenotazione, quando diventa Confermata o In lista (dal cliente, dal pannello, dal foglio o da un inserimento a mano col telefono).
+
+## QR nel Wallet
+
+**Google Wallet** (Android): sul biglietto valido compare **Aggiungi a Google Wallet**. Il pass ha il QR del biglietto, serata, orario, persone e scade da solo alle 6 del mattino dopo. Attivazione:
+1. Google Pay & Wallet Console → Google Wallet API → crea l'account emittente (nome pubblico: Bamboo Lounge) e copia l'**ID emittente**.
+2. Google Cloud console → nuovo progetto → abilita **Google Wallet API** → Account di servizio → crea → Chiavi → Aggiungi chiave JSON.
+3. Nella Wallet Console → Utenti → invita l'email dell'account di servizio come *Sviluppatore*.
+4. Proprietà script: `GW_ISSUER_ID` (ID emittente), `GW_SA_EMAIL` (`client_email` del JSON), `GW_SA_KEY` (`private_key` del JSON, così com'è, con i `\n`).
+5. Finché l'account è in modalità demo i pass li salvano solo gli account di test aggiunti nella console e hanno "[TEST ONLY]" nel titolo. Per tutti: profilo aziendale completo e richiesta di accesso alla pubblicazione. Prima della revisione conviene sostituire il pulsante con quello ufficiale "Add to Google Wallet" delle linee guida Google.
+
+**Apple Wallet** (iPhone): non attivo. Serve l'Apple Developer Program a pagamento, un Pass Type ID con il suo certificato e la firma del file `.pkpass` lato server. Su iPhone intanto il biglietto si apre dal link e si può aggiungere alla schermata Home.
+
 ## Uso quotidiano
 
 - **Pagina**: in copertina il logo e due scelte, "Prenota un tavolo" (serata, ospiti, orario, dati) e "Mettiti in lista" per chi viene dopo cena senza tavolo. La lista sta in due passi: serata, poi una pagina sola dove si sceglie quante persone (da 1 a 5) e compare un modulo per ognuna con nome e cognome, telefono ed email. Le serate piene compaiono come Sold out e non si possono scegliere.
