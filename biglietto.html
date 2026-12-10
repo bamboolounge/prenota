@@ -41,6 +41,7 @@ h1{font-size:clamp(30px,9vw,40px);line-height:1;letter-spacing:-.02em;margin:16p
 .qr.dim svg{opacity:.18}
 .code{font-size:26px;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums}
 .note{margin:0;text-align:center;color:var(--mut);font-size:14px;max-width:30ch}
+.note.go{color:var(--ink);font-size:16px;font-weight:650;text-transform:uppercase;letter-spacing:.03em}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 16px}
 dt{color:var(--mut)}dd{margin:0;font-weight:600}
 .acts{display:grid;gap:10px;margin-top:18px}
@@ -82,7 +83,7 @@ const TX = {
  it: { valid:'Valido', pending:'In attesa di conferma', expired:'Scaduto', void:'Annullato', used:'Già entrati', past:'Serata passata',
   table:'Tavolo', list:'Lista dopo cena', person:n => n === 1 ? '1 persona' : n + ' persone',
   night:'Serata', arr:'Arrivo', until:'tavolo fino alle', code:'Codice',
-  nValid:'Mostra il QR all\'ingresso: lo inquadriamo e vediamo lo stato aggiornato.',
+  nValid:'Mostra il QR all’ingresso',
   nPending:'La richiesta non è ancora confermata. Ti scriviamo noi appena è fatto.',
   nVoid:'Questa prenotazione non è più valida. Per un\'altra serata scrivici su WhatsApp.',
   nUsed:'Ingresso già registrato. Buona serata!', nPast:'Questa serata è passata. Ti aspettiamo alla prossima.',
@@ -94,7 +95,7 @@ const TX = {
  en: { valid:'Valid', pending:'Waiting for confirmation', expired:'Expired', void:'Cancelled', used:'Already checked in', past:'Night is over',
   table:'Table', list:'After-dinner list', person:n => n === 1 ? '1 person' : n + ' people',
   night:'Night', arr:'Arrival', until:'table until', code:'Code',
-  nValid:'Show the QR code at the door: we scan it and see the live status.',
+  nValid:'Show the QR code at the door',
   nPending:'Your request is not confirmed yet. We will message you as soon as it is.',
   nVoid:'This booking is no longer valid. For another night, message us on WhatsApp.',
   nUsed:'Entry already recorded. Enjoy the night!', nPast:'This night is over. See you next time.',
@@ -144,7 +145,7 @@ function render(j) {
   <section class="qr${s === 'valid' || s === 'used' ? '' : ' dim'}">
    ${showQr ? qrSvg(selfUrl()) : ''}
    <span class="code" aria-label="${esc(L.code)}">${esc(k.id)}</span>
-   <p class="note">${esc(note)}</p>
+   <p class="note${s === 'valid' ? ' go' : ''}">${esc(note)}</p>
   </section>
   <div class="cut" aria-hidden="true"></div>
   <section><dl>${rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></section>
