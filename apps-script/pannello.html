@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <base target="_blank">
+<base target="_top">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..700&display=swap">
@@ -97,6 +98,8 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
 .acts button[aria-current=true]{border-color:var(--petrol);box-shadow:inset 0 0 0 1px var(--petrol)}
 .contact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .contact a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--r);border:1px solid var(--line);text-decoration:none;font-weight:600;color:var(--ink);background:var(--card)}
+.contact a.tk{grid-column:1/-1;background:#1F7A4D;border-color:#1F7A4D;color:#fff}
+.contact a.tk2{grid-column:1/-1}
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;background:var(--petrol);color:var(--ivory);padding:10px 16px;border-radius:999px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .toast.bad{background:var(--err)}
@@ -208,6 +211,7 @@ var ACT = {
 var KIND = { 'Confermata': 'ok', 'In lista': 'ok', 'Arrivati': 'in', 'Entrati': 'in', 'Da confermare': 'wait', 'In verifica': 'ver', 'No-show': 'no',
  'Annullata': 'off', 'Rifiutata': 'off', 'Scaduta': 'off', 'In attesa': 'wait' };
 var OFF = ['Annullata', 'Rifiutata', 'Scaduta', 'In attesa', 'No-show'];
+var TICKET = ['Confermata', 'In lista'];
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -283,7 +287,11 @@ function openSheet(b) {
  $('shName').textContent = b.name;
  $('shMeta').textContent = cap(nice(b.date)) + ', ' + (b.kind === 'table' ? 'ore ' + b.time : 'lista') + ', ' + people(b.people) + '. Codice ' + b.id + '. Stato: ' + (b.status || 'nessuno');
  var ph = String(b.phone || '').replace(/[^0-9+]/g, '');
- $('shContact').innerHTML = ph ? '<a href="tel:' + esc(ph) + '">Chiama</a><a href="https://wa.me/' + esc(ph.replace('+', '')) + '">WhatsApp</a>' : '';
+ var ok = TICKET.indexOf(b.status) >= 0;
+ $('shContact').innerHTML = (ok && b.wa ? '<a class="tk" href="' + esc(b.wa) + '" target="_blank" rel="noopener">Manda il biglietto su WhatsApp</a>' : '')
+  + (ph ? '<a href="tel:' + esc(ph) + '" target="_top">Chiama</a>' : '')
+  + (ph && b.wa && !ok ? '<a href="' + esc(b.wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : '')
+  + (ok ? '<a class="' + (ph ? '' : 'tk2') + '" href="' + esc(b.tk) + '" target="_blank" rel="noopener">Apri il biglietto</a>' : '');
  var gl = (b.guests || []).map(function (g) { return g.name + (g.phone ? ', ' + g.phone : '') + (g.email ? ', ' + g.email : ''); });
  var note = [gl.length ? 'Con:\n' + gl.join('\n') : '', b.notes ? 'Cliente: ' + b.notes : '', b.staff ? 'Staff: ' + b.staff : ''].filter(Boolean).join('\n\n');
  $('shNote').hidden = !note; $('shNote').textContent = note;
@@ -301,7 +309,13 @@ $('shActs').addEventListener('click', function (e) {
  var s = b.getAttribute('data-s'), id = cur.id;
  if ((s === 'Annullata' || s === 'Rifiutata') && !confirm(s + ': ' + cur.name + '?')) return;
  closeSheet();
- run('panelSetStatus', [id, s], function (n) { toast(id + ': ' + s); if (S.view === 'sera') paintNight(n); else find(); });
+ run('panelSetStatus', [id, s], function (n) {
+  toast(id + ': ' + s); if (S.view === 'sera') paintNight(n); else find();
+  if (TICKET.indexOf(s) >= 0) {   /* confermata: la scheda torna aperta con il biglietto da mandare */
+   var hit = (n.tables || []).concat(n.list || []).filter(function (x) { return x.id === id; })[0];
+   if (hit && hit.wa) openSheet(hit);
+  }
+ });
 });
 
 /* ---------- ingresso ---------- */

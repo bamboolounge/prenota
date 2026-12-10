@@ -70,6 +70,7 @@ const OCC = { compleanno: 'Compleanno', anniversario: 'Anniversario', addio: 'Ad
 function doGet(e) {
   const q = (e && e.parameter) || {};
   if (SURFACE === 'pannello') return panelPage_();             // distribuzione interna: solo il pannello
+  if (q.ticket) { try { return json_(ticket_(q.ticket, q.wallet)); } catch (err) { console.error('biglietto', err); return json_({ ok: false, error: 'server' }); } }
   if (q.confirm) { try { return json_(confirm_(q.confirm)); } catch (err) { console.error('conferma', err); return json_({ ok: false, error: 'server' }); } }
   if (q.events) return json_({ ok: true, events: events_(), cal: calPublicSafe_(), verify: !!waCfg_(), vmin: CFG.VERIFY_MIN, avail: availSafe_(), list: listAvailSafe_() });
   if (q.avail) return json_({ ok: true, avail: availSafe_(), list: listAvailSafe_() });
@@ -174,14 +175,87 @@ function waCfg_() {
 }
 
 /** Firma del link di conferma: senza la chiave nessuno può confermare un codice altrui. */
+let SIGN_K_ = null;
 function signKey_() {
+  if (SIGN_K_) return SIGN_K_;
   const p = PropertiesService.getScriptProperties();
   let k = p.getProperty('SIGN_KEY');
   if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('SIGN_KEY', k); }
-  return k;
+  return (SIGN_K_ = k);
 }
 function sign_(id) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(id, signKey_())).replace(/=+$/, '').slice(0, 16); }
 function confirmToken_(id) { return id + '.' + sign_(id); }
+
+/* ------------------------------ BIGLIETTO ------------------------------ *
+ * Ogni prenotazione ha il suo biglietto: pagina biglietto.html?t=CODICE.FIRMA con QR e stato letto dal foglio in tempo reale.
+ * La firma è diversa da quella di conferma: con il biglietto non si conferma niente e il link di un altro non si indovina.
+ * Il QR contiene lo stesso link: alla porta lo si inquadra con la fotocamera e si vede lo stato vero, non una foto.
+ */
+const TICKET_OK = ['Confermata', 'In lista'], TICKET_IN = ['Arrivati', 'Entrati'];
+function ticketToken_(id) { return id + '.' + sign_('t:' + id); }
+function ticketUrl_(id) { return CFG.PAGE_URL + 'biglietto.html?t=' + ticketToken_(id); }
+function ticketState_(st, date) {
+  let s = TICKET_OK.indexOf(st) >= 0 ? 'valid' : TICKET_IN.indexOf(st) >= 0 ? 'used'
+    : ['In verifica', 'Da confermare', 'In attesa', ''].indexOf(st) >= 0 ? 'pending' : st === 'Scaduta' ? 'expired' : 'void';
+  if (date < todayNight_() && s !== 'void' && s !== 'expired') s = 'past';
+  return s;
+}
+/** ?ticket=CODICE.FIRMA: dati essenziali del biglietto (nome e iniziale, serata, persone), mai telefono o email. */
+function ticket_(t, wallet) {
+  const m = String(t || '').trim().match(/^([BLM]\d{4}-[A-Z0-9]{3})\.([\w-]{16})$/);
+  if (!m || sign_('t:' + m[1]) !== m[2]) return { ok: false, error: 'bad' };
+  const hit = findById_(m[1]);
+  if (!hit) return { ok: false, error: 'bad' };
+  const b = bookingOf_(hit), st = lapsed_(b.status, hit.r[hit.M['Ricevuta il'] - 1]) ? 'Scaduta' : b.status;
+  const state = ticketState_(st, b.date);
+  let ev = {}; try { ev = events_(); } catch (e) { /* facoltativo */ }
+  const evn = nightCfg_(b.date, null, ev).ev || evName_(ev, b.date), parts = b.name.split(/\s+/).filter(Boolean);
+  const out = { ok: true, state: state, wallet: state === 'valid' && !!gwCfg_(), t: {
+    id: b.id, kind: b.kind, date: b.date, time: b.time, people: b.people, lang: b.lang, event: evn === NOEVENT ? '' : evn,
+    until: b.kind === 'table' && /^\d{1,2}:\d{2}$/.test(b.time) ? hhmm_(ord_(b.time) + CFG.HOLD_MIN) : '',
+    name: parts.length ? parts[0] + (parts[1] ? ' ' + parts[1].charAt(0).toUpperCase() + '.' : '') : '' } };
+  if (wallet === 'google' && out.wallet) out.walletUrl = gwSaveUrl_(b, out.t.event);
+  return out;
+}
+
+/* ---------------------------- GOOGLE WALLET ---------------------------- *
+ * Pass generico con il QR del biglietto. Si accende con tre Proprietà script: GW_ISSUER_ID (Google Pay & Wallet Console),
+ * GW_SA_EMAIL e GW_SA_KEY (account di servizio collegato all'emittente, chiave privata PEM). Il link "Aggiungi a Google Wallet"
+ * è un JWT firmato qui: la chiave non esce dal server. Il pass scade da solo alle 6 del mattino dopo la serata.
+ */
+function gwCfg_() {
+  const p = PropertiesService.getScriptProperties(), iss = p.getProperty('GW_ISSUER_ID'), em = p.getProperty('GW_SA_EMAIL'), key = p.getProperty('GW_SA_KEY');
+  if (!iss || !em || !key) return null;
+  return { issuer: String(iss).trim(), email: String(em).trim(), key: String(key).replace(/\\n/g, '\n') };
+}
+function b64u_(x) { return Utilities.base64EncodeWebSafe(typeof x === 'string' ? Utilities.newBlob(x).getBytes() : x).replace(/=+$/, ''); }
+function gwObject_(g, b, ev) {
+  const en = b.lang === 'en', lang = en ? 'en' : 'it', T = v => ({ defaultValue: { language: lang, value: String(v) } });
+  const url = ticketUrl_(b.id), list = b.kind === 'list', day = niceDate_(b.date, lang);
+  const mods = [{ id: 'serata', header: en ? 'Night' : 'Serata', body: day.charAt(0).toUpperCase() + day.slice(1) + (ev ? ' · ' + ev : '') }];
+  if (!list && /^\d{1,2}:\d{2}$/.test(b.time)) mods.push({ id: 'arrivo', header: en ? 'Arrival' : 'Arrivo', body: b.time + (en ? ', table until ' : ', tavolo fino alle ') + hhmm_(ord_(b.time) + CFG.HOLD_MIN) });
+  mods.push({ id: 'persone', header: en ? 'People' : 'Persone', body: String(b.people) });
+  const start = Utilities.parseDate(b.date + ' 12:00', CFG.TZ, 'yyyy-MM-dd HH:mm'), iso = d => Utilities.formatDate(d, CFG.TZ, "yyyy-MM-dd'T'HH:mm:ssXXX");
+  return {
+    id: g.issuer + '.' + b.id, classId: g.issuer + '.bamboo_biglietto', state: 'ACTIVE',
+    cardTitle: T('Bamboo Lounge'), subheader: T(list ? (en ? 'After-dinner list' : 'Lista dopo cena') : (en ? 'Table' : 'Tavolo')), header: T(b.name || b.id),
+    textModulesData: mods, barcode: { type: 'QR_CODE', value: url, alternateText: b.id }, hexBackgroundColor: '#0E4552',
+    logo: { sourceUri: { uri: CFG.PAGE_URL + 'img/wallet-logo.png' }, contentDescription: T('Bamboo Lounge') },
+    heroImage: { sourceUri: { uri: CFG.PAGE_URL + 'img/wallet-hero.png' }, contentDescription: T('Bamboo Lounge Bistrot') },
+    linksModuleData: { uris: [{ id: 'biglietto', uri: url, description: en ? 'Live ticket' : 'Biglietto aggiornato' },
+      { id: 'mappa', uri: 'https://maps.google.com/?q=Bamboo+Lounge+Bistrot+Via+Alfredo+Testoni+5A+Bologna', description: 'Via Alfredo Testoni 5/A, Bologna' }] },
+    validTimeInterval: { start: { date: iso(start) }, end: { date: iso(new Date(start.getTime() + 18 * 3600e3)) } }
+  };
+}
+function gwSaveUrl_(b, ev) {
+  const g = gwCfg_();
+  if (!g) return '';
+  const claims = { iss: g.email, aud: 'google', typ: 'savetowallet', iat: Math.floor(Date.now() / 1000),
+    origins: [CFG.PAGE_URL.replace(/^(https?:\/\/[^/]+).*$/, '$1')],
+    payload: { genericClasses: [{ id: g.issuer + '.bamboo_biglietto' }], genericObjects: [gwObject_(g, b, ev)] } };
+  const unsigned = b64u_(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64u_(JSON.stringify(claims));
+  return 'https://pay.google.com/gp/v/save/' + unsigned + '.' + b64u_(Utilities.computeRsaSha256Signature(unsigned, g.key));
+}
 
 /** Dopo aver scritto la richiesta: messaggio WhatsApp di conferma o, se non si può, richiesta da gestire a mano. */
 function afterRequest_(v, id, seats, hist, night) {
@@ -197,9 +271,27 @@ function afterRequest_(v, id, seats, hist, night) {
 }
 
 /** Manda il template WhatsApp con il pulsante Conferma. true se Meta l'ha accettato. */
-function waSendConfirm_(v, id) {
-  const w = waCfg_();
-  if (!w) return false;
+function waSendConfirm_(v, id) { const w = waCfg_(); return !!w && waTemplate_(w, v, id, confirmToken_(id)); }
+
+/** Biglietto su WhatsApp in automatico: template Meta (WA_TICKET_TEMPLATE) con il pulsante al biglietto. Una volta sola per prenotazione. */
+function waTicketCfg_() {
+  const w = waCfg_(), t = PropertiesService.getScriptProperties().getProperty('WA_TICKET_TEMPLATE');
+  return w && t ? Object.assign({}, w, { tpl: String(t).trim() }) : null;
+}
+function waTicketFor_(id, st) {
+  const w = waTicketCfg_();
+  if (!w || TICKET_OK.indexOf(st) < 0) return false;
+  const hit = findById_(id);
+  if (!hit || String(hit.r[hit.M['Stato'] - 1]).trim() !== st) return false;
+  const b = bookingOf_(hit), props = PropertiesService.getScriptProperties(), key = 'wat:' + b.id;
+  if (!/^\+\d{8,15}$/.test(b.phone) || b.date < todayNight_() || props.getProperty(key)) return false;
+  const ok = waTemplate_(w, b, b.id, ticketToken_(b.id));
+  if (ok) props.setProperty(key, '1');
+  return ok;
+}
+
+/** Template WhatsApp: corpo [nome, quando, persone, codice] e pulsante URL con il parametro dato. */
+function waTemplate_(w, v, id, param) {
   const cache = CacheService.getScriptCache(), hk = 'wa_h_' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMddHH');
   const n = Number(cache.get(hk) || 0);
   if (n >= CFG.WA_MAX_PER_HOUR) { console.error('whatsapp: freno orario raggiunto'); return false; }
@@ -211,7 +303,7 @@ function waSendConfirm_(v, id) {
     messaging_product: 'whatsapp', to: v.phone.replace(/\D/g, ''), type: 'template',
     template: { name: w.tpl, language: { code: lang }, components: [
       { type: 'body', parameters: [first, when, String(v.people), id].map(t => ({ type: 'text', text: String(t) })) },
-      { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: confirmToken_(id) }] }
+      { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: param }] }
     ] }
   };
   const res = UrlFetchApp.fetch('https://graph.facebook.com/' + w.ver + '/' + w.phone + '/messages', {
@@ -248,11 +340,13 @@ function confirm_(c) {
   const b = bookingOf_(hit);
   if (done) {
     if (CFG.MAIL_CLIENT[done]) { try { mailFor_(b.id, done); } catch (err) { console.error('mail conferma', err); } }
+    try { waTicketFor_(b.id, done); } catch (err) { console.error('biglietto whatsapp', err); }
     if (CFG.NOTIFY_CONFIRMED) { try { notify_(Object.assign({}, b, { type: '', occasion: '', marketing: false }), b.id, null, 'confermata dal cliente', null); } catch (err) { console.error('notify conferma', err); } }
   }
   let ev = {}; try { ev = events_(); } catch (e) { /* facoltativo */ }
   const name = nightCfg_(b.date, null, ev).ev || evName_(ev, b.date);
   res.b = { id: b.id, kind: b.kind, date: b.date, time: b.time, people: b.people, name: b.name, event: name === NOEVENT ? '' : name };
+  if (res.ok && (res.status === 'confirmed' || res.status === 'already')) res.ticket = ticketToken_(b.id);
   return res;
 }
 
@@ -330,7 +424,10 @@ function sendMailQueue_() {
   } finally {
     lock.releaseLock();
   }
-  q.forEach(x => { try { mailFor_(x[0], x[1]); } catch (err) { console.error('mail', x[0], err); } });
+  q.forEach(x => {
+    try { mailFor_(x[0], x[1]); } catch (err) { console.error('mail', x[0], err); }
+    try { waTicketFor_(x[0], x[1]); } catch (err) { console.error('biglietto whatsapp', x[0], err); }
+  });
 }
 /** Mail al cliente per lo stato st, se lo stato è ancora quello, ha l'email, la serata non è passata e non l'ha già ricevuta. */
 function mailFor_(id, st) {
@@ -637,12 +734,12 @@ function niceDate_(iso, lang) {
 function waText_(v, id) {
   const first = v.name.split(/\s+/)[0];
   if (v.kind === 'list') return v.lang === 'en'
-    ? `Hi ${first}, you are on the list at Bamboo Lounge ✱ ${niceDate_(v.date, 'en')} night, ${v.people} people. Code ${id}. Please show this message at the door. See you there! Via Alfredo Testoni 5/A, Bologna`
-    : `Ciao ${first}, sei in lista al Bamboo Lounge ✱ serata di ${niceDate_(v.date, 'it')}, ${v.people} persone. Codice ${id}. Mostra questo messaggio all'ingresso. Ti aspettiamo! Via Alfredo Testoni 5/A, Bologna`;
+    ? `Hi ${first}, you are on the list at Bamboo Lounge ✱ ${niceDate_(v.date, 'en')} night, ${v.people} people. Code ${id}. Your ticket with the QR code, to show at the door: ${ticketUrl_(id)} See you there! Via Alfredo Testoni 5/A, Bologna`
+    : `Ciao ${first}, sei in lista al Bamboo Lounge ✱ serata di ${niceDate_(v.date, 'it')}, ${v.people} persone. Codice ${id}. Il tuo biglietto con il QR da mostrare all'ingresso: ${ticketUrl_(id)} Ti aspettiamo! Via Alfredo Testoni 5/A, Bologna`;
   const until = hhmm_(ord_(v.time) + CFG.HOLD_MIN);
   return v.lang === 'en'
-    ? `Hi ${first}, your table at Bamboo Lounge is confirmed ✱ ${niceDate_(v.date, 'en')} night, arriving at ${v.time}, ${v.people} people, table until ${until}. Booking code ${id}. Please show this message at the door. See you there! Via Alfredo Testoni 5/A, Bologna`
-    : `Ciao ${first}, ti confermiamo il tavolo al Bamboo Lounge ✱ serata di ${niceDate_(v.date, 'it')}, arrivo alle ${v.time}, ${v.people} persone, tavolo fino alle ${until}. Codice ${id}. Mostra questo messaggio all'ingresso. Ti aspettiamo! Via Alfredo Testoni 5/A, Bologna`;
+    ? `Hi ${first}, your table at Bamboo Lounge is confirmed ✱ ${niceDate_(v.date, 'en')} night, arriving at ${v.time}, ${v.people} people, table until ${until}. Booking code ${id}. Your ticket with the QR code, to show at the door: ${ticketUrl_(id)} See you there! Via Alfredo Testoni 5/A, Bologna`
+    : `Ciao ${first}, ti confermiamo il tavolo al Bamboo Lounge ✱ serata di ${niceDate_(v.date, 'it')}, arrivo alle ${v.time}, ${v.people} persone, tavolo fino alle ${until}. Codice ${id}. Il tuo biglietto con il QR da mostrare all'ingresso: ${ticketUrl_(id)} Ti aspettiamo! Via Alfredo Testoni 5/A, Bologna`;
 }
 function waUrl_(v, id) { return 'https://wa.me/' + v.phone.replace('+', '') + '?text=' + encodeURIComponent(waText_(v, id)); }
 function waFormula_(v, id) { return '=HYPERLINK("' + waUrl_(v, id).replace(/"/g, '""') + '"' + sep_() + '"Conferma su WhatsApp")'; }
@@ -1060,7 +1157,7 @@ function purgeOld() {
   const left = sh.getLastRow() > 1 ? new Set(sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0]))) : new Set();
   if (ls && ls.getLastRow() > 1) ls.getRange(2, 1, ls.getLastRow() - 1, 1).getValues().forEach(r => left.add(String(r[0])));
   const props = PropertiesService.getScriptProperties();
-  props.getKeys().filter(k => k.indexOf('mail:') === 0 && !left.has(k.slice(5))).forEach(k => props.deleteProperty(k));
+  props.getKeys().filter(k => (k.indexOf('mail:') === 0 && !left.has(k.slice(5))) || (k.indexOf('wat:') === 0 && !left.has(k.slice(4)))).forEach(k => props.deleteProperty(k));
 }
 
 /** Prova dall'editor: inserisce una prenotazione finta per domani (poi cancellala). */
@@ -1567,6 +1664,7 @@ function manualAdd(d, force) {
   if (!Number.isInteger(v.people) || v.people < 1 || v.people > 200) return { ok: false, msg: 'Numero di persone non valido.' };
   if (v.name.length < 2) return { ok: false, msg: 'Scrivi il nome.' };
   if (d.phone && String(d.phone).trim() && !v.phone) return { ok: false, msg: 'Telefono non valido: scrivilo col prefisso, es. +39 333 123 4567.' };
+  let added;
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -1574,6 +1672,8 @@ function manualAdd(d, force) {
     const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS.length).getValues() : [];
     const times = last > 1 ? sh.getRange(2, C['Orario'], last - 1, 1).getDisplayValues() : [];
     const nc = nightCfg_(v.date);
+    if (!nc.tables && !force)
+      return { ok: false, full: true, free: 0, msg: nc.open ? 'Dal calendario questa serata è solo lista: i tavoli sono chiusi.' : 'Dal calendario questa serata è chiusa.' };
     const free = freeAt_(seatsOf_(rows, times, v.date)[v.date] || [], ord_(v.time), nc.cap), left = nightFree_(nightPax_(rows), v.date, nc.max);
     if (free < v.people && !force)
       return { ok: false, full: true, free: free, msg: `Alle ${v.time} restano ${free} posti su ${nc.cap} per i ${CFG.HOLD_MIN} minuti successivi.` };
@@ -1600,10 +1700,12 @@ function manualAdd(d, force) {
     row[C['Consenso marketing'] - 1] = 'No';
     row[C['_ord'] - 1] = ord_(v.time);
     writeRow_(sh, last + 1, row);
-    return { ok: true, id: id, seats: nc.cap - free + v.people, night: nc.max - left + v.people };
+    added = { ok: true, id: id, seats: nc.cap - free + v.people, night: nc.max - left + v.people };
   } finally {
     lock.releaseLock();
   }
+  if (v.phone && TICKET_OK.indexOf(v.stato) >= 0) queueMail_(added.id, v.stato);   // biglietto su WhatsApp, se attivo
+  return added;
 }
 
 /** Lista dopo cena inserita a mano (chi arriva senza tavolo, al telefono o alla porta). force = anche oltre il sold out. */
@@ -1617,12 +1719,15 @@ function manualAddList_(d, force) {
   if (!Number.isInteger(v.people) || v.people < 1 || v.people > 500) return { ok: false, msg: 'Numero di persone non valido.' };
   if (v.name.length < 2) return { ok: false, msg: 'Scrivi il nome.' };
   if (d.phone && String(d.phone).trim() && !v.phone) return { ok: false, msg: 'Telefono non valido: scrivilo col prefisso, es. +39 333 123 4567.' };
+  let added;
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     const sh = list_(), last = sh.getLastRow();
     const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS_L.length).getValues() : [];
-    const max = nightCfg_(v.date).max, free = nightFree_(nightPax_(null, rows), v.date, max), used = max - free;   // tetto della serata: tavoli + lista
+    const nc = nightCfg_(v.date), max = nc.max, free = nightFree_(nightPax_(null, rows), v.date, max), used = max - free;   // tetto della serata: tavoli + lista
+    if (!nc.list && !force)
+      return { ok: false, full: true, free: 0, msg: nc.open ? 'Dal calendario questa serata è solo tavoli: la lista è chiusa.' : 'Dal calendario questa serata è chiusa.' };
     if (free < v.people && !force) return { ok: false, full: true, free: free, msg: `Nella serata restano ${free} posti su ${max} tra tavoli e lista.` };
     const ids = new Set(rows.map(r => r[0]));
     let id;
@@ -1643,10 +1748,12 @@ function manualAddList_(d, force) {
     row[CL['Lingua'] - 1] = 'IT';
     row[CL['Consenso marketing'] - 1] = 'No';
     writeRow_(sh, last + 1, row);
-    return { ok: true, id: id, night: used + v.people };
+    added = { ok: true, id: id, night: used + v.people };
   } finally {
     lock.releaseLock();
   }
+  if (v.phone && TICKET_OK.indexOf(v.stato) >= 0) queueMail_(added.id, v.stato);   // biglietto su WhatsApp, se attivo
+  return added;
 }
 
 function manualHtml_() {
@@ -1768,8 +1875,13 @@ function panelInit() {
   const m = pguard_();
   return { me: m, today: todayNight_(), wa: !!waCfg_(), verifyMin: CFG.VERIFY_MIN };
 }
-const panelPub_ = b => ({ id: b.id, kind: b.list ? 'list' : 'table', date: b.date, time: b.time, people: b.people, name: b.name.replace(/^'/, ''),
-  phone: b.phoneRaw.replace(/^'/, ''), status: b.status, notes: b.notes || '', staff: b.staff || '', table: b.table || '', guests: b.guests || [] });
+const panelPub_ = b => {
+  const phone = b.phoneRaw.replace(/^'/, ''), ok = TICKET_OK.indexOf(b.status) >= 0, name = b.name.replace(/^'/, '');
+  const v = { name: name, kind: b.list ? 'list' : 'table', date: b.date, time: b.time, people: b.people, lang: b.lang === 'EN' ? 'en' : 'it', phone: phone };
+  return { id: b.id, kind: v.kind, date: b.date, time: b.time, people: b.people, name: name, phone: phone, status: b.status, notes: b.notes || '',
+    staff: b.staff || '', table: b.table || '', guests: b.guests || [], tk: ticketUrl_(b.id),
+    wa: /^\+\d{8,15}$/.test(phone) ? (ok ? waUrl_(v, b.id) : 'https://wa.me/' + phone.slice(1)) : '' };
+};
 
 /** Tutto della serata: impostazioni, contatori, tavoli e lista. */
 function panelNight(date) {
@@ -1871,6 +1983,7 @@ const PANEL_HTML = String.raw`<!doctype html>
 <head>
 <meta charset="utf-8">
 <base target="_blank">
+<base target="_top">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..700&display=swap">
@@ -1965,6 +2078,8 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
 .acts button[aria-current=true]{border-color:var(--petrol);box-shadow:inset 0 0 0 1px var(--petrol)}
 .contact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .contact a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--r);border:1px solid var(--line);text-decoration:none;font-weight:600;color:var(--ink);background:var(--card)}
+.contact a.tk{grid-column:1/-1;background:#1F7A4D;border-color:#1F7A4D;color:#fff}
+.contact a.tk2{grid-column:1/-1}
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;background:var(--petrol);color:var(--ivory);padding:10px 16px;border-radius:999px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .toast.bad{background:var(--err)}
@@ -2076,6 +2191,7 @@ var ACT = {
 var KIND = { 'Confermata': 'ok', 'In lista': 'ok', 'Arrivati': 'in', 'Entrati': 'in', 'Da confermare': 'wait', 'In verifica': 'ver', 'No-show': 'no',
  'Annullata': 'off', 'Rifiutata': 'off', 'Scaduta': 'off', 'In attesa': 'wait' };
 var OFF = ['Annullata', 'Rifiutata', 'Scaduta', 'In attesa', 'No-show'];
+var TICKET = ['Confermata', 'In lista'];
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -2151,7 +2267,11 @@ function openSheet(b) {
  $('shName').textContent = b.name;
  $('shMeta').textContent = cap(nice(b.date)) + ', ' + (b.kind === 'table' ? 'ore ' + b.time : 'lista') + ', ' + people(b.people) + '. Codice ' + b.id + '. Stato: ' + (b.status || 'nessuno');
  var ph = String(b.phone || '').replace(/[^0-9+]/g, '');
- $('shContact').innerHTML = ph ? '<a href="tel:' + esc(ph) + '">Chiama</a><a href="https://wa.me/' + esc(ph.replace('+', '')) + '">WhatsApp</a>' : '';
+ var ok = TICKET.indexOf(b.status) >= 0;
+ $('shContact').innerHTML = (ok && b.wa ? '<a class="tk" href="' + esc(b.wa) + '" target="_blank" rel="noopener">Manda il biglietto su WhatsApp</a>' : '')
+  + (ph ? '<a href="tel:' + esc(ph) + '" target="_top">Chiama</a>' : '')
+  + (ph && b.wa && !ok ? '<a href="' + esc(b.wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : '')
+  + (ok ? '<a class="' + (ph ? '' : 'tk2') + '" href="' + esc(b.tk) + '" target="_blank" rel="noopener">Apri il biglietto</a>' : '');
  var gl = (b.guests || []).map(function (g) { return g.name + (g.phone ? ', ' + g.phone : '') + (g.email ? ', ' + g.email : ''); });
  var note = [gl.length ? 'Con:\n' + gl.join('\n') : '', b.notes ? 'Cliente: ' + b.notes : '', b.staff ? 'Staff: ' + b.staff : ''].filter(Boolean).join('\n\n');
  $('shNote').hidden = !note; $('shNote').textContent = note;
@@ -2169,7 +2289,13 @@ $('shActs').addEventListener('click', function (e) {
  var s = b.getAttribute('data-s'), id = cur.id;
  if ((s === 'Annullata' || s === 'Rifiutata') && !confirm(s + ': ' + cur.name + '?')) return;
  closeSheet();
- run('panelSetStatus', [id, s], function (n) { toast(id + ': ' + s); if (S.view === 'sera') paintNight(n); else find(); });
+ run('panelSetStatus', [id, s], function (n) {
+  toast(id + ': ' + s); if (S.view === 'sera') paintNight(n); else find();
+  if (TICKET.indexOf(s) >= 0) {   /* confermata: la scheda torna aperta con il biglietto da mandare */
+   var hit = (n.tables || []).concat(n.list || []).filter(function (x) { return x.id === id; })[0];
+   if (hit && hit.wa) openSheet(hit);
+  }
+ });
 });
 
 /* ---------- ingresso ---------- */
@@ -2345,6 +2471,7 @@ function onStatusEdit(e) {
   let ev = null;
   rows.forEach((row, i) => {
     const st = String(row[M['Stato'] - 1]).trim();
+    if (TICKET_OK.indexOf(st) >= 0) { try { waTicketFor_(String(row[M['ID'] - 1]).trim(), st); } catch (err) { console.error('biglietto whatsapp', err); } }
     if (!CFG.MAIL_CLIENT[st]) return;
     const id = String(row[M['ID'] - 1]).trim(), email = String(row[M['Email'] - 1]).trim().replace(/^'/, '');
     const date = ymd_(row[M['Serata'] - 1]), cell = sh.getRange(first + i, M['Stato']);
@@ -2376,14 +2503,14 @@ function clientMail_(b, st) {
   const wa = 'https://wa.me/' + CFG.VENUE_PHONE.replace(/\D/g, '');
   const T = en ? {
     Confermata: { subj: `Your table is confirmed · ${day}, ${b.time}`, head: 'Your table is confirmed',
-      lead: `${hi}see you on ${day}${ev ? ' for ' + ev : ''}.`, foot: 'Please show this email or our WhatsApp message at the door. To change or cancel, message us on WhatsApp.' },
+      lead: `${hi}see you on ${day}${ev ? ' for ' + ev : ''}.`, foot: 'Show your ticket with the QR code at the door. To change or cancel, message us on WhatsApp.' },
     Annullata: { subj: `Booking cancelled · ${day}`, head: 'Your booking has been cancelled',
       lead: `${hi}your booking for ${day} has been cancelled.`, foot: 'If this is a mistake or you want another night, message us on WhatsApp or book again from our page.' },
     Rifiutata: { subj: `We can't hold a table · ${day}`, head: 'We can\'t hold a table this time',
       lead: `${hi}we are sorry: we can't give you a table on ${day}.`, foot: 'Try another night from our page or message us on WhatsApp.' }
   } : {
     Confermata: { subj: `Tavolo confermato · ${day}, ${b.time}`, head: 'Il tuo tavolo è confermato',
-      lead: `${hi}ti aspettiamo ${day}${ev ? ' per ' + ev : ''}.`, foot: 'Mostra questa mail o il nostro messaggio WhatsApp all\'ingresso. Per cambiare o annullare scrivici su WhatsApp.' },
+      lead: `${hi}ti aspettiamo ${day}${ev ? ' per ' + ev : ''}.`, foot: 'All\'ingresso mostra il biglietto con il QR. Per cambiare o annullare scrivici su WhatsApp.' },
     Annullata: { subj: `Prenotazione annullata · ${day}`, head: 'La tua prenotazione è annullata',
       lead: `${hi}la tua prenotazione per la serata di ${day} è stata annullata.`, foot: 'Se è un errore o vuoi un\'altra serata, scrivici su WhatsApp o prenota di nuovo dalla nostra pagina.' },
     Rifiutata: { subj: `Nessun tavolo disponibile · ${day}`, head: 'Questa volta non riusciamo a darti un tavolo',
@@ -2391,14 +2518,14 @@ function clientMail_(b, st) {
   };
   const TL = en ? {
     'In lista': { subj: `You're on the list · ${day}`, head: 'You are on the list',
-      lead: `${hi}you are on the list for ${day}${ev ? ' (' + ev + ')' : ''}.`, foot: 'Please show this email or our WhatsApp message at the door. To change or cancel, message us on WhatsApp.' },
+      lead: `${hi}you are on the list for ${day}${ev ? ' (' + ev + ')' : ''}.`, foot: 'Show your ticket with the QR code at the door. To change or cancel, message us on WhatsApp.' },
     Annullata: { subj: `List request cancelled · ${day}`, head: 'Your list request has been cancelled',
       lead: `${hi}your list request for ${day} has been cancelled.`, foot: 'If this is a mistake or you want another night, message us on WhatsApp or ask again from our page.' },
     Rifiutata: { subj: `The list is full · ${day}`, head: 'We can\'t put you on the list this time',
       lead: `${hi}we are sorry: we can't put you on the list for ${day}.`, foot: 'Try another night from our page or message us on WhatsApp.' }
   } : {
     'In lista': { subj: `Sei in lista · ${day}`, head: 'Sei in lista',
-      lead: `${hi}sei in lista per ${day}${ev ? ' (' + ev + ')' : ''}.`, foot: 'Mostra questa mail o il nostro messaggio WhatsApp all\'ingresso. Per cambiare o annullare scrivici su WhatsApp.' },
+      lead: `${hi}sei in lista per ${day}${ev ? ' (' + ev + ')' : ''}.`, foot: 'All\'ingresso mostra il biglietto con il QR. Per cambiare o annullare scrivici su WhatsApp.' },
     Annullata: { subj: `Richiesta lista annullata · ${day}`, head: 'La tua richiesta per la lista è annullata',
       lead: `${hi}la tua richiesta per la lista della serata di ${day} è stata annullata.`, foot: 'Se è un errore o vuoi un\'altra serata, scrivici su WhatsApp o richiedi di nuovo dalla nostra pagina.' },
     Rifiutata: { subj: `Lista al completo · ${day}`, head: 'Questa volta non riusciamo a metterti in lista',
@@ -2408,8 +2535,9 @@ function clientMail_(b, st) {
   const t = (isList ? TL : T)[st];
   if (!t) return;
   const ok = st === 'Confermata' || st === 'In lista';
-  const L = en ? { night: 'Night', arr: 'Arrival', ppl: 'People', until: 'Table until', code: 'Code', wa: 'Message us on WhatsApp', book: 'Book another night', list: 'List', after: 'after dinner' }
-               : { night: 'Serata', arr: 'Arrivo', ppl: 'Persone', until: 'Tavolo fino alle', code: 'Codice', wa: 'Scrivici su WhatsApp', book: 'Prenota un\'altra serata', list: 'Lista', after: 'dopo cena' };
+  const L = en ? { night: 'Night', arr: 'Arrival', ppl: 'People', until: 'Table until', code: 'Code', wa: 'Message us on WhatsApp', book: 'Book another night', list: 'List', after: 'after dinner', ticket: 'Open your ticket' }
+               : { night: 'Serata', arr: 'Arrivo', ppl: 'Persone', until: 'Tavolo fino alle', code: 'Codice', wa: 'Scrivici su WhatsApp', book: 'Prenota un\'altra serata', list: 'Lista', after: 'dopo cena', ticket: 'Apri il biglietto' };
+  const tk = ok ? ticketUrl_(b.id) : '';
   const rows = [[L.night, day.charAt(0).toUpperCase() + day.slice(1) + (ev ? ' · ' + ev : '')], isList ? [L.list, L.after] : [L.arr, b.time], [L.ppl, String(b.people)]];
   if (st === 'Confermata' && until && !isList) rows.push([L.until, until]);
   rows.push([L.code, b.id]);
@@ -2421,10 +2549,10 @@ function clientMail_(b, st) {
       <p style="margin:0 0 16px">${esc_(t.lead)}</p>
       <table cellpadding="6" style="border-collapse:collapse;margin:0 0 16px">${rows.map(x => `<tr><td style="color:#666;padding-left:0">${esc_(x[0])}</td><td><b>${esc_(x[1])}</b></td></tr>`).join('')}</table>
       <p style="margin:0 0 16px;color:#444">${esc_(t.foot)}</p>
-      ${btn(wa, L.wa, '#25D366', '#ffffff')}${!ok ? btn(CFG.PAGE_URL, L.book, '#0F4C5C', '#ffffff') : ''}
+      ${ok ? btn(tk, L.ticket, '#0E4552', '#F7F1E6') : ''}${btn(wa, L.wa, '#25D366', '#ffffff')}${!ok ? btn(CFG.PAGE_URL, L.book, '#0F4C5C', '#ffffff') : ''}
       <p style="margin:20px 0 0;font-size:12px;color:#888">Bamboo Lounge Bistrot · Via Alfredo Testoni 5/A, 40123 Bologna</p>
     </div></div>`;
-  const text = `${t.head}\n\n${t.lead}\n\n${rows.map(x => x[0] + ': ' + x[1]).join('\n')}\n\n${t.foot}\nWhatsApp: ${wa}\n${!ok ? CFG.PAGE_URL + '\n' : ''}\nBamboo Lounge Bistrot · Via Alfredo Testoni 5/A, 40123 Bologna`;
+  const text = `${t.head}\n\n${t.lead}\n\n${rows.map(x => x[0] + ': ' + x[1]).join('\n')}\n\n${ok ? L.ticket + ': ' + tk + '\n\n' : ''}${t.foot}\nWhatsApp: ${wa}\n${!ok ? CFG.PAGE_URL + '\n' : ''}\nBamboo Lounge Bistrot · Via Alfredo Testoni 5/A, 40123 Bologna`;
   const msg = { to: b.email, subject: 'Bamboo Lounge · ' + t.subj, body: text, htmlBody: html, name: 'Bamboo Lounge' };
   if (CFG.REPLY_TO) msg.replyTo = CFG.REPLY_TO;
   MailApp.sendEmail(msg);
