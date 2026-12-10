@@ -58,7 +58,9 @@ Freno: al massimo 60 messaggi all'ora (`WA_MAX_PER_HOUR`). L'informativa privacy
 
 ## Biglietto con QR
 
-Ogni prenotazione e ogni lista ha il suo biglietto: `biglietto.html?t=CODICE.FIRMA`. Mostra nome e iniziale, serata, orario, persone, codice e un QR. Il QR contiene lo stesso link: alla porta lo si inquadra con la fotocamera del telefono e si apre il biglietto con lo **stato vero letto dal foglio** (Valido, In attesa di conferma, Annullato, Scaduto, Già entrati, Serata passata). Uno screenshot vecchio non inganna: conta quello che si apre. Poi si segna l'ingresso dal pannello (Ingresso, ultime 3 lettere del codice).
+Ogni prenotazione e ogni lista ha il suo biglietto: `biglietto.html?t=CODICE.FIRMA`. Mostra nome e iniziale, serata, orario, persone, codice e un QR. Il QR contiene lo stesso link, con lo **stato vero letto dal foglio** (Valido, In attesa di conferma, Annullato, Scaduto, Già entrati, Serata passata): uno screenshot vecchio non inganna.
+
+**Alla porta.** Ogni socio abilita il suo telefono una volta sola: pannello → Ingresso → **Abilita questo telefono alla porta** (si apre nel browser del telefono, quello che usa la fotocamera). Da lì in poi, inquadrando il QR di un biglietto con la fotocamera, si apre il **pannello già sulla prenotazione**, con **Segna entrati/arrivati** e **No-show**. Il cliente che inquadra il suo QR vede solo il suo biglietto: il link del pannello lo ricevono solo i telefoni abilitati di soci ancora autorizzati (chi viene tolto dai soci torna a vedere il biglietto normale). Per disattivare un telefono: `biglietto.html?staff=off`. Sul telefono della porta conviene che l'account Google principale del browser sia quello autorizzato. In alternativa si cerca a mano in Ingresso: codice, ultime 3 lettere, nome o link del biglietto.
 
 - La firma è diversa da quella del link di conferma: il biglietto non conferma niente e il link di un altro non si indovina. Telefono ed email non compaiono mai.
 - Dove arriva al cliente:

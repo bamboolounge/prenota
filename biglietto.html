@@ -76,7 +76,12 @@ const VENUE_WA = '393716609596';
 const MAPS = 'https://maps.google.com/?q=Bamboo+Lounge+Bistrot+Via+Alfredo+Testoni+5A+Bologna';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const token = (new URLSearchParams(location.search).get('t') || '').trim();
+const qs = new URLSearchParams(location.search);
+const token = (qs.get('t') || '').trim(), pairing = (qs.get('staff') || '').trim();
+/* telefono della porta: abilitato dal pannello, apre il gestionale invece del biglietto */
+const STAFF_KEY = 'bamboo_porta';
+const staffGet = () => { try { return localStorage.getItem(STAFF_KEY) || ''; } catch (e) { return ''; } };
+const staffSet = v => { try { v ? localStorage.setItem(STAFF_KEY, v) : localStorage.removeItem(STAFF_KEY); } catch (e) {} };
 let lang = (navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en';
 
 const TX = {
@@ -89,7 +94,10 @@ const TX = {
   nUsed:'Ingresso già registrato. Buona serata!', nPast:'Questa serata è passata. Ti aspettiamo alla prossima.',
   gw:'Aggiungi a Google Wallet', map:'Come arrivare', wa:'Scrivici su WhatsApp',
   badH:'Biglietto non trovato', badP:'Il link non è completo o non è valido. Apri quello che ti abbiamo mandato, o scrivici su WhatsApp.',
-  netH:'Non riusciamo a caricarlo', netP:'Controlla la connessione e riprova.', retry:'Riprova', gwErr:'Non riusciamo ad aprire Google Wallet ora. Riprova tra poco.',
+  netH:'Non riusciamo a caricarlo', netP:'Controlla la connessione e riprova.', retry:'Riprova',
+  pairOk:'Telefono abilitato alla porta', pairOkP:'Da ora, quando inquadri il QR di un biglietto con la fotocamera, si apre la prenotazione nel gestionale.',
+  pairBad:'Link non valido', pairBadP:'Apri di nuovo il link dal gestionale, sezione Ingresso.', pairOff:'Disattiva su questo telefono',
+  pairDone:'Telefono disattivato', pairDoneP:'I QR dei biglietti su questo telefono aprono di nuovo il biglietto.', toPanel:'Apro la prenotazione nel gestionale…', openPanel:'Apri nel gestionale', gwErr:'Non riusciamo ad aprire Google Wallet ora. Riprova tra poco.',
   foot:'Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, Bologna',
   days:['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'], months:['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'] },
  en: { valid:'Valid', pending:'Waiting for confirmation', expired:'Expired', void:'Cancelled', used:'Already checked in', past:'Night is over',
@@ -101,7 +109,10 @@ const TX = {
   nUsed:'Entry already recorded. Enjoy the night!', nPast:'This night is over. See you next time.',
   gw:'Add to Google Wallet', map:'Directions', wa:'Message us on WhatsApp',
   badH:'Ticket not found', badP:'The link is incomplete or not valid. Open the one we sent you, or message us on WhatsApp.',
-  netH:'We can\'t load it', netP:'Check your connection and try again.', retry:'Try again', gwErr:'We can\'t open Google Wallet right now. Try again in a moment.',
+  netH:'We can\'t load it', netP:'Check your connection and try again.', retry:'Try again',
+  pairOk:'Door phone enabled', pairOkP:'From now on, scanning a ticket QR code with the camera opens the booking in the staff panel.',
+  pairBad:'Link not valid', pairBadP:'Open the link again from the staff panel, Ingresso section.', pairOff:'Disable on this phone',
+  pairDone:'Phone disabled', pairDoneP:'Ticket QR codes on this phone open the ticket again.', toPanel:'Opening the booking in the staff panel…', openPanel:'Open in staff panel', gwErr:'We can\'t open Google Wallet right now. Try again in a moment.',
   foot:'Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, Bologna',
   days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], months:['January','February','March','April','May','June','July','August','September','October','November','December'] }
 };
@@ -169,11 +180,33 @@ async function wallet() {
 }
 function alertMsg(text) { $('foot').textContent = text; }
 
+function note(h, p, actions) {
+ $('out').innerHTML = `<div class="msg"><h1>${esc(h)}</h1><p>${esc(p)}</p></div><div class="acts">${actions || ''}</div>`;
+}
+async function pair() {
+ if (pairing === 'off') { staffSet(''); note(t().pairDone, t().pairDoneP); return; }
+ try {
+  const j = await (await fetch(ENDPOINT + '?staff=' + encodeURIComponent(pairing))).json();
+  if (!j || !j.ok) { note(t().pairBad, t().pairBadP); return; }
+  staffSet(pairing);
+  history.replaceState(null, '', location.pathname);   /* il codice del telefono non resta nell'indirizzo */
+  note(t().pairOk, t().pairOkP, `<a class="btn ln" href="?staff=off">${esc(t().pairOff)}</a>`);
+ } catch (e) { msg(t().netH, t().netP, true); }
+}
+
 let last = '';
 async function load() {
+ if (pairing) { pair(); return; }
  if (!/^[BLM]\d{4}-[A-Z0-9]{3}\.[\w-]{16}$/.test(token)) { msg(t().badH, t().badP); return; }
+ const st = staffGet();
  try {
-  const j = await (await fetch(ENDPOINT + '?ticket=' + encodeURIComponent(token))).json();
+  const j = await (await fetch(ENDPOINT + '?ticket=' + encodeURIComponent(token) + (st ? '&staff=' + encodeURIComponent(st) : ''))).json();
+  if (j && j.staffBad) staffSet('');   /* socio tolto dal gestionale: il telefono torna normale */
+  if (j && j.ok && j.staff && j.staff.panel) {
+   note(t().toPanel, j.t.id + ', ' + (t()[j.state] || j.state), `<a class="btn gw" href="${esc(j.staff.panel)}">${esc(t().openPanel)}</a>`);
+   location.replace(j.staff.panel);
+   return;
+  }
   if (!j || !j.ok) { msg(t().badH, t().badP); return; }
   if (j.t.lang && TX[j.t.lang]) { lang = j.t.lang; document.documentElement.lang = lang; }
   const key = JSON.stringify(j);
@@ -183,8 +216,8 @@ async function load() {
 }
 load();
 /* alla porta lo stato deve essere quello vero: si ricarica quando la pagina torna visibile e ogni minuto */
-setInterval(() => { if (!document.hidden) load(); }, 60e3);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden && !pairing && !staffGet()) load(); }, 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !pairing && !staffGet()) load(); });
 </script>
 </body>
 </html>
