@@ -69,8 +69,9 @@ const OCC = { compleanno: 'Compleanno', anniversario: 'Anniversario', addio: 'Ad
 
 function doGet(e) {
   const q = (e && e.parameter) || {};
-  if (SURFACE === 'pannello') return panelPage_();             // distribuzione interna: solo il pannello
-  if (q.ticket) { try { return json_(ticket_(q.ticket, q.wallet)); } catch (err) { console.error('biglietto', err); return json_({ ok: false, error: 'server' }); } }
+  if (SURFACE === 'pannello') return panelPage_(q);            // distribuzione interna: solo il pannello (?t=CODICE lo apre in Ingresso)
+  if (q.ticket) { try { return json_(ticket_(q.ticket, q.wallet, q.staff)); } catch (err) { console.error('biglietto', err); return json_({ ok: false, error: 'server' }); } }
+  if (q.staff) return json_({ ok: !!staffOk_(q.staff) });       // abilitazione del telefono della porta
   if (q.confirm) { try { return json_(confirm_(q.confirm)); } catch (err) { console.error('conferma', err); return json_({ ok: false, error: 'server' }); } }
   if (q.events) return json_({ ok: true, events: events_(), cal: calPublicSafe_(), verify: !!waCfg_(), vmin: CFG.VERIFY_MIN, avail: availSafe_(), list: listAvailSafe_() });
   if (q.avail) return json_({ ok: true, avail: availSafe_(), list: listAvailSafe_() });
@@ -201,7 +202,7 @@ function ticketState_(st, date) {
   return s;
 }
 /** ?ticket=CODICE.FIRMA: dati essenziali del biglietto (nome e iniziale, serata, persone), mai telefono o email. */
-function ticket_(t, wallet) {
+function ticket_(t, wallet, staff) {
   const m = String(t || '').trim().match(/^([BLM]\d{4}-[A-Z0-9]{3})\.([\w-]{16})$/);
   if (!m || sign_('t:' + m[1]) !== m[2]) return { ok: false, error: 'bad' };
   const hit = findById_(m[1]);
@@ -215,7 +216,29 @@ function ticket_(t, wallet) {
     until: b.kind === 'table' && /^\d{1,2}:\d{2}$/.test(b.time) ? hhmm_(ord_(b.time) + CFG.HOLD_MIN) : '',
     name: parts.length ? parts[0] + (parts[1] ? ' ' + parts[1].charAt(0).toUpperCase() + '.' : '') : '' } };
   if (wallet === 'google' && out.wallet) out.walletUrl = gwSaveUrl_(b, out.t.event);
+  if (staff) {   // telefono della porta: il pannello su questa prenotazione
+    const link = staffOk_(staff) ? panelLink_(b.id) : '';
+    if (link) out.staff = { panel: link }; else out.staffBad = true;
+  }
   return out;
+}
+
+/* ------------------------ TELEFONI DELLA PORTA ------------------------ *
+ * Un socio abilita il suo telefono dal pannello (Ingresso). Quando quel telefono inquadra il QR di un biglietto, la pagina del
+ * biglietto manda il codice del telefono e, se il socio è ancora tra gli autorizzati, si apre il pannello su quella prenotazione.
+ * Ai clienti il link del pannello non arriva mai; il pannello chiede comunque il login Google del socio.
+ */
+function staffToken_(email) { const e = String(email || '').trim().toLowerCase(); return b64u_(e) + '.' + sign_('s:' + e); }
+function staffOk_(tok) {
+  const m = String(tok || '').trim().match(/^([\w-]{4,200})\.([\w-]{16})$/);
+  if (!m) return '';
+  let e = '';
+  try { e = Utilities.newBlob(Utilities.base64DecodeWebSafe(m[1] + '==='.slice((m[1].length + 3) % 4))).getDataAsString().toLowerCase(); } catch (err) { return ''; }
+  return sign_('s:' + e) === m[2] && admins_().indexOf(e) >= 0 ? e : '';
+}
+function panelLink_(id) {
+  const u = PropertiesService.getScriptProperties().getProperty('PANEL_URL');
+  return u ? u + (u.indexOf('?') >= 0 ? '&' : '?') + 't=' + encodeURIComponent(id) : '';
 }
 
 /* ---------------------------- GOOGLE WALLET ---------------------------- *
@@ -1848,9 +1871,9 @@ function pguard_() {
   return guard_();
 }
 /** La pagina del pannello si costruisce solo per chi è autorizzato: agli altri arriva un avviso, senza accesso alle funzioni. */
-function panelPage_() {
-  const m = me_(), ok = m && admins_().indexOf(m) >= 0;
-  return HtmlService.createHtmlOutput(ok ? panelHtml_() : deniedHtml_(m)).setTitle('Bamboo · Pannello')
+function panelPage_(q) {
+  const m = me_(), ok = m && admins_().indexOf(m) >= 0, code = String((q && q.t) || '').toUpperCase().match(/[BLM]\d{4}-[A-Z0-9]{3}/);
+  return HtmlService.createHtmlOutput(ok ? panelHtml_(code ? code[0] : '') : deniedHtml_(m)).setTitle('Bamboo · Pannello')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 function deniedHtml_(m) {
@@ -1873,7 +1896,7 @@ function panelAdmins() {
 
 function panelInit() {
   const m = pguard_();
-  return { me: m, today: todayNight_(), wa: !!waCfg_(), verifyMin: CFG.VERIFY_MIN };
+  return { me: m, today: todayNight_(), wa: !!waCfg_(), verifyMin: CFG.VERIFY_MIN, pair: CFG.PAGE_URL + 'biglietto.html?staff=' + staffToken_(m) };
 }
 const panelPub_ = b => {
   const phone = b.phoneRaw.replace(/^'/, ''), ok = TICKET_OK.indexOf(b.status) >= 0, name = b.name.replace(/^'/, '');
@@ -1974,8 +1997,8 @@ function panelSaveDay(o) {
 }
 
 /** HTML del pannello (sorgente leggibile: apps-script/pannello.html). */
-function panelHtml_() {
-  const conf = { slots: CFG.SLOTS, cap: CFG.CAPACITY, max: CFG.NIGHT_MAX, closedWd: CFG.CLOSED_WEEKDAYS };
+function panelHtml_(open) {
+  const conf = { slots: CFG.SLOTS, cap: CFG.CAPACITY, max: CFG.NIGHT_MAX, closedWd: CFG.CLOSED_WEEKDAYS, open: open || '' };
   return PANEL_HTML.replace('__CONF__', JSON.stringify(conf));
 }
 const PANEL_HTML = String.raw`<!doctype html>
@@ -1983,7 +2006,6 @@ const PANEL_HTML = String.raw`<!doctype html>
 <head>
 <meta charset="utf-8">
 <base target="_blank">
-<base target="_top">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..700&display=swap">
@@ -2081,6 +2103,10 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
 .contact a.tk{grid-column:1/-1;background:#1F7A4D;border-color:#1F7A4D;color:#fff}
 .contact a.tk2{grid-column:1/-1}
 .nw{white-space:nowrap}
+.pair{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);text-align:center}
+.pair a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--petrol);border-radius:var(--r);color:var(--ink);font-weight:600;text-decoration:none}
+.pair .sub{margin:10px auto 0;max-width:32ch}
+.card .btn.ns{margin-top:10px;min-height:44px}
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;background:var(--petrol);color:var(--ivory);padding:10px 16px;border-radius:999px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .toast.bad{background:var(--err)}
@@ -2118,6 +2144,10 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
   <p class="sub">Codice, ultime tre lettere, nome o link del biglietto</p>
   <form class="search" id="findF"><input id="q" autocomplete="off" autocapitalize="characters" placeholder="K7Q" enterkeyhint="search"><button type="submit">Cerca</button></form>
   <div id="found"></div>
+  <div class="pair">
+   <a id="pairLink" href="#" target="_blank" rel="noopener" hidden>Abilita questo telefono alla porta</a>
+   <p class="sub">Una volta sola per telefono. Poi, inquadrando il QR di un biglietto con la fotocamera, la prenotazione si apre qui.</p>
+  </div>
  </section>
 
  <!-- CALENDARIO -->
@@ -2311,13 +2341,21 @@ function find() {
    return '<div class="card"><h3>' + esc(b.name) + '</h3><p>' + (b.tonight ? 'Stasera' : cap(b.nice)) + ', ' + (b.kind === 'table' ? 'ore ' + esc(b.time) : 'lista') + ', ' + people(b.people) + '. Codice <span class="nw">' + esc(b.id) + '</span></p>'
     + (b.guests && b.guests.length ? '<p>Con ' + esc(b.guests.map(function (g) { return g.name; }).join(', ')) + '</p>' : '')
     + '<p><span class="st k-' + (KIND[b.status] || 'wait') + '">' + esc(b.status || 'Senza stato') + '</span></p>'
-    + (already ? '' : '<button class="btn' + (off || !b.tonight ? ' ghost' : '') + '" data-in="' + i + '">Segna ' + done.toLowerCase() + '</button>') + '</div>';
+    + (already ? '' : '<button class="btn' + (off || !b.tonight ? ' ghost' : '') + '" data-in="' + i + '">Segna ' + done.toLowerCase() + '</button>')
+    + (already || b.status === 'No-show' ? '' : '<button class="btn ghost ns" data-ns="' + i + '">No-show</button>') + '</div>';
   }).join('');
   S.found = list;
  });
 }
 $('findF').addEventListener('submit', function (e) { e.preventDefault(); find(); });
 $('found').addEventListener('click', function (e) {
+ var ns = e.target.closest('button[data-ns]');
+ if (ns) {
+  var y = S.found[+ns.getAttribute('data-ns')];
+  if (!y.tonight && !confirm('Non è di stasera. Segnare no-show lo stesso?')) return;
+  run('panelSetStatus', [y.id, 'No-show'], function () { toast(y.name + ': no-show'); find(); });
+  return;
+ }
  var b = e.target.closest('button[data-in]'); if (!b) return;
  var x = S.found[+b.getAttribute('data-in')], done = x.kind === 'table' ? 'Arrivati' : 'Entrati';
  if ((OFF.indexOf(x.status) >= 0 || !x.tonight) && !confirm('Stato ' + (x.status || 'vuoto') + (x.tonight ? '' : ', non è di stasera') + '. Segnare ' + done.toLowerCase() + ' lo stesso?')) return;
@@ -2409,7 +2447,9 @@ $('nSave').addEventListener('click', function () { saveNew(false); });
 run('panelInit', [], function (r) {
  S.today = r.today; S.date = r.today;
  $('me').textContent = r.me + (r.wa ? '' : ', WhatsApp non collegato');
- show('sera');
+ if (r.pair) { $('pairLink').href = r.pair; $('pairLink').hidden = false; }
+ if (CONF.open) { show('porta'); $('q').value = CONF.open; find(); setTimeout(function () { $('q').blur(); }, 120); }   /* aperto dal QR di un biglietto: niente tastiera */
+ else show('sera');
 });
 setInterval(function () { if (S.view === 'sera' && !document.hidden && $('sheet').hidden && pending <= 0 && S.date) loadNight(S.date); }, 60000);
 </script>
