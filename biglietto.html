@@ -198,6 +198,9 @@ let last = '';
 async function load() {
  if (pairing) { pair(); return; }
  if (!/^[BLM]\d{4}-[A-Z0-9]{3}\.[\w-]{16}$/.test(token)) { msg(t().badH, t().badP); return; }
+ /* telefono di un socio o dello staff (link personale del gestionale): il QR apre la prenotazione alla porta */
+ let gk = ''; try { gk = localStorage.getItem('bamboo_gest') || ''; } catch (e) {}
+ if (/^[a-f0-9]{32}$/.test(gk)) { location.replace('/gestionale/#porta/' + token.split('.')[0]); return; }
  const st = staffGet();
  try {
   const j = await (await fetch(ENDPOINT + '?ticket=' + encodeURIComponent(token) + (st ? '&staff=' + encodeURIComponent(st) : ''))).json();
