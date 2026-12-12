@@ -1,6 +1,6 @@
 # Bamboo · Prenotazione tavoli e lista dopo cena
 
-Pagina: `https://bamboolounge.github.io/prenota/` (GitHub Pages, repo `bamboolounge/prenota`)
+Pagina: `https://bamboobologna.it/prenota/` (GitHub Pages, repo `bamboolounge/prenota`)
 Gestionale: Google Sheet + Apps Script (`apps-script/Code.gs`)
 
 ```
@@ -48,7 +48,7 @@ Attivazione (una volta):
 1. Meta Business e app sviluppatore con il prodotto **WhatsApp** (developers.facebook.com). Numero: uno dedicato (SIM non usata su WhatsApp) oppure lo stesso del locale in coesistenza con l'app WhatsApp Business, se la procedura di registrazione lo offre.
 2. In WhatsApp Manager crea il modello **bamboo_conferma**, categoria *Utilità*, lingua *Italiano*:
    - Testo: `Ciao {{1}}, abbiamo ricevuto la vostra richiesta al Bamboo Lounge per {{2}}, {{3}} persone. Codice {{4}}. Toccate Conferma entro 10 minuti: senza conferma la richiesta decade.`
-   - Pulsante URL, testo `Conferma`, URL dinamico `https://bamboolounge.github.io/prenota/?c={{1}}` (esempio: `B1212-K7Q.abcdefghijklmnop`).
+   - Pulsante URL, testo `Conferma`, URL dinamico `https://bamboobologna.it/prenota/?c={{1}}` (esempio: `B1212-K7Q.abcdefghijklmnop`).
    - Facoltativo, stesso nome in *Inglese*: `Hi {{1}}, we received your request at Bamboo Lounge for {{2}}, {{3}} people. Code {{4}}. Tap Confirm within 10 minutes: without confirmation the request lapses.` (pulsante `Confirm`).
 3. Utente di sistema con token permanente (permesso `whatsapp_business_messaging`) e metodo di pagamento in WhatsApp Manager (circa 2,5 centesimi a messaggio in Italia).
 4. Apps Script → Impostazioni progetto → Proprietà script: `WA_TOKEN` (token), `WA_PHONE_ID` (ID del numero), `WA_NUMBER` (il numero, solo cifre, se diverso da quello del locale), `WA_LANGS` = `it,en` se c'è anche il modello inglese.
@@ -69,7 +69,7 @@ Ogni prenotazione e ogni lista ha il suo biglietto: `biglietto.html?t=CODICE.FIR
   - sulla pagina, subito dopo che il cliente ha confermato dal link WhatsApp.
 - **In automatico su WhatsApp** (con WhatsApp collegato): crea il modello **bamboo_biglietto**, categoria *Utilità*:
   - Testo: `Ciao {{1}}, ci vediamo al Bamboo Lounge: {{2}}, {{3}} persone. Codice {{4}}. All'ingresso mostra il biglietto con il QR.`
-  - Pulsante URL, testo `Apri il biglietto`, URL dinamico `https://bamboolounge.github.io/prenota/biglietto.html?t={{1}}` (esempio: `B1212-K7Q.abcdefghijklmnop`).
+  - Pulsante URL, testo `Apri il biglietto`, URL dinamico `https://bamboobologna.it/prenota/biglietto.html?t={{1}}` (esempio: `B1212-K7Q.abcdefghijklmnop`).
   - Facoltativo in *Inglese*: `Hi {{1}}, see you at Bamboo Lounge: {{2}}, {{3}} people. Code {{4}}. Show your ticket with the QR code at the door.` (pulsante `Open your ticket`).
   - Proprietà script `WA_TICKET_TEMPLATE` = `bamboo_biglietto`. Parte una volta sola per prenotazione, quando diventa Confermata o In lista (dal cliente, dal pannello, dal foglio o da un inserimento a mano col telefono).
 
