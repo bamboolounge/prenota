@@ -50,7 +50,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .land .media picture{display:block;width:100%;height:100%}
 .land .media img,.land .media video{display:block;width:100%;height:100%;object-fit:cover;object-position:58% 50%;animation:landIn 1.4s var(--ease) both}
 @keyframes landIn{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
-@media (max-aspect-ratio:1/1){.land .media img{object-position:62% 50%}}
+@media (max-aspect-ratio:1/1){.land .media img{object-position:70% 50%}}
 .land .media::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(23,7,7,.55),rgba(23,7,7,.25) 30%,rgba(23,7,7,.35) 55%,rgba(23,7,7,.9))}
 .land-top,.land-mid,.land-bot{width:100%;position:relative;z-index:1}
 .land-top{display:flex;align-items:center;justify-content:space-between;padding-top:calc(8px + env(safe-area-inset-top,0px))}
@@ -342,7 +342,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 {
 /* ================= CONFIGURAZIONE: modifica qui ================= */
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyup0K-Ax47_W6V7t8PPlKfhcSndTQp_Dv0ziS3rJmuCmx7FhwI0ik1_knVBswGGTTM/exec';     /* URL della web app Apps Script (finisce con /exec). Vuoto = modalità prova */
-const HERO_MEDIA = '/assets/img/bar.webp', HERO_MEDIA_M = '/assets/img/bar-m.webp';               /* foto o video del locale per la copertina, es. 'img/bamboo.jpg' o 'img/bamboo.mp4'. Vuoto = solo logo */
+const HERO_MEDIA = '/assets/img/bar.webp', HERO_MEDIA_M = '';               /* foto o video del locale per la copertina, es. 'img/bamboo.jpg' o 'img/bamboo.mp4'. Vuoto = solo logo */
 const OPEN_DAYS = [0,3,4,5,6];       /* serate aperte: 0=dom 1=lun 2=mar 3=mer 4=gio 5=ven 6=sab (lun e mar chiusi) */
 const TIMES = ['19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30','23:00','23:30','00:00'];   /* ultimo arrivo mezzanotte: dopo stop tavoli */
 const SAME_DAY_UNTIL = '21:00';      /* tavoli: oltre quest'ora non si prenota per la sera stessa */
