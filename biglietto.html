@@ -179,6 +179,7 @@ async function wallet() {
  b.removeAttribute('aria-busy');
 }
 function alertMsg(text) { $('foot').textContent = text; }
+const brandFoot = s => esc(s).replace('Bamboo Lounge Bistrot', '<span class="fmt">Bamboo Lounge Bistrot</span>');
 
 function note(h, p, actions) {
  $('out').innerHTML = `<div class="msg"><h1>${esc(h)}</h1><p>${esc(p)}</p></div><div class="acts">${actions || ''}</div>`;
@@ -214,7 +215,7 @@ async function load() {
   if (j.t.lang && TX[j.t.lang]) { lang = j.t.lang; document.documentElement.lang = lang; }
   const key = JSON.stringify(j);
   if (key !== last) { last = key; render(j); }
-  $('foot').textContent = t().foot;
+  $('foot').innerHTML = brandFoot(t().foot);
  } catch (e) { if (!last) msg(t().netH, t().netP, true); }
 }
 load();

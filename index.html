@@ -309,7 +309,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  <section class="done" id="done" hidden tabindex="-1" aria-labelledby="t-head">
   <h2 class="done-h" id="t-head" data-t="okT">Richiesta ricevuta</h2>
   <div class="ticket" id="ticket">
-   <div class="t-brand"><span>Bamboo Lounge Bistrot</span><span class="ast" aria-hidden="true">✱</span></div>
+   <div class="t-brand"><span class="fmt">Bamboo Lounge Bistrot</span><span class="ast" aria-hidden="true">✱</span></div>
    <p class="t-date" id="tDate"></p>
    <p class="t-ev" id="tEv"></p>
    <p class="t-meta" id="tMeta"></p>
@@ -327,7 +327,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  </main>
 
  <footer class="foot wrap">
-  <p><a href="/">Bamboo Lounge Bistrot</a>, Via Alfredo Testoni 5/A, 40123 Bologna</p>
+  <p><a class="fmt" href="/">Bamboo Lounge Bistrot</a>, Via Alfredo Testoni 5/A, 40123 Bologna</p>
   <p><a href="/drink" data-t="menu">Drink list</a>, <a href="privacy.html" data-t="priv">Privacy</a><span class="waFoot"></span></p>
  </footer>
 </div>
@@ -618,7 +618,7 @@ function renderDates(){
   const name = ev && ev.name ? `<span class="fmt">${esc(ev.name)}</span>` + (ev.note ? `<small>${esc(ev.note)}</small>` : '') : ev && ev.note ? esc(ev.note) : '';
   const full = dateFull(v);
   const label = `${longDate(v)}${ev ? ', ' + (ev.name || ev.note) : ''}${full ? ', ' + t.full : ''}`;
-  html += `<li><label class="night${full ? ' full' : ''}"><input type="radio" name="date" value="${v}" aria-label="${esc(label)}" ${st.date===v?'checked':''} ${full?'disabled':''}><span class="d" aria-hidden="true"><b>${d.getDate()}</b><i>${esc(wd)}</i></span><span class="e${name ? '' : ' none'}" aria-hidden="true">${name || esc(t.noEvent)}</span><span class="w" aria-hidden="true">${esc(full ? t.full : rel)}</span></label></li>`;
+  html += `<li><label class="night${full ? ' full' : ''}"><input type="radio" name="date" value="${v}" aria-label="${esc(label)}" ${st.date===v?'checked':''} ${full?'disabled':''}><span class="d" aria-hidden="true"><b>${d.getDate()}</b><i>${esc(wd)}</i></span><span class="e${name ? '' : ' none'}" aria-hidden="true">${name || `<span class="fmt">${esc(t.noEvent)}</span>`}</span><span class="w" aria-hidden="true">${esc(full ? t.full : rel)}</span></label></li>`;
  }
  $('dates').innerHTML = html;
  $('more').textContent = showMore ? t.less : t.more;
@@ -828,7 +828,7 @@ function renderDone(){
  if (last) {
   $('tDate').textContent = longDate(last.date);
   $('tEv').textContent = last.event || evText(last.date) || t.noEvent;
-  $('tEv').classList.toggle('fmt', !!(last.event || (evOf(last.date) || {}).name));
+  $('tEv').classList.toggle('fmt', !!(last.event || (evOf(last.date) || {}).name || !evText(last.date)));
   $('tMeta').textContent = l ? t.metaL(last.people, last.name) : t.meta(last.time, last.people, last.name);
  }
  const tk = $('tkBtn');
