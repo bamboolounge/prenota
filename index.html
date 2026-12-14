@@ -451,7 +451,7 @@ const t0 = Date.now();
 let lang = 'it';
 try { lang = localStorage.getItem('bamboo-lang') || ((navigator.language||'it').toLowerCase().startsWith('it') ? 'it' : 'en'); } catch(e) {}
 const st = {date:'', time:'', people:2, step:0, mode:'table', guests:[]};   /* guests: persone 2..5 della lista */   /* step 0 = copertina; mode: 'table' tavolo, 'list' lista dopo cena */
-let EVENTS = {}, CAL = {}, AVAIL = {}, LIST = {}, availAt = 0, showMore = false, VERIFY = false, VMIN = 10;
+let EVENTS = {}, CAL = {}, AVAIL = {}, LIST = {}, NIGHT = null, availAt = 0, showMore = false, VERIFY = false, VMIN = 10;
 let NEWSRV = null;   /* true = il server conosce la colonna Ospiti; altrimenti gli ospiti viaggiano anche nelle note */   /* CAL = calendario serate dal pannello */
 const isList = () => st.mode === 'list';
 
@@ -491,20 +491,21 @@ function slotsFor(date){                         /* stasera niente orari già pa
  const lim = n.getHours()*60 + n.getMinutes() + 30;
  return TIMES.filter(tm => ordOf(tm) >= lim);
 }
-const listFree = d => LIST[d] != null ? LIST[d] : NIGHT_MAX;      /* posti rimasti nella serata, tavoli + lista */
-const freeAt = (d, tm) => { const m = AVAIL[d]; return Math.min(m && m[tm] != null ? m[tm] : CAPACITY, listFree(d)); };
+const listFree = d => LIST[d] != null ? LIST[d] : NIGHT_MAX;      /* posti rimasti in lista: tetto della serata e, se c'è, limite della lista */
+const nightFree = d => NIGHT ? (NIGHT[d] != null ? NIGHT[d] : NIGHT_MAX) : listFree(d);   /* posti rimasti nella serata, tavoli + lista (server precedente: come la lista) */
+const freeAt = (d, tm) => { const m = AVAIL[d]; return Math.min(m && m[tm] != null ? m[tm] : CAPACITY, nightFree(d)); };
 const dateFull = d => isList() ? listFree(d) < 1 : slotsFor(d).every(tm => freeAt(d, tm) < 1);
-function setAvail(a, l, at){
- const before = JSON.stringify([AVAIL, LIST]);
- AVAIL = a || {}; LIST = l || {}; availAt = at || Date.now();
- if (JSON.stringify([AVAIL, LIST]) === before) return;
+function setAvail(a, l, at, n){
+ const before = JSON.stringify([AVAIL, LIST, NIGHT]);
+ AVAIL = a || {}; LIST = l || {}; NIGHT = n || null; availAt = at || Date.now();
+ if (JSON.stringify([AVAIL, LIST, NIGHT]) === before) return;
  renderDates();
  if (st.step === 2) renderPeople();
  if (st.step === 3) renderTimes();
 }
 async function refreshAvail(){
  if (!ENDPOINT || Date.now() - availAt < 15e3) return;
- try { const j = await (await fetch(ENDPOINT + '?avail=1')).json(); if (j && j.ok && j.avail) setAvail(j.avail, j.list); } catch(e) { /* resta l'ultimo dato: il server ricontrolla all'invio */ }
+ try { const j = await (await fetch(ENDPOINT + '?avail=1')).json(); if (j && j.ok && j.avail) setAvail(j.avail, j.list, 0, j.night); } catch(e) { /* resta l'ultimo dato: il server ricontrolla all'invio */ }
 }
 
 /* ---------- copertina ---------- */
@@ -790,14 +791,14 @@ async function loadEvents(){
  if (!ENDPOINT) return;
  try {
   const c = JSON.parse(sessionStorage.getItem('bamboo-events') || 'null');
-  if (c && Date.now() - c.at < 6e4) { EVENTS = c.ev; NEWSRV = !!c.ns; CAL = c.ca || {}; VERIFY = !!c.vf; VMIN = c.vm || VMIN; setAvail(c.av, c.ls, c.at); renderLanding(); renderDates(); renderPicks(); renderMode(); return; }
+  if (c && Date.now() - c.at < 6e4) { EVENTS = c.ev; NEWSRV = !!c.ns; CAL = c.ca || {}; VERIFY = !!c.vf; VMIN = c.vm || VMIN; setAvail(c.av, c.ls, c.at, c.nt); renderLanding(); renderDates(); renderPicks(); renderMode(); return; }
  } catch(e) {}
  try {
   const j = await (await fetch(ENDPOINT + '?events=1')).json();
   if (j && j.ok && j.events) {
    EVENTS = j.events; NEWSRV = 'cal' in j; CAL = j.cal || {}; VERIFY = !!j.verify; VMIN = j.vmin || VMIN;
-   setAvail(j.avail || {}, j.list || {});
-   try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), ev:EVENTS, ns:NEWSRV, ca:CAL, vf:VERIFY, vm:VMIN, av:AVAIL, ls:LIST})); } catch(e) {}
+   setAvail(j.avail || {}, j.list || {}, 0, j.night);
+   try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), ev:EVENTS, ns:NEWSRV, ca:CAL, vf:VERIFY, vm:VMIN, av:AVAIL, ls:LIST, nt:NIGHT})); } catch(e) {}
    renderLanding(); renderDates(); renderPicks(); renderMode();
   }
  } catch(e) { /* senza eventi la pagina funziona uguale */ }
@@ -884,7 +885,9 @@ $('f').addEventListener('submit', async e => {
   if (!res.ok && res.error === 'invalid' && (res.field === 'name' || res.field === 'email')) { err(res.field, res.field === 'name' ? t.eName : isList() ? t.eEmailReq : t.eEmail); $(res.field).focus(); return; }
   if (!res.ok) { sendErr(res.error === 'dup' ? t.eDup(res.id) : res.error === 'limit' ? t.eLimit : res.error === 'invalid' ? (res.field === 'phone' ? t.ePhone : res.field === 'date' ? t.eDateNo : t.eSrv) : t.eSend); return; }
   last = data;
-  LIST = {...LIST, [st.date]: Math.max(0, listFree(st.date) - st.people)};   /* tavolo o lista, il posto nella serata è preso */
+  const nLeft = Math.max(0, nightFree(st.date) - st.people);   /* tavolo o lista, il posto nella serata è preso */
+  if (NIGHT) NIGHT = {...NIGHT, [st.date]: nLeft};
+  LIST = {...LIST, [st.date]: Math.min(nLeft, isList() ? Math.max(0, listFree(st.date) - st.people) : listFree(st.date))};
   store.set('bamboo-guest', {name:data.name, phone:$('phone').value.trim(), email:data.email});
   $('code').textContent = res.id;
   $('demo').hidden = !res.demo;
