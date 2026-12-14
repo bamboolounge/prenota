@@ -14,6 +14,7 @@
 <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts.css">
 <style>
+html{text-transform:lowercase}button{text-transform:inherit}input,textarea,select,.fmt,.keep{text-transform:none}
 :root{color-scheme:light;--petrol:#1D3B25;--petrol-d:#132A1A;--paper:#F0EEDF;--card:#FFFCF7;--ink:#1D3B25;--mut:#55614B;--azz:#B5C45A;
  --line:rgba(29,59,37,.16);--ok:#1F7A4D;--wait:#8A5A00;--bad:#B3261E;--r:8px;--sans:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
@@ -38,9 +39,9 @@ h1{font-size:clamp(32px,9.5vw,44px);line-height:.95;letter-spacing:-.035em;margi
 .qr{display:flex;flex-direction:column;align-items:center;gap:12px}
 .qr svg{width:min(250px,70vw);height:auto;display:block}
 .qr.dim svg{opacity:.18}
-.code{font-size:28px;font-weight:800;font-stretch:118%;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.code{text-transform:none;font-size:28px;font-weight:800;font-stretch:118%;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .note{margin:0;text-align:center;color:var(--mut);font-size:14px;max-width:30ch}
-.note.go{color:var(--ink);font-size:16px;font-weight:800;font-stretch:112%;text-transform:uppercase;letter-spacing:.02em}
+.note.go{color:var(--ink);font-size:16px;font-weight:800;font-stretch:112%;letter-spacing:.02em}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 16px}
 dt{color:var(--mut)}dd{margin:0;font-weight:700}
 .acts{display:grid;gap:10px;margin-top:18px}
@@ -143,8 +144,8 @@ function render(j) {
  const k = j.t, L = t(), s = j.state, list = k.kind === 'list';
  const note = { valid: L.nValid, pending: L.nPending, expired: L.nVoid, void: L.nVoid, used: L.nUsed, past: L.nPast }[s] || '';
  const showQr = s === 'valid' || s === 'pending' || s === 'used';
- const rows = [[L.night, cap(niceDate(k.date)) + (k.event ? ', ' + k.event : '')]];
- if (!list && k.time) rows.push([L.arr, k.time + (k.until ? ', ' + L.until + ' ' + k.until : '')]);
+ const rows = [[L.night, esc(cap(niceDate(k.date))) + (k.event ? ', <span class="fmt">' + esc(k.event) + '</span>' : '')]];
+ if (!list && k.time) rows.push([L.arr, esc(k.time + (k.until ? ', ' + L.until + ' ' + k.until : ''))]);
  $('out').innerHTML = `<article class="tk" aria-labelledby="who">
   <section>
    <span class="st ${s}"><i></i>${esc(L[s] || s)}</span>
@@ -158,7 +159,7 @@ function render(j) {
    <p class="note${s === 'valid' ? ' go' : ''}">${esc(note)}</p>
   </section>
   <div class="cut" aria-hidden="true"></div>
-  <section><dl>${rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></section>
+  <section><dl>${rows.map(r => `<dt>${esc(r[0])}</dt><dd>${r[1]}</dd>`).join('')}</dl></section>
  </article>
  <div class="acts">
   ${j.wallet ? `<button class="btn gw" id="gw"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M2.5 10h19" stroke="#fff" stroke-width="1.8"/></svg>${esc(L.gw)}</button>` : ''}

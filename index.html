@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/assets/fonts.css">
 <script>/* aperta dal sito nel riquadro laterale: niente copertina */if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('embed')</script>
 <style>
+html{text-transform:lowercase}button{text-transform:inherit}input,textarea,select,.fmt,.keep{text-transform:none}#code{text-transform:none}
 /* Bamboo · prenotazioni. Copertina petrolio col logo e la serata di stasera in grande, poi i passi su carta avorio.
    Un solo carattere, Archivo, lo stesso del gestionale: largo e pesante per titoli e numeri, normale per il resto. */
 :root{color-scheme:light;
@@ -522,7 +523,7 @@ function renderLanding(){
  const v = iso(first), ev = evText(v), diff = relDiff(first);
  const when = diff === 0 ? t.tonight : diff === 1 ? t.tomorrowCap : cap(first.toLocaleDateString(t.locale,{weekday:'long', day:'numeric'}));
  $('next').hidden = !ev;
- $('next').innerHTML = ev ? `${esc(when)} <b>${esc(ev)}</b>` : '';
+ $('next').innerHTML = ev ? `${esc(when)} <b${evOf(v).name ? ' class="fmt"' : ''}>${esc(ev)}</b>` : '';
 }
 if (HERO_MEDIA) {
  $('media').hidden = false;
@@ -567,7 +568,7 @@ function setMode(m){
 }
 function renderPicks(){
  const t = T[lang];
- const d = st.date ? t.pickDate(esc(longDate(st.date)), esc(evText(st.date))) : '';
+ const pe = st.date && evOf(st.date), d = st.date ? t.pickDate(esc(longDate(st.date)), pe && pe.name ? `<span class="fmt">${esc(pe.name)}</span>` : esc(evText(st.date))) : '';
  $('pick2').innerHTML = d;
  $('pick3').innerHTML = d ? `${d}. ${esc(t.pickPpl(st.people))}` : '';
  $('pick4').innerHTML = d && isList() ? `${d}. ${esc(t.pickPpl(st.people))} ${esc(t.pickList)}` : d && st.time ? `${d}. ${esc(t.pickPpl(st.people))} ${esc(t.pickTime(st.time))}` : '';
@@ -614,7 +615,7 @@ function renderDates(){
   if (d.getMonth() !== month) { month = d.getMonth(); html += `<li class="mo" aria-hidden="true">${esc(cap(d.toLocaleDateString(t.locale,{month:'long'})))}</li>`; }
   const v = iso(d), ev = evOf(v), diff = relDiff(d), rel = diff === 0 ? t.today : diff === 1 ? t.tomorrow : '';
   const wd = d.toLocaleDateString(t.locale,{weekday:'short'}).replace('.','');
-  const name = ev && ev.name ? esc(ev.name) + (ev.note ? `<small>${esc(ev.note)}</small>` : '') : ev && ev.note ? esc(ev.note) : '';
+  const name = ev && ev.name ? `<span class="fmt">${esc(ev.name)}</span>` + (ev.note ? `<small>${esc(ev.note)}</small>` : '') : ev && ev.note ? esc(ev.note) : '';
   const full = dateFull(v);
   const label = `${longDate(v)}${ev ? ', ' + (ev.name || ev.note) : ''}${full ? ', ' + t.full : ''}`;
   html += `<li><label class="night${full ? ' full' : ''}"><input type="radio" name="date" value="${v}" aria-label="${esc(label)}" ${st.date===v?'checked':''} ${full?'disabled':''}><span class="d" aria-hidden="true"><b>${d.getDate()}</b><i>${esc(wd)}</i></span><span class="e${name ? '' : ' none'}" aria-hidden="true">${name || esc(t.noEvent)}</span><span class="w" aria-hidden="true">${esc(full ? t.full : rel)}</span></label></li>`;
@@ -827,6 +828,7 @@ function renderDone(){
  if (last) {
   $('tDate').textContent = longDate(last.date);
   $('tEv').textContent = last.event || evText(last.date) || t.noEvent;
+  $('tEv').classList.toggle('fmt', !!(last.event || (evOf(last.date) || {}).name));
   $('tMeta').textContent = l ? t.metaL(last.people, last.name) : t.meta(last.time, last.people, last.name);
  }
  const tk = $('tkBtn');
