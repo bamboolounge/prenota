@@ -123,6 +123,13 @@ Stati lista: In verifica · Da confermare · In lista · Rifiutata · Annullata 
 - Il foglio deve essere di proprietà di un account del locale: lo script gira e manda mail come il proprietario.
 - `privacy.html` ha dei campi `[DA COMPILARE]` (titolare, P.IVA, email): vanno riempiti **prima** di pubblicare il link.
 
+## Link dal sito (bamboobologna.it)
+
+- `?d=AAAA-MM-GG`: entra già sulla serata (passo Persone per i tavoli, passo Contatti per la lista). Se la serata non si può prenotare torna alla scelta della data.
+- `?m=lista`: entra nella lista dopo cena. Si combina con `d`.
+- `?embed=1`: aperta dal sito nel riquadro laterale da computer. Niente copertina e niente piede; "indietro" dal primo passo chiude il riquadro (messaggio `{bamboo:'close'}` alla pagina del sito).
+- Il carattere Archivo arriva da `/assets/fonts.css` del sito (repo `bamboolounge.github.io`), non più da Google Fonts.
+
 ## Configurazione pagina (`index.html`, blocco CONFIGURAZIONE)
 
 `ENDPOINT`, `OPEN_DAYS`, `TIMES`, `SAME_DAY_UNTIL`, `LIST_SAME_DAY_UNTIL`, `CLOSED` (date chiuse), `CAPACITY`, `HOLD_MIN`, `MAX_PEOPLE`, `NIGHT_MAX`, `CONTACT_WA`, `TABLE_TYPES`.
