@@ -9,10 +9,10 @@
 <meta property="og:title" content="Bamboo Lounge Bistrot · Prenota un tavolo">
 <meta property="og:description" content="Tavoli e lista dopo cena. Via Alfredo Testoni 5/A, Bologna.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png?v=796f4ce3">
 <title>Bamboo Lounge · Prenota un tavolo</title>
-<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="preload" href="/assets/fonts/archivo-latin.woff2?v=258a93fe" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts.css?v=cdc1a748">
 <script>/* aperta dal sito nel riquadro laterale: niente copertina */if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('embed')</script>
 <style>
 html{text-transform:lowercase}button{text-transform:inherit}input,textarea,select,.fmt,.keep{text-transform:none}#code{text-transform:none}
@@ -312,7 +312,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  </form>
 
  <section class="done" id="done" hidden tabindex="-1" aria-labelledby="t-head">
-  <figure class="done-ph"><img src="/assets/img/sofa.webp" width="1768" height="981" loading="lazy" decoding="async" alt=""></figure>
+  <figure class="done-ph"><img src="/assets/img/sofa.webp?v=1f26468d" width="1768" height="981" loading="lazy" decoding="async" alt=""></figure>
   <h2 class="done-h" id="t-head" data-t="okT">Richiesta ricevuta</h2>
   <div class="ticket" id="ticket">
    <div class="t-brand"><span class="fmt">Bamboo Lounge Bistrot</span><span class="ast" aria-hidden="true">✱</span></div>
@@ -342,7 +342,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 {
 /* ================= CONFIGURAZIONE: modifica qui ================= */
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyup0K-Ax47_W6V7t8PPlKfhcSndTQp_Dv0ziS3rJmuCmx7FhwI0ik1_knVBswGGTTM/exec';     /* URL della web app Apps Script (finisce con /exec). Vuoto = modalità prova */
-const HERO_MEDIA = '/assets/img/bar.webp', HERO_MEDIA_M = '';               /* foto o video del locale per la copertina, es. 'img/bamboo.jpg' o 'img/bamboo.mp4'. Vuoto = solo logo */
+const HERO_MEDIA = '/assets/img/bar.webp?v=b74a2fb2', HERO_MEDIA_M = '';               /* foto o video del locale per la copertina, es. 'img/bamboo.jpg' o 'img/bamboo.mp4'. Vuoto = solo logo */
 const OPEN_DAYS = [0,3,4,5,6];       /* serate aperte: 0=dom 1=lun 2=mar 3=mer 4=gio 5=ven 6=sab (lun e mar chiusi) */
 const TIMES = ['19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30','23:00','23:30','00:00'];   /* ultimo arrivo mezzanotte: dopo stop tavoli */
 const SAME_DAY_UNTIL = '21:00';      /* tavoli: oltre quest'ora non si prenota per la sera stessa */
