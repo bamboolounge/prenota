@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0E4552">
+<meta name="theme-color" content="#1D3B25">
 <meta name="color-scheme" content="light">
 <meta name="description" content="Tavoli e lista dopo cena. Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, Bologna.">
 <meta property="og:title" content="Bamboo Lounge Bistrot · Prenota un tavolo">
@@ -18,8 +18,8 @@
 /* Bamboo · prenotazioni. Copertina petrolio col logo e la serata di stasera in grande, poi i passi su carta avorio.
    Un solo carattere, Archivo, lo stesso del gestionale: largo e pesante per titoli e numeri, normale per il resto. */
 :root{color-scheme:light;
- --sky:#0E4552;--blue:#0E4552;--blue-d:#0A3540;--cream:#F7F1E6;--ivory:#F4EAD6;--card:#FFFCF7;--ink:#0E4552;--mut:#5B6E6B;--azz:#62B1F6;
- --line:rgba(14,69,82,.14);--line2:rgba(14,69,82,.34);--soft:rgba(14,69,82,.05);--lmut:rgba(244,234,214,.74);--err:#B3261E;
+ --sky:#1D3B25;--blue:#1D3B25;--blue-d:#132A1A;--cream:#F0EEDF;--ivory:#F4EAD6;--card:#FFFCF7;--ink:#1D3B25;--mut:#55614B;--azz:#B5C45A;
+ --line:rgba(29,59,37,.14);--line2:rgba(29,59,37,.34);--soft:rgba(29,59,37,.05);--lmut:rgba(244,234,214,.74);--err:#B3261E;
  --r:14px;--sans:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--cream);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
@@ -40,16 +40,14 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 
 /* ---------- copertina ---------- */
 .land{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow:hidden;color:var(--cream);
- background:radial-gradient(120% 70% at 50% 40%,#165a6b 0%,var(--petrol,#0E4552) 52%,#0A3540 100%)}
+ background:radial-gradient(120% 70% at 50% 40%,#2E5A33 0%,var(--petrol,#1D3B25) 52%,#132A1A 100%)}
 .land::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .92 0 0 0 0 .84 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.land::after{content:"";position:absolute;top:-12%;left:50%;width:min(110vw,760px);aspect-ratio:1;transform:translateX(-50%);pointer-events:none;opacity:.5;
- background:radial-gradient(circle,rgba(244,234,214,.55) 0 1.5px,transparent 2.1px) 0 0/9px 9px;-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent)}
 .land .lang button{color:var(--lmut)}
 .land .lang button[aria-pressed=true]{color:var(--cream)}
 .land .media{position:absolute;inset:0;z-index:0}
 .land .media img,.land .media video{width:100%;height:100%;object-fit:cover}
-.land .media::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(10,40,48,.3),rgba(10,40,48,.15) 45%,rgba(10,40,48,.7))}
+.land .media::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(13,32,20,.3),rgba(13,32,20,.15) 45%,rgba(13,32,20,.7))}
 .land-top,.land-mid,.land-bot{width:100%;position:relative;z-index:1}
 .land-top{display:flex;align-items:center;justify-content:space-between;padding-top:calc(8px + env(safe-area-inset-top,0px))}
 .home{display:inline-flex;align-items:center;gap:6px;min-height:44px;font:600 13px/1 var(--sans);letter-spacing:.02em;color:var(--lmut);text-decoration:none}
@@ -158,10 +156,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .f>span{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 6px 2px}
 .f input,.f select,.f textarea{display:block;width:100%;min-height:54px;padding:0 16px;background:var(--card);border:1px solid var(--line2);border-radius:12px;font-size:16px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
 .f textarea{min-height:96px;padding:14px 16px;resize:vertical}
-.f select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230E4552' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:40px}
+.f select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231D3B25' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:40px}
 .f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .f [aria-invalid=true]{border-color:var(--err)}
-::placeholder{color:rgba(14,69,82,.38)}
+::placeholder{color:rgba(29,59,37,.38)}
 .err{color:var(--err);font-size:14px;margin:8px 0 0}
 .err:empty{display:none}
 .saved{font-size:13px;color:var(--mut);margin:-12px 0 6px}
@@ -580,7 +578,7 @@ function show(step, opts = {}){
  if (isList() && (step === 2 || step === 3)) step = prev >= 4 ? 1 : 4;    /* la lista non ha i passi persone e orario */
  st.step = step;
  $('land').hidden = step !== 0;
- document.querySelector('meta[name=theme-color]').content = step === 0 ? '#0E4552' : '#F7F1E6';
+ document.querySelector('meta[name=theme-color]').content = step === 0 ? '#1D3B25' : '#F0EEDF';
  $('app').hidden = step === 0;
  $$('.step').forEach(s => {
   const on = +s.dataset.step === step;
@@ -840,7 +838,7 @@ function renderDone(){
 }
 function openDone(){
  $('land').hidden = true; $('app').hidden = false; $('f').hidden = true; $('done').hidden = false;
- document.querySelector('meta[name=theme-color]').content = '#F7F1E6';
+ document.querySelector('meta[name=theme-color]').content = '#F0EEDF';
  $('progFill').style.width = '100%';
  renderDone();
  window.scrollTo(0, 0);
