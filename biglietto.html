@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1D3B25">
+<meta name="theme-color" content="#551417">
 <meta name="robots" content="noindex">
 <title>Biglietto · Bamboo Lounge</title>
 <meta property="og:title" content="Il tuo biglietto · Bamboo Lounge">
@@ -15,8 +15,8 @@
 <link rel="stylesheet" href="/assets/fonts.css">
 <style>
 html{text-transform:lowercase}button{text-transform:inherit}input,textarea,select,.fmt,.keep{text-transform:none}
-:root{color-scheme:light;--petrol:#1D3B25;--petrol-d:#132A1A;--paper:#F0EEDF;--card:#FFFCF7;--ink:#1D3B25;--mut:#55614B;--azz:#B5C45A;
- --line:rgba(29,59,37,.16);--ok:#1F7A4D;--wait:#8A5A00;--bad:#B3261E;--r:8px;--sans:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif}
+:root{color-scheme:light;--petrol:#551417;--petrol-d:#2A0B0C;--paper:#F3EBDD;--card:#FFFCF7;--ink:#551417;--mut:#6E5650;--azz:#E8B46C;
+ --line:rgba(85,20,23,.16);--ok:#1F7A4D;--wait:#8A5A00;--bad:#B3261E;--r:8px;--sans:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100svh;background:var(--petrol);color:var(--ink);font:16px/1.45 var(--sans);
@@ -130,7 +130,7 @@ function qrSvg(text) {
  const n = q.getModuleCount(), m = 4, size = n + m * 2;
  let d = '';
  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
- return `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#1D3B25" shape-rendering="crispEdges"/></svg>`;
+ return `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#551417" shape-rendering="crispEdges"/></svg>`;
 }
 const selfUrl = () => location.origin + location.pathname + '?t=' + encodeURIComponent(token);
 
