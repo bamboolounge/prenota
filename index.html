@@ -322,11 +322,11 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <div class="t-cut" aria-hidden="true"></div>
    <div class="t-code"><span data-t="code">Codice</span><b id="code"></b><button type="button" id="copy" data-t="copy">Copia</button></div>
   </div>
-  <p class="status" id="okP" data-t="okP">Vi scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.</p>
+  <p class="status" id="okP" data-t="okP">Ti scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.</p>
   <p class="demo" id="demo" hidden data-t="demo">Modalità prova: richiesta non salvata.</p>
   <div class="acts">
    <a class="btn tk" id="tkBtn" href="#" hidden data-t="tkBtn">Apri il biglietto</a>
-   <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg><span data-t="waBtn">Scriveteci su WhatsApp</span></a>
+   <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg><span data-t="waBtn">Scrivici su WhatsApp</span></a>
    <button class="again" id="again" type="button" data-t="again">Nuova richiesta</button>
   </div>
  </section>
@@ -372,39 +372,39 @@ const T = {
   mkt:'Desidero ricevere il programma delle serate via email.',send:'Invia richiesta',sending:'Invio…',
   fine:"La prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
   fineL:"L'iscrizione in lista è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
-  okT:'Richiesta ricevuta',okP:"Vi scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.",okPL:"Vi scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.",
-  again:'Nuova richiesta',menu:'Drink list',site:'bamboobologna.it',priv:'Privacy',code:'Codice',copy:'Copia',copied:'Copiato',waBtn:'Scriveteci su WhatsApp',
+  okT:'Richiesta ricevuta',okP:"Ti scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.",okPL:"Ti scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.",
+  again:'Nuova richiesta',menu:'Drink list',site:'bamboobologna.it',priv:'Privacy',code:'Codice',copy:'Copia',copied:'Copiato',waBtn:'Scrivici su WhatsApp',
   demo:'Modalità prova: richiesta non salvata.',
   today:'stasera',tomorrow:'domani',noEvent:'Bamboo Lounge',full:'Sold out',
   pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'persona':'persone'}`,pickTime:t=>`alle ${t}`,pickList:'in lista dopo cena',
   meta:(time,n,name)=>`Ore ${time}, ${n} ${n===1?'persona':'persone'}, ${name}`,
   metaL:(n,name)=>`Lista dopo cena, ${n} ${n===1?'persona':'persone'}, ${name}`,
   hold:m=>`Tavolo riservato per ${m===90?"un'ora e mezza":m%60?m+' minuti':m===60?"un'ora":m/60+' ore'} dall'arrivo.`,
-  big:n=>`Per gruppi da ${n} persone in su, scriveteci anche`,bigWa:'su WhatsApp',
-  noSlots:n=>`Nessun orario disponibile per ${n} ${n===1?'persona':'persone'}. Scegliete un'altra serata o scriveteci`,
+  big:n=>`Per gruppi da ${n} persone in su, scrivici anche`,bigWa:'su WhatsApp',
+  noSlots:n=>`Nessun orario disponibile per ${n} ${n===1?'persona':'persone'}. Scegli un'altra serata o scrivici`,
   listLeft:n=>n===1?'Resta un posto per questa serata.':`Restano ${n} posti per questa serata.`,
   occs:['Nessuna','Compleanno','Anniversario','Addio al celibato o nubilato','Lavoro','Altro'],
   savedTxt:"Dati ripresi dall'ultima richiesta.",forget:'Cancella',
   waMsg:(id,d)=>`Ciao, richiesta tavolo per ${d}. Codice ${id}.`,
   waMsgL:(id,d)=>`Ciao, richiesta lista dopo cena per ${d}. Codice ${id}.`,
-  eDate:'Scegliete una serata.',eDateClosed:'Quella sera siamo chiusi.',eDateRange:'Data non disponibile.',eTime:'Scegliete un orario.',
-  eName:'Inserite nome e cognome.',ePhone:'Numero con prefisso, ad esempio +39 333 123 4567.',ePhoneVenue:'Questo è il numero del locale. Inserite il vostro cellulare.',
+  eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi.',eDateRange:'Data non disponibile.',eTime:'Scegli un orario.',
+  eName:'Inserisci nome e cognome.',ePhone:'Numero con prefisso, ad esempio +39 333 123 4567.',ePhoneVenue:'Questo è il numero del locale. Inserisci il tuo cellulare.',
   eEmail:'Indirizzo email non valido.',ePrivacy:'Il consenso è necessario per gestire la richiesta.',eMkt:'Per ricevere il programma serve un indirizzo email.',
-  eSend:'Invio non riuscito. Riprovate o scriveteci su WhatsApp.',eDup:id=>`Esiste già una richiesta per questa serata (codice ${id}). Per modificarla, scriveteci su WhatsApp.`,
-  eLimit:'Troppe richieste da questo numero oggi. Scriveteci su WhatsApp.',eSrv:'Alcuni dati non sono validi. Controllate il modulo.',
-  eFull:'Orario appena esaurito. Sceglietene un altro.',eDateFull:'Serata sold out.',eTimeGone:'Orario non più disponibile.',
+  eSend:'Invio non riuscito. Riprova o scrivici su WhatsApp.',eDup:id=>`Esiste già una richiesta per questa serata (codice ${id}). Per modificarla, scrivici su WhatsApp.`,
+  eLimit:'Troppe richieste da questo numero oggi. Scrivici su WhatsApp.',eSrv:'Alcuni dati non sono validi. Controlla il modulo.',
+  eFull:'Orario appena esaurito. Scegline un altro.',eDateFull:'Serata sold out.',eTimeGone:'Orario non più disponibile.',
   eDateExt:ev=>`${ev} è curata da altri organizzatori: non gestiamo le prenotazioni.`,eDateNo:'Serata non prenotabile online.',
   eListFull:n=>n===0?'La serata è appena andata sold out.':n===1?'Resta un solo posto per questa serata.':`Restano solo ${n} posti per questa serata.`,
   eOnlyList:'Quella sera solo lista dopo cena.',eOnlyTables:'Quella sera solo tavoli.',
   s4L:'Chi viene',person:n=>n===1?'Persona 1, chi prenota':`Persona ${n}`,lHint:m=>`Fino a ${m} persone per richiesta, ognuna con nome e cognome, cellulare ed email.`,
-  eEmailReq:'Inserite un indirizzo email valido.',ePhoneSame:'Ogni persona deve avere un numero diverso.',eGuestDup:'Questo numero è già in lista per quella serata.',
-  fineV:m=>`Dopo l'invio vi arriva un messaggio WhatsApp: toccate Conferma entro ${m} minuti per rendere valida la richiesta.`,
-  vT:'Confermate su WhatsApp',vP:m=>`Vi abbiamo scritto su WhatsApp: toccate Conferma entro ${m} minuti, altrimenti la richiesta decade.`,vOpen:'Apri WhatsApp',
-  cWait:'Conferma in corso…',cOkT:'Prenotazione confermata',cOkL:'Siete in lista',cOkP:"All'ingresso mostrate il biglietto con il QR.",tkBtn:'Apri il biglietto',
-  cExpT:'Richiesta scaduta',cExpP:m=>`La conferma non è arrivata entro ${m} minuti e i posti sono tornati liberi. Potete inviare una nuova richiesta.`,
-  cGoneT:'Richiesta annullata',cGoneP:'Questa richiesta non è più valida. Per informazioni scriveteci su WhatsApp.',
-  cBadT:'Link non valido',cBadP:'Aprite il link esattamente come arriva nel messaggio WhatsApp.',
-  cErrT:'Conferma non riuscita',cErrP:'Controllate la connessione e riaprite il link.',
+  eEmailReq:'Inserisci un indirizzo email valido.',ePhoneSame:'Ogni persona deve avere un numero diverso.',eGuestDup:'Questo numero è già in lista per quella serata.',
+  fineV:m=>`Dopo l'invio ti arriva un messaggio WhatsApp: tocca Conferma entro ${m} minuti per rendere valida la richiesta.`,
+  vT:'Conferma su WhatsApp',vP:m=>`Ti abbiamo scritto su WhatsApp: tocca Conferma entro ${m} minuti, altrimenti la richiesta decade.`,vOpen:'Apri WhatsApp',
+  cWait:'Conferma in corso…',cOkT:'Prenotazione confermata',cOkL:'Siete in lista',cOkP:"All'ingresso mostra il biglietto con il QR.",tkBtn:'Apri il biglietto',
+  cExpT:'Richiesta scaduta',cExpP:m=>`La conferma non è arrivata entro ${m} minuti e i posti sono tornati liberi. Puoi inviare una nuova richiesta.`,
+  cGoneT:'Richiesta annullata',cGoneP:'Questa richiesta non è più valida. Per informazioni scrivici su WhatsApp.',
+  cBadT:'Link non valido',cBadP:'Apri il link esattamente come arriva nel messaggio WhatsApp.',
+  cErrT:'Conferma non riuscita',cErrP:'Controlla la connessione e riapri il link.',
   locale:'it-IT'},
  en:{cta:'Book a table',ctaList:'After-dinner list',addr:'Via Alfredo Testoni 5/A, Bologna. Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
   steps:['Night','Guests','Time','Contact'],stepsL:['Night','Guests','Contact'],
