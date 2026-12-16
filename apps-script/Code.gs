@@ -91,6 +91,10 @@ function doPost(e) {
     lock.waitLock(15000);
     let id, seats, hist, night;
     try {
+      CacheService.getScriptCache().remove('cal_v1');
+      const fresh = validate_(d);
+      if (!fresh.ok) return json_({ ok: false, error: 'invalid', field: fresh.field });
+      v.nc = fresh.nc;
       const sh = book_();
       const last = sh.getLastRow();
       const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS.length).getValues() : [];
@@ -584,7 +588,7 @@ function availSafe_() { try { return avail_(); } catch (err) { console.error('av
 /** Posti liberi nella serata (tavoli + lista) per la pagina: solo serate da stasera in poi con qualcuno dentro. */
 function listAvail_() {
   const pax = nightPax_(), cal = calendar_(), tn = todayNight_(), out = {};
-  Object.keys(pax).concat(Object.keys(cal)).forEach(d => { if (d >= tn && (pax[d] || cal[d].max != null)) out[d] = nightFree_(pax, d, maxOf_(cal, d)); });
+  Object.keys(pax).concat(Object.keys(cal)).forEach(d => { if (d >= tn && (pax[d] || (cal[d] && cal[d].max != null))) out[d] = nightFree_(pax, d, maxOf_(cal, d)); });
   return out;
 }
 function listAvailSafe_() { try { return listAvail_(); } catch (err) { console.error('lista', err); return {}; } }
@@ -597,6 +601,10 @@ function postList_(d) {
   lock.waitLock(15000);
   let id, count, hist;
   try {
+    CacheService.getScriptCache().remove('cal_v1');
+    const fresh = validate_(d, true);
+    if (!fresh.ok) return json_({ ok: false, error: 'invalid', field: fresh.field, i: fresh.i, part: fresh.part });
+    v.nc = fresh.nc;
     const sh = list_(), last = sh.getLastRow();
     const rows = last > 1 ? sh.getRange(2, 1, last - 1, COLS_L.length).getValues() : [];
     const now = new Date(), dayAgo = now.getTime() - 864e5, ph = v.phone.replace(/\D/g, ''), tn = todayNight_();
@@ -656,7 +664,7 @@ function validate_(d, list) {
     lang: d.lang === 'en' ? 'en' : 'it', marketing: d.marketing === true, kind: list ? 'list' : 'table'
   };
   if (d.privacy !== true) return { ok: false, field: 'privacy' };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return { ok: false, field: 'date' };
+  if (!validDate_(v.date)) return { ok: false, field: 'date' };
   const today = todayNight_();
   const diff = daysBetween_(today, v.date);
   if (diff < 0 || diff > CFG.MAX_AHEAD_DAYS) return { ok: false, field: 'date' };
@@ -719,6 +727,11 @@ function todayNight_() {
 /** Serata di un altro organizzatore? (dal calendario eventi; se il calendario non risponde, no) */
 function isExt_(ev, d) { const e = ev && ev[d]; return !!e && (e.n || []).some(n => CFG.NO_BOOKING_EVENTS.some(k => String(n).toLowerCase().indexOf(k) >= 0)); }
 function extNight_(d) { try { return isExt_(events_(), d); } catch (e) { return false; } }
+function validDate_(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + 'T12:00:00Z');
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
 function daysBetween_(a, b) {
   const p = s => { const x = s.split('-').map(Number); return Date.UTC(x[0], x[1] - 1, x[2]); };
   return Math.round((p(b) - p(a)) / 864e5);
@@ -1974,7 +1987,7 @@ function panelSaveDay(o) {
   const m = pguard_();
   o = o || {};
   const d = String(o.date || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Data non valida');
+  if (!validDate_(d)) throw new Error('Data non valida');
   const s = STATI_K.indexOf(o.s) >= 0 ? o.s : '', ev = String(o.ev || '').trim().slice(0, 60);
   const num = x => (x === '' || x == null) ? '' : (isFinite(Number(x)) && Number(x) >= 0 && Number(x) <= 1000 ? Math.round(Number(x)) : null);
   const cap = num(o.cap), max = num(o.max);
@@ -1989,10 +2002,10 @@ function panelSaveDay(o) {
       if (reset) { if (i >= 0) sh.deleteRow(i + 2); return; }
       sh.getRange(i >= 0 ? i + 2 : last + 1, 1, 1, COLS_K.length).setValues([[Utilities.parseDate(d, CFG.TZ, 'yyyy-MM-dd'), s, safe_(ev), cap, max, '', new Date(), m.split('@')[0]]]);
     });
+    CacheService.getScriptCache().remove('cal_v1');
   } finally {
     lock.releaseLock();
   }
-  CacheService.getScriptCache().remove('cal_v1');
   return panelMonth(d.slice(0, 7));
 }
 
@@ -2008,12 +2021,12 @@ const PANEL_HTML = String.raw`<!doctype html>
 <base target="_blank">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap">
 <style>
 /* Pannello Bamboo: la console petrolio sullo sfondo avorio, stesso linguaggio della pagina. Una mano sola, pollice sulla barra in basso. */
-:root{--petrol:#0E4552;--petrol-d:#0A3540;--ivory:#F4EAD6;--paper:#F7F1E6;--card:#FFFCF7;--ink:#0E4552;--mut:#5B6E6B;--sky:#62B1F6;
- --line:rgba(14,69,82,.16);--line2:rgba(14,69,82,.38);--soft:rgba(14,69,82,.05);--err:#B3261E;--ok:#1F6B45;--warn:#8A5A00;--r:8px;
- --sans:"Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif}
+:root{--petrol:#551417;--petrol-d:#2C0D0E;--ivory:#F4EAD6;--paper:#F3EBDD;--card:#FFFCF7;--ink:#551417;--mut:#6E5650;--sky:#E8B46C;
+ --line:rgba(85,20,23,.16);--line2:rgba(85,20,23,.38);--soft:rgba(85,20,23,.05);--err:#B3261E;--ok:#1F6B45;--warn:#8A5A00;--r:14px;
+ --sans:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -2113,6 +2126,10 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
 .busy{position:fixed;top:0;left:0;right:0;height:2px;z-index:30;background:linear-gradient(90deg,transparent,var(--petrol),transparent);background-size:50% 100%;animation:b 1s linear infinite}
 @keyframes b{from{background-position:-50% 0}to{background-position:150% 0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Bamboo operator UI */
+h1{font-weight:800;letter-spacing:-.025em}.top,.tabs{background:#2C0D0E}.tabs button{letter-spacing:.025em;font-weight:600}.stat b{font-weight:800}.seg button,.linkbtn{min-height:44px}.sheet>div{max-height:88dvh}.row .n{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:760px){main.wrap{max-width:760px}.day{min-height:86px}}
 </style>
 </head>
 <body>
