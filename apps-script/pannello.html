@@ -5,12 +5,12 @@
 <base target="_blank">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap">
 <style>
 /* Pannello Bamboo: la console petrolio sullo sfondo avorio, stesso linguaggio della pagina. Una mano sola, pollice sulla barra in basso. */
-:root{--petrol:#0E4552;--petrol-d:#0A3540;--ivory:#F4EAD6;--paper:#F7F1E6;--card:#FFFCF7;--ink:#0E4552;--mut:#5B6E6B;--sky:#62B1F6;
- --line:rgba(14,69,82,.16);--line2:rgba(14,69,82,.38);--soft:rgba(14,69,82,.05);--err:#B3261E;--ok:#1F6B45;--warn:#8A5A00;--r:8px;
- --sans:"Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif}
+:root{--petrol:#551417;--petrol-d:#2C0D0E;--ivory:#F4EAD6;--paper:#F3EBDD;--card:#FFFCF7;--ink:#551417;--mut:#6E5650;--sky:#E8B46C;
+ --line:rgba(85,20,23,.16);--line2:rgba(85,20,23,.38);--soft:rgba(85,20,23,.05);--err:#B3261E;--ok:#1F6B45;--warn:#8A5A00;--r:14px;
+ --sans:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -110,6 +110,10 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
 .busy{position:fixed;top:0;left:0;right:0;height:2px;z-index:30;background:linear-gradient(90deg,transparent,var(--petrol),transparent);background-size:50% 100%;animation:b 1s linear infinite}
 @keyframes b{from{background-position:-50% 0}to{background-position:150% 0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Bamboo operator UI */
+h1{font-weight:800;letter-spacing:-.025em}.top,.tabs{background:#2C0D0E}.tabs button{letter-spacing:.025em;font-weight:600}.stat b{font-weight:800}.seg button,.linkbtn{min-height:44px}.sheet>div{max-height:88dvh}.row .n{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:760px){main.wrap{max-width:760px}.day{min-height:86px}}
 </style>
 </head>
 <body>
