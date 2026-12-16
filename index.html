@@ -2,6 +2,8 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-Bmp7/nqk64SHOD4UPEW98Yk2O/Rh1PvfLFKkpdxRIRs='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#551417">
 <meta name="color-scheme" content="light">
@@ -10,6 +12,11 @@
 <meta property="og:description" content="Tavoli e lista dopo cena. Via Alfredo Testoni 5/A, Bologna.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/icon-180.png?v=796f4ce3">
+<link rel="canonical" href="https://bamboobologna.it/prenota/">
+<meta property="og:image" content="https://bamboobologna.it/assets/img/og.jpg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bamboobologna.it/prenota/">
+<link rel="preconnect" href="https://script.google.com">
 <title>Bamboo Lounge · Prenota un tavolo</title>
 <link rel="preload" href="/assets/fonts/archivo-latin.woff2?v=258a93fe" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts.css?v=cdc1a748">
@@ -213,6 +220,14 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .embed .land,.embed .foot{display:none!important}
 .embed .bar{padding-top:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#done.outbound:not([hidden]){display:flex;flex-direction:column}
+#done.outbound .done-ph{display:none}
+#done.outbound .status{order:1;margin:0 0 12px}
+#done.outbound .acts{order:2;margin:0 0 24px}
+#done.outbound .ticket{order:3}
+#done.outbound #waBtn{background:#10543e;color:white;border-color:#10543e}
+#messageText{width:100%;font:inherit;line-height:1.45;padding:14px;border:1px solid currentColor;border-radius:14px;background:transparent;color:inherit;text-transform:none}
+#copyMessage{min-height:44px}
 </style>
 </head>
 <body>
@@ -245,6 +260,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  </header>
 
  <main class="wrap">
+ <div id="calendarWarning" role="status" hidden style="padding:16px;border:1px solid currentColor;border-radius:16px;margin:12px 0">
+ <span id="warningText"></span> <button type="button" id="retryCal" style="min-height:44px;text-decoration:underline">Riprova</button> · <a href="https://wa.me/393716609596">WhatsApp</a></div>
  <form id="f" novalidate>
   <section class="step" data-step="1" aria-labelledby="h1s">
    <p class="kick" aria-hidden="true"></p>
@@ -252,7 +269,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <ol class="prog" id="dates" role="radiogroup" aria-labelledby="h1s"></ol>
    <button type="button" class="more" id="more" data-t="more">Altre date</button>
    <label class="f" id="otherBox" hidden style="margin-top:16px"><span data-t="otherDate">Altra data</span><input type="date" id="otherDate"></label>
-   <p class="err" id="e-date"></p>
+   <p role="alert" class="err" id="e-date"></p>
   </section>
 
   <section class="step" data-step="2" aria-labelledby="h2s" hidden>
@@ -266,7 +283,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
     <button type="button" id="plus" aria-label="+1">+</button>
    </div>
    <p class="note" id="bigGroup" hidden></p>
-   <p class="err" id="e-ppl"></p>
+   <p role="alert" class="err" id="e-ppl"></p>
    <button type="button" class="btn go" id="go2" data-t="next">Continua</button>
   </section>
 
@@ -277,7 +294,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <div class="times" id="times" role="radiogroup" aria-labelledby="h3s"></div>
    <p class="note" id="noSlots" hidden></p>
    <p class="fine" id="hold"></p>
-   <p class="err" id="e-time"></p>
+   <p role="alert" class="err" id="e-time"></p>
   </section>
 
   <section class="step" data-step="4" aria-labelledby="h4s" hidden>
@@ -289,25 +306,28 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
     <div class="tiles tiles5" id="lTiles" role="radiogroup" aria-labelledby="h4s"></div>
     <p class="lhint" id="lHint"></p>
     <p class="note" id="lLeft" hidden></p>
-    <p class="err" id="e-lppl"></p>
+    <p role="alert" class="err" id="e-lppl"></p>
     <p class="who" id="who1"></p>
    </div>
    <label class="f"><span data-t="name">Nome e cognome</span><input type="text" id="name" autocomplete="name" autocapitalize="words" maxlength="80" enterkeyhint="next" required></label>
-   <p class="err" id="e-name"></p>
+   <p role="alert" class="err" id="e-name"></p>
    <label class="f"><span data-t="phone">Cellulare</span><input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" enterkeyhint="next" required></label>
-   <p class="err" id="e-phone"></p>
+   <p role="alert" class="err" id="e-phone"></p>
    <label class="f"><span data-t="email">Email</span><input type="email" id="email" autocomplete="email" autocapitalize="none" autocorrect="off" maxlength="120" enterkeyhint="next"></label>
-   <p class="err" id="e-email"></p>
+   <p role="alert" class="err" id="e-email"></p>
    <div id="guests"></div>
    <label class="f" id="occBox"><span data-t="occ">Occasione</span><select id="occ"></select></label>
    <label class="f"><span id="notesL" data-t="notes">Note</span><textarea id="notes" maxlength="500"></textarea></label>
    <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
    <label class="ck"><input type="checkbox" id="privacy" required><span data-t-html="privacy">Ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.</span></label>
-   <p class="err" id="e-privacy"></p>
+   <p role="alert" class="err" id="e-privacy"></p>
+   <label class="ck"><input type="checkbox" id="remember"><span id="rememberLabel"></span></label>
+   <label class="ck" id="sourceOpt" style="display:none"><input type="checkbox" id="sourceYes"><span id="sourceLabel"></span></label>
    <label class="ck"><input type="checkbox" id="mkt"><span data-t="mkt">Desidero ricevere il programma delle serate via email.</span></label>
-   <button class="btn go" id="send" type="submit" data-t="send">Invia richiesta</button>
+   <label class="ck"><input type="checkbox" id="withDetails"><span id="detailsLabel"></span></label>
+   <button class="btn go" id="send"  type="submit" data-t="send">Continua su WhatsApp</button>
    <p class="fine" id="fine" data-t="fine">La prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.</p>
-   <p class="err" id="e-send" role="alert"></p>
+   <p role="alert" class="err" id="e-send"></p>
   </section>
  </form>
 
@@ -327,6 +347,9 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
   <div class="acts">
    <a class="btn tk" id="tkBtn" href="#" hidden data-t="tkBtn">Apri il biglietto</a>
    <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg><span data-t="waBtn">Scrivici su WhatsApp</span></a>
+   <button type="button" class="again" id="copyMessage" hidden>Copia messaggio</button>
+   <textarea id="messageText" readonly hidden aria-label="Messaggio WhatsApp" rows="9"></textarea>
+   <span id="copyFeedback" role="status"></span>
    <button class="again" id="again" type="button" data-t="again">Nuova richiesta</button>
   </div>
  </section>
@@ -338,28 +361,16 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  </footer>
 </div>
 
+<noscript><a href="https://wa.me/393716609596">Prenota su WhatsApp</a></noscript>
+<script src="/assets/bamboo.js?v=e7deaac8"></script>
 <script>
 {
+const { ENDPOINT, OPEN_DAYS, TIMES, SAME_DAY_UNTIL, LIST_SAME_DAY_UNTIL, MAX_AHEAD_DAYS, CAPACITY, HOLD_MIN, MAX_PEOPLE, LIST_GROUP, NIGHT_MAX, CLOSED, CONTACT_WA, RENAME, NO_BOOKING_EVENTS } = window.Bamboo;
 /* ================= CONFIGURAZIONE: modifica qui ================= */
-const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyup0K-Ax47_W6V7t8PPlKfhcSndTQp_Dv0ziS3rJmuCmx7FhwI0ik1_knVBswGGTTM/exec';     /* URL della web app Apps Script (finisce con /exec). Vuoto = modalità prova */
-const HERO_MEDIA = '/assets/img/bar.webp?v=7ad49136', HERO_MEDIA_M = '';               /* foto o video del locale per la copertina, es. 'img/bamboo.jpg' o 'img/bamboo.mp4'. Vuoto = solo logo */
-const OPEN_DAYS = [0,3,4,5,6];       /* serate aperte: 0=dom 1=lun 2=mar 3=mer 4=gio 5=ven 6=sab (lun e mar chiusi) */
-const TIMES = ['19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30','23:00','23:30','00:00'];   /* ultimo arrivo mezzanotte: dopo stop tavoli */
-const SAME_DAY_UNTIL = '21:00';      /* tavoli: oltre quest'ora non si prenota per la sera stessa */
-const LIST_SAME_DAY_UNTIL = '23:30'; /* lista dopo cena: per stasera si può chiedere fino a quest'ora, allineato a Code.gs */
+const HERO_MEDIA = '/assets/img/bar.webp?v=7ad49136', HERO_MEDIA_M = '/assets/img/bar-small.webp';               /* foto o video del locale per la copertina, es. 'img/bamboo.jpg' o 'img/bamboo.mp4'. Vuoto = solo logo */
 const DAYS_SHOWN = 8;                /* serate visibili subito */
 const DAYS_MORE = 21;                /* serate visibili dopo "Altre date" */
-const MAX_AHEAD_DAYS = 90;
-const CAPACITY = 60;                 /* coperti massimi ai tavoli nello stesso momento, allineato a Code.gs */
-const HOLD_MIN = 90;                 /* minuti per cui il tavolo resta vostro, allineato a Code.gs */
-const MAX_PEOPLE = 60;               /* tavoli, allineato a Code.gs */
-const LIST_GROUP = 5;                /* lista dal sito: persone massime per richiesta, ognuna con i propri dati. Allineato a Code.gs */
-const NIGHT_MAX = 180;               /* persone massime per serata, tavoli + lista insieme: poi sold out per entrambi. Allineato a Code.gs */
 const BIG_GROUP = 20;                /* da qui in su: si prenota lo stesso, ma consigliamo di contattarci */
-const CLOSED = [];                   /* date chiuse, es. ['2026-12-24'] */
-const CONTACT_WA = '393716609596';   /* WhatsApp del locale (solo cifre, con 39) */
-const RENAME = {'sofa events':'Sofa'};   /* nomi del calendario mostrati diversi sul sito (chiave in minuscolo) */
-const NO_BOOKING_EVENTS = ['fabulosa'];  /* serate di altri organizzatori: non si prenotano da qui (minuscolo, basta che il nome lo contenga) */
 /* ================================================================ */
 
 const T = {
@@ -369,7 +380,7 @@ const T = {
   more:'Altre date',less:'Meno date',otherDate:'Altra data',ppl:'persone',ppl1:'persona',
   name:'Nome e cognome',phone:'Cellulare',email:'Email',occ:'Occasione',notes:'Note',notesL:'Note',
   privacy:'Ho letto l\'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per questa richiesta.',
-  mkt:'Desidero ricevere il programma delle serate via email.',send:'Invia richiesta',sending:'Invio…',
+  mkt:'Desidero ricevere il programma delle serate via email.',send:'Continua su WhatsApp',sending:'Invio…',
   fine:"La prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
   fineL:"L'iscrizione in lista è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
   okT:'Richiesta ricevuta',okP:"Ti scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.",okPL:"Ti scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.",
@@ -385,12 +396,10 @@ const T = {
   listLeft:n=>n===1?'Resta un posto per questa serata.':`Restano ${n} posti per questa serata.`,
   occs:['Nessuna','Compleanno','Anniversario','Addio al celibato o nubilato','Lavoro','Altro'],
   savedTxt:"Dati ripresi dall'ultima richiesta.",forget:'Cancella',
-  waMsg:(id,d)=>`Ciao, richiesta tavolo per ${d}. Codice ${id}.`,
-  waMsgL:(id,d)=>`Ciao, richiesta lista dopo cena per ${d}. Codice ${id}.`,
   eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi.',eDateRange:'Data non disponibile.',eTime:'Scegli un orario.',
   eName:'Inserisci nome e cognome.',ePhone:'Numero con prefisso, ad esempio +39 333 123 4567.',ePhoneVenue:'Questo è il numero del locale. Inserisci il tuo cellulare.',
   eEmail:'Indirizzo email non valido.',ePrivacy:'Il consenso è necessario per gestire la richiesta.',eMkt:'Per ricevere il programma serve un indirizzo email.',
-  eSend:'Invio non riuscito. Riprova o scrivici su WhatsApp.',eDup:id=>`Esiste già una richiesta per questa serata (codice ${id}). Per modificarla, scrivici su WhatsApp.`,
+  eSend:'Invio non riuscito. Riprova o scrivici su WhatsApp.',eDup:id=>`Esiste già una richiesta per questa serata. Per modificarla, scrivici su WhatsApp.`,
   eLimit:'Troppe richieste da questo numero oggi. Scrivici su WhatsApp.',eSrv:'Alcuni dati non sono validi. Controlla il modulo.',
   eFull:'Orario appena esaurito. Scegline un altro.',eDateFull:'Serata sold out.',eTimeGone:'Orario non più disponibile.',
   eDateExt:ev=>`${ev} è curata da altri organizzatori: non gestiamo le prenotazioni.`,eDateNo:'Serata non prenotabile online.',
@@ -412,7 +421,7 @@ const T = {
   more:'More dates',less:'Fewer dates',otherDate:'Other date',ppl:'guests',ppl1:'guest',
   name:'Full name',phone:'Mobile',email:'Email',occ:'Occasion',notes:'Notes',notesL:'Notes',
   privacy:'I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a> and consent to the processing of my data for this request.',
-  mkt:'Send me the programme of nights by email.',send:'Send request',sending:'Sending…',
+  mkt:'Send me the programme of nights by email.',send:'Continue on WhatsApp',sending:'Sending…',
   fine:'A booking is valid only once we confirm it on WhatsApp. Please show the confirmation at the door.',
   fineL:'Your name is on the list only once we confirm it on WhatsApp. Please show the confirmation at the door.',
   okT:'Request received',okP:'We will confirm on WhatsApp. Please show the confirmation at the door.',okPL:'We will confirm on WhatsApp. Please show the confirmation at the door.',
@@ -428,12 +437,10 @@ const T = {
   listLeft:n=>n===1?'One spot left for this night.':`${n} spots left for this night.`,
   occs:['None','Birthday','Anniversary','Stag or hen party','Work','Other'],
   savedTxt:'Details from your last request.',forget:'Clear',
-  waMsg:(id,d)=>`Hi, table request for ${d}. Code ${id}.`,
-  waMsgL:(id,d)=>`Hi, after-dinner list request for ${d}. Code ${id}.`,
   eDate:'Choose a night.',eDateClosed:'We are closed that night.',eDateRange:'Date not available.',eTime:'Choose a time.',
   eName:'Enter your full name.',ePhone:'Number with country code, e.g. +39 333 123 4567.',ePhoneVenue:'This is the venue number. Enter your own mobile.',
   eEmail:'Invalid email address.',ePrivacy:'Consent is required to handle the request.',eMkt:'An email address is needed to receive the programme.',
-  eSend:'Sending failed. Try again or message us on WhatsApp.',eDup:id=>`A request for this night already exists (code ${id}). To change it, message us on WhatsApp.`,
+  eSend:'Sending failed. Try again or message us on WhatsApp.',eDup:id=>`A request for this night already exists. To change it, message us on WhatsApp.`,
   eLimit:'Too many requests from this number today. Message us on WhatsApp.',eSrv:'Some details are not valid. Please check the form.',
   eFull:'That time has just filled up. Choose another.',eDateFull:'This night is sold out.',eTimeGone:'That time is no longer available.',
   eDateExt:ev=>`${ev} is run by another organiser: we do not take bookings for it.`,eDateNo:'This night cannot be booked online.',
@@ -464,6 +471,7 @@ const t0 = Date.now();
 
 let lang = 'it';
 try { lang = localStorage.getItem('bamboo-lang') || ((navigator.language||'it').toLowerCase().startsWith('it') ? 'it' : 'en'); } catch(e) {}
+if (lang !== 'en') lang = 'it';
 const st = {date:'', time:'', people:2, step:0, mode:'table', guests:[]};   /* guests: persone 2..5 della lista */   /* step 0 = copertina; mode: 'table' tavolo, 'list' lista dopo cena */
 let EVENTS = {}, CAL = {}, AVAIL = {}, LIST = {}, NIGHT = null, availAt = 0, showMore = false, VERIFY = false, VMIN = 10;
 let NEWSRV = null;   /* true = il server conosce la colonna Ospiti; altrimenti gli ospiti viaggiano anche nelle note */   /* CAL = calendario serate dal pannello */
@@ -517,9 +525,11 @@ function setAvail(a, l, at, n){
  if (st.step === 2) renderPeople();
  if (st.step === 3) renderTimes();
 }
+let calendarPending=true, checking=false;
 async function refreshAvail(){
- if (!ENDPOINT || Date.now() - availAt < 15e3) return;
- try { const j = await (await fetch(ENDPOINT + '?avail=1')).json(); if (j && j.ok && j.avail) setAvail(j.avail, j.list, 0, j.night); } catch(e) { /* resta l'ultimo dato: il server ricontrolla all'invio */ }
+ if (calendarPending || checking || !ENDPOINT || Date.now() - availAt < 15e3) return;
+ checking=true;
+ try { const j = await Bamboo.read(ENDPOINT + '?avail=1'); if (j && j.ok && j.avail) setAvail(j.avail, j.list, 0, j.night); } catch(e) { /* il server ricontrolla all'invio */ } finally {checking=false}
 }
 
 /* ---------- copertina ---------- */
@@ -531,11 +541,12 @@ function renderLanding(){
  $('next').hidden = !ev;
  $('next').innerHTML = ev ? `${esc(when)} <b${evOf(v).name ? ' class="fmt"' : ''}>${esc(ev)}</b>` : '';
 }
-if (HERO_MEDIA) {
+function loadCover(){
+ if (!HERO_MEDIA || !$('media').hidden) return;
  $('media').hidden = false;
  $('media').innerHTML = /\.(mp4|webm|mov)$/i.test(HERO_MEDIA)
   ? `<video src="${HERO_MEDIA}" autoplay muted loop playsinline aria-hidden="true"></video>`
-  : `<picture>${HERO_MEDIA_M ? `<source media="(max-aspect-ratio: 1/1)" srcset="${HERO_MEDIA_M}">` : ''}<img src="${HERO_MEDIA}" alt="" decoding="async" fetchpriority="high"></picture>`;
+  : `<picture>${HERO_MEDIA_M ? `<source media="(max-width: 600px)" srcset="${HERO_MEDIA_M}">` : ''}<img src="${HERO_MEDIA}" alt="" decoding="async" fetchpriority="high"></picture>`;
 }
 
 /* ---------- passi ---------- */
@@ -564,7 +575,10 @@ function renderMode(){                       /* testi che cambiano tra tavolo e 
  $('notesL').textContent = l ? t.notesL : t.notes;
  $('h4s').textContent = l ? t.s4L : t.s4;
  renderList();
- $('fine').textContent = VERIFY ? t.fineV(VMIN) : l ? t.fineL : t.fine;
+ $('detailsLabel').textContent=lang==='it'?'Includi anche email e note nel messaggio WhatsApp':'Include my email and notes in the WhatsApp message';
+ $('fine').textContent = VERIFY ? t.fineV(VMIN) : lang==='it'
+ ? 'Salviamo la richiesta e apriamo WhatsApp con nome, numero, dettagli e codice. Premi Invia dal numero indicato e attendi la conferma del Bamboo.'
+ : 'We will save your request and open WhatsApp with your name, number, booking details and code. Tap Send from the number you entered and wait for Bamboo to confirm.';
  document.title = 'Bamboo Lounge · ' + (l && st.step ? t.ctaList : t.cta);
 }
 function setMode(m){
@@ -585,6 +599,7 @@ function show(step, opts = {}){
  if (isList() && (step === 2 || step === 3)) step = prev >= 4 ? 1 : 4;    /* la lista non ha i passi persone e orario */
  st.step = step;
  $('land').hidden = step !== 0;
+ if (!step) loadCover();
  document.querySelector('meta[name=theme-color]').content = step === 0 ? '#551417' : '#F3EBDD';
  $('app').hidden = step === 0;
  $$('.step').forEach(s => {
@@ -675,9 +690,9 @@ function renderList(){
  for (let n = 2; n <= st.people; n++) {
   const g = st.guests[n - 2] || {}, k = 'g' + n;
   html += `<p class="who">${esc(t.person(n))}</p>`
-   + `<label class="f"><span>${esc(t.name)}</span><input type="text" id="${k}-name" data-g="${n}" data-k="name" autocomplete="off" autocapitalize="words" maxlength="80" value="${esc(g.name || '')}"></label><p class="err" id="e-${k}-name"></p>`
-   + `<label class="f"><span>${esc(t.phone)}</span><input type="tel" id="${k}-phone" data-g="${n}" data-k="phone" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" autocomplete="off" value="${esc(g.phone || '')}"></label><p class="err" id="e-${k}-phone"></p>`
-   + `<label class="f"><span>${esc(t.email)}</span><input type="email" id="${k}-email" data-g="${n}" data-k="email" autocapitalize="none" autocorrect="off" maxlength="120" autocomplete="off" value="${esc(g.email || '')}"></label><p class="err" id="e-${k}-email"></p>`;
+   + `<label class="f"><span>${esc(t.name)}</span><input type="text" id="${k}-name" data-g="${n}" data-k="name" autocomplete="off" autocapitalize="words" maxlength="80" value="${esc(g.name || '')}"></label><p role="alert" class="err" id="e-${k}-name"></p>`
+   + `<label class="f"><span>${esc(t.phone)}</span><input type="tel" id="${k}-phone" data-g="${n}" data-k="phone" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" autocomplete="off" value="${esc(g.phone || '')}"></label><p role="alert" class="err" id="e-${k}-phone"></p>`
+   + `<label class="f"><span>${esc(t.email)}</span><input type="email" id="${k}-email" data-g="${n}" data-k="email" autocapitalize="none" autocorrect="off" maxlength="120" autocomplete="off" value="${esc(g.email || '')}"></label><p role="alert" class="err" id="e-${k}-email"></p>`;
  }
  $('guests').innerHTML = html;
 }
@@ -777,6 +792,9 @@ function validate(){
  if (first) { first.scrollIntoView({behavior:'smooth', block:'center'}); if (first.matches('input')) setTimeout(() => first.focus({preventScroll:true}), 350); }
  return !first;
 }
+$('remember').addEventListener('change',()=>{
+ if(!$('remember').checked){store.del('bamboo-guest'); renderSaved();}
+});
 function renderSaved(){
  const g = store.get('bamboo-guest'), t = T[lang];
  $('saved').hidden = !(g && g.name && $('name').value === g.name);
@@ -784,12 +802,24 @@ function renderSaved(){
 }
 $('saved').addEventListener('click', e => {
  if (e.target.id !== 'forget') return;
- store.del('bamboo-guest'); ['name','phone','email'].forEach(k => $(k).value = ''); renderSaved();
+ $('remember').checked=false; store.del('bamboo-guest'); ['name','phone','email'].forEach(k => $(k).value = ''); renderSaved();
 });
-(() => { const g = store.get('bamboo-guest'); if (g) { $('name').value = g.name || ''; $('phone').value = g.phone || ''; $('email').value = g.email || ''; } })();
+(() => { const g = store.get('bamboo-guest'); if (g) { $('remember').checked=true; $('name').value = g.name || ''; $('phone').value = g.phone || ''; $('email').value = g.email || ''; } })();
 
 /* ---------- lingua ---------- */
+let campaigns=false;
+function setCampaigns(on){
+ campaigns=on===true;
+ $('sourceOpt').style.display=campaigns && Object.keys(Bamboo.campaign()).length?'':'none';
+ if(!campaigns) $('sourceYes').checked=false;
+}
 function render(){
+ const en=lang==='en';
+ $('rememberLabel').textContent=en?'Remember my details on this device':'Ricorda i miei dati su questo dispositivo';
+ $('sourceLabel').textContent=en?'Include the campaign or promoter code in aggregate request counts':'Consento di conteggiare questa richiesta nelle statistiche aggregate della campagna o del PR';
+ setCampaigns(campaigns);
+ $('warningText').textContent=en?'Availability could not be verified.':'Non è stato possibile verificare le disponibilità.';
+ $('retryCal').textContent=en?'Retry':'Riprova';
  const t = T[lang];
  document.documentElement.lang = lang;
  $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
@@ -807,24 +837,65 @@ $$('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.data
 
 /* ---------- eventi dal calendario del locale ---------- */
 async function loadEvents(){
+ calendarPending=true;
+ try {await readCalendar()}finally{calendarPending=false}
+}
+async function readCalendar(){
  if (!ENDPOINT) return;
+ $('calendarWarning').hidden=true;
  try {
   const c = JSON.parse(sessionStorage.getItem('bamboo-events') || 'null');
-  if (c && Date.now() - c.at < 6e4) { EVENTS = c.ev; NEWSRV = !!c.ns; CAL = c.ca || {}; VERIFY = !!c.vf; VMIN = c.vm || VMIN; setAvail(c.av, c.ls, c.at, c.nt); renderLanding(); renderDates(); renderPicks(); renderMode(); return; }
+  if (c && Date.now() - c.at < 6e4) { setCampaigns(c.campaigns); EVENTS = c.ev; NEWSRV = !!c.ns; CAL = c.ca || {}; VERIFY = !!c.vf; VMIN = c.vm || VMIN; setAvail(c.av, c.ls, c.at, c.nt); renderLanding(); renderDates(); renderPicks(); renderMode(); return; }
  } catch(e) {}
  try {
-  const j = await (await fetch(ENDPOINT + '?events=1')).json();
+  const j = await Bamboo.read(ENDPOINT + '?events=1');
+  if(!j.events) throw Error('events');
   if (j && j.ok && j.events) {
-   EVENTS = j.events; NEWSRV = 'cal' in j; CAL = j.cal || {}; VERIFY = !!j.verify; VMIN = j.vmin || VMIN;
+   setCampaigns(j.campaigns); EVENTS = j.events; NEWSRV = 'cal' in j; CAL = j.cal || {}; VERIFY = !!j.verify; VMIN = j.vmin || VMIN;
    setAvail(j.avail || {}, j.list || {}, 0, j.night);
-   try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), ev:EVENTS, ns:NEWSRV, ca:CAL, vf:VERIFY, vm:VMIN, av:AVAIL, ls:LIST, nt:NIGHT})); } catch(e) {}
+   try { sessionStorage.setItem('bamboo-events', JSON.stringify({at:Date.now(), campaigns, ev:EVENTS, ns:NEWSRV, ca:CAL, vf:VERIFY, vm:VMIN, av:AVAIL, ls:LIST, nt:NIGHT})); } catch(e) {}
    renderLanding(); renderDates(); renderPicks(); renderMode();
   }
- } catch(e) { /* senza eventi la pagina funziona uguale */ }
+ } catch(e) { $('calendarWarning').hidden=false; }
 }
 
 /* ---------- invio ---------- */
 let last = null, doneMode = 'sent', doneMins = 10, doneWa = '', doneTicket = '';   /* doneMode: sent, verify, wait, confirmed, pending, expired, cancelled, bad, err */
+function whatsappText(b,id,en){
+ const clean=x=>String(x||'').replace(/[\r\n\t]+/g,' ').trim();
+ const date=b.date.split('-').reverse().join('/'), l=b.kind==='list';
+ const count=b.people+' '+(en?(b.people===1?'person':'people'):(b.people===1?'persona':'persone'));
+ const when='*'+date+'*'+(l?'':(en?' at ':' alle ' )+'*'+b.time+'*');
+ const lines=en?[
+  'Hello Bamboo Lounge, I’m '+clean(b.name)+'.',
+  'I would like to request '+(l?'guest list entry':'a table')+' for *'+count+'* on '+when+'.',
+  '', 'Booking code · *'+id+'*', 'Phone · '+clean(b.phone)
+ ]:[
+  'Ciao Bamboo Lounge, sono '+clean(b.name)+'.',
+  'Vorrei richiedere '+(l?'l’ingresso in lista':'un tavolo')+' per *'+count+'* il '+when+'.',
+  '', 'Codice richiesta · *'+id+'*', 'Cellulare · '+clean(b.phone)
+ ];
+ if(b.waDetails && b.email)lines.push('Email · '+clean(b.email));
+ if(b.waDetails && b.waNotes)lines.push((en?'Notes':'Note')+' · '+clean(b.waNotes));
+ lines.push('',en?'Please let me know if you can confirm. Thank you!':'Resto in attesa della vostra conferma. Grazie!');
+ return lines.join('\n');
+}
+function openWhatsApp(){
+ const url=$('waBtn').href;
+ if(EMBED && parent!==window) {
+  parent.postMessage({bamboo:'openWhatsApp',url},location.origin);
+ } else location.assign(url);
+}
+$('copyMessage').addEventListener('click',async()=>{
+ const box=$('messageText');
+ try {
+  await navigator.clipboard.writeText(box.value);
+  $('copyFeedback').textContent=lang==='it'?'Messaggio copiato':'Message copied';
+ } catch(e) {
+  box.hidden=false;box.focus();box.select();
+  $('copyFeedback').textContent=lang==='it'?'Copia il testo selezionato':'Copy the selected text';
+ }
+});
 function renderDone(){
  const t = T[lang], l = !!last && last.kind === 'list', off = ['wait','expired','cancelled','bad','err'].includes(doneMode);
  const head = {sent:t.okT, pending:t.okT, verify:t.vT, wait:t.cWait, confirmed:l ? t.cOkL : t.cOkT, expired:t.cExpT, cancelled:t.cGoneT, bad:t.cBadT, err:t.cErrT}[doneMode];
@@ -842,7 +913,19 @@ function renderDone(){
  const wa = $('waBtn'), plain = `https://wa.me/${doneMode === 'verify' && doneWa ? doneWa : CONTACT_WA}`;
  wa.hidden = !CONTACT_WA || doneMode === 'wait' || doneMode === 'bad';
  wa.querySelector('span').textContent = doneMode === 'verify' ? t.vOpen : t.waBtn;
- wa.href = doneMode === 'sent' && last ? `${plain}?text=${encodeURIComponent(l ? t.waMsgL($('code').textContent, longDate(last.date)) : t.waMsg($('code').textContent, longDate(last.date) + ', ' + last.time))}` : plain;
+ const out=doneMode==='sent' && !!last && !last.demo && !!CONTACT_WA;
+ $('done').classList.toggle('outbound',out);
+ $('copyMessage').hidden=!out; $('messageText').hidden=true; $('copyFeedback').textContent='';
+ $('messageText').value='';wa.href=plain;
+ if(out){
+  const en=lang==='en', msg=whatsappText(last,$('code').textContent,en);
+  $('t-head').textContent=en?'Send your request':'Invia la richiesta';
+  $('okP').textContent=en?'Tap Send in WhatsApp from the number you entered. Your booking is pending until Bamboo confirms.':'Premi Invia su WhatsApp dal numero indicato nel modulo. La richiesta è in attesa finché il Bamboo non la conferma.';
+  $('messageText').value=msg;
+  $('copyMessage').textContent=en?'Copy message':'Copia messaggio';
+  wa.querySelector('span').textContent=en?'Open WhatsApp':'Apri WhatsApp';
+  wa.href=plain+'?text='+encodeURIComponent(msg);
+ }
 }
 function openDone(){
  $('land').hidden = true; $('app').hidden = false; $('f').hidden = true; $('done').hidden = false;
@@ -871,11 +954,15 @@ let busy = false;
 $('f').addEventListener('submit', async e => {
  e.preventDefault();
  if (busy) return;
+ if(calendarPending){sendErr(lang==='it'?'Verifica disponibilità in corso. Riprova tra poco.':'Checking availability. Please try again shortly.');return}
+ if(!$('calendarWarning').hidden){ $('retryCal').focus(); return; }
  $('e-send').textContent = '';
  if (!validate()) return;
  const t = T[lang];
- const data = {v:5, kind:st.mode, date:st.date, time:isList() ? '' : st.time, people:st.people, type:'', name:$('name').value.trim(), phone:normPhone($('phone').value),
+ const waNotes=$('notes').value.trim(), waDetails=$('withDetails').checked;
+ const data = {v:6, inboundWA:true, kind:st.mode, date:st.date, time:isList() ? '' : st.time, people:st.people, type:'', name:$('name').value.trim(), phone:normPhone($('phone').value),
   email:$('email').value.trim(), occasion:isList() ? '' : $('occ').value, notes:$('notes').value.trim(), lang, privacy:true, marketing:$('mkt').checked,
+  campaign:campaigns && $('sourceYes').checked ? Bamboo.campaign() : null,
   hp:$('website').value, ms:Date.now()-t0,
   guests:isList() ? st.guests.slice(0, st.people - 1).map(g => ({name:String(g.name||'').trim(), phone:normPhone(g.phone), email:String(g.email||'').trim()})) : []};
  if (data.guests.length && NEWSRV !== true)   /* server precedente: senza colonna Ospiti i dati restano nelle note */
@@ -884,7 +971,12 @@ $('f').addEventListener('submit', async e => {
  try {
   let res;
   if (!ENDPOINT) { await new Promise(r => setTimeout(r, 600)); res = {ok:true, id:'DEMO', demo:true}; }
-  else res = await (await fetch(ENDPOINT, {method:'POST', body:JSON.stringify(data)})).json();   /* text/plain: nessun preflight CORS */
+  else {
+   const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),35000);
+   try { res=await (await fetch(ENDPOINT,{method:'POST',body:JSON.stringify(data),signal:ctl.signal})).json(); }
+   finally { clearTimeout(timer); }
+  }   /* text/plain: nessun preflight CORS */
+  if(!res.ok && res.error==='retry'){sendErr(lang==='it'?'Attendi qualche secondo e riprova.':'Please wait a few seconds and try again.');return;}
   if (!res.ok && isList() && res.error === 'full') {      /* lista riempita nel frattempo: si torna alle persone o alle serate */
    const n = res.listFree || 0;
    LIST = {...LIST, [st.date]: n}; availAt = Date.now(); renderDates();
@@ -904,25 +996,35 @@ $('f').addEventListener('submit', async e => {
   }
   if (!res.ok && res.error === 'invalid' && (res.field === 'name' || res.field === 'email')) { err(res.field, res.field === 'name' ? t.eName : isList() ? t.eEmailReq : t.eEmail); $(res.field).focus(); return; }
   if (!res.ok) { sendErr(res.error === 'dup' ? t.eDup(res.id) : res.error === 'limit' ? t.eLimit : res.error === 'invalid' ? (res.field === 'phone' ? t.ePhone : res.field === 'date' ? t.eDateNo : t.eSrv) : t.eSend); return; }
-  last = data;
+  if(!res.demo && !/^[BL]\d{4}-[A-Z0-9]{3}$/.test(String(res.id||''))) {sendErr(t.eSend);return;}
+  last = {...data,waNotes,waDetails,demo:!!res.demo};
   const nLeft = Math.max(0, nightFree(st.date) - st.people);   /* tavolo o lista, il posto nella serata è preso */
   if (NIGHT) NIGHT = {...NIGHT, [st.date]: nLeft};
   LIST = {...LIST, [st.date]: Math.min(nLeft, isList() ? Math.max(0, listFree(st.date) - st.people) : listFree(st.date))};
-  store.set('bamboo-guest', {name:data.name, phone:$('phone').value.trim(), email:data.email});
+  try {sessionStorage.removeItem('bamboo-events')}catch(e){}
+  if(EMBED) parent.postMessage({bamboo:'requested'},location.origin);
+  if(!$('remember').checked) store.del('bamboo-guest');
+  else store.set('bamboo-guest', {name:data.name, phone:$('phone').value.trim(), email:data.email});
   $('code').textContent = res.id;
   $('demo').hidden = !res.demo;
-  doneMode = res.verify ? 'verify' : 'sent'; doneMins = res.mins || VMIN; doneWa = res.wa || '';
+  doneMode = res.verify ? 'verify' : 'sent'; doneMins = res.mins || VMIN; doneWa = /^\d{8,15}$/.test(res.wa || '') ? res.wa : '';
   $$('#steps button').forEach(b => { b.disabled = true; b.removeAttribute('aria-current'); b.className = 'ok'; });
   openDone();
+  if(doneMode==='sent' && !res.demo && CONTACT_WA){
+   try {openWhatsApp()}catch(e){ /* Restano disponibili il link e il testo copiabile. */ }
+  }
  } catch(ex) {
-  sendErr(t.eSend);
+  sendErr(lang==='it'?'Esito incerto. Prima di riprovare, verifica su WhatsApp se abbiamo ricevuto la richiesta.':'Result unknown. Check with us on WhatsApp before trying again.');
  } finally {
   busy = false; btn.removeAttribute('aria-busy'); btn.textContent = t.send;
  }
 });
 $('again').addEventListener('click', () => {
+ $('withDetails').checked=false; $('messageText').value='';
  if (CONFIRM) { location.href = location.pathname; return; }   /* dalla conferma: si riparte dalla copertina */
- st.date = ''; st.time = ''; st.guests = []; $('notes').value = ''; $('occ').value = ''; $('privacy').checked = false;
+ st.date = ''; st.time = ''; st.guests = []; $('notes').value = ''; $('occ').value = ''; $('privacy').checked = false; $('sourceYes').checked=false; $('mkt').checked=false;
+ if(!$('remember').checked) ['name','phone','email'].forEach(k=>$(k).value='');
+ availAt=0; loadEvents();
  render(); show(1);
 });
 
@@ -936,11 +1038,15 @@ else if (EMBED || QM || QD) {
  if (QD && !checkDate(QD)) { st.date = QD; renderDates(); show(isList() ? 4 : 2, {noFocus: EMBED}); }
  else show(1, {noFocus: EMBED});
 }
+else loadCover();
 if (EMBED) $('tkBtn').target = '_top';
-loadEvents().then(() => {
+function checkLanding(){
  /* il calendario vero è arrivato: se la serata del link non si può prenotare, si torna alla scelta con il motivo */
  if ((QD || QM) && !CONFIRM && st.date === QD && st.step > 1) { const m = checkDate(QD); if (m) { st.date = ''; renderDates(); show(1); err('date', m); } }
-});
+}
+$('retryCal').onclick=()=>loadEvents().then(checkLanding);
+if(!CONFIRM) loadEvents().then(checkLanding);
+addEventListener('keydown', e=>{if(EMBED && e.key==='Escape')closeEmbed()});
 }
 </script>
 </body>

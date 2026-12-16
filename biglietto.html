@@ -2,6 +2,8 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-ia4pICbRpK+pBWXZlZJl0RLYJ0fS1wn6a75aX6/7ftk=' 'sha256-AFrJxAQjG02LZ0m9oKAaTMgrzthcGnxHV2KGA5/kUlU='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#551417">
 <meta name="robots" content="noindex">
@@ -173,7 +175,7 @@ async function wallet() {
  const b = $('gw'); b.setAttribute('aria-busy', 'true');
  try {
   const j = await (await fetch(ENDPOINT + '?ticket=' + encodeURIComponent(token) + '&wallet=google')).json();
-  if (j && j.walletUrl) { location.href = j.walletUrl; return; }
+  if (j && /^https:\/\/pay\.google\.com\/gp\/v\/save\/[A-Za-z0-9._-]+$/.test(j.walletUrl)) { location.href = j.walletUrl; return; }
   alertMsg(t().gwErr);
  } catch (e) { alertMsg(t().gwErr); }
  b.removeAttribute('aria-busy');
@@ -206,13 +208,13 @@ async function load() {
  try {
   const j = await (await fetch(ENDPOINT + '?ticket=' + encodeURIComponent(token) + (st ? '&staff=' + encodeURIComponent(st) : ''))).json();
   if (j && j.staffBad) staffSet('');   /* socio tolto dal gestionale: il telefono torna normale */
-  if (j && j.ok && j.staff && j.staff.panel) {
+  if (j && j.ok && j.staff && /^https:\/\/(?:script\.google\.com|bamboobologna\.it)\//.test(j.staff.panel)) {
    note(t().toPanel, j.t.id + ', ' + (t()[j.state] || j.state), `<a class="btn gw" href="${esc(j.staff.panel)}">${esc(t().openPanel)}</a>`);
    location.replace(j.staff.panel);
    return;
   }
   if (!j || !j.ok) { msg(t().badH, t().badP); return; }
-  if (j.t.lang && TX[j.t.lang]) { lang = j.t.lang; document.documentElement.lang = lang; }
+  if (j.t.lang === 'it' || j.t.lang === 'en') { lang = j.t.lang; document.documentElement.lang = lang; }
   const key = JSON.stringify(j);
   if (key !== last) { last = key; render(j); }
   $('foot').innerHTML = brandFoot(t().foot);
