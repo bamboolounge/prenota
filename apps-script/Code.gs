@@ -3,7 +3,7 @@
  * Google Sheet + Apps Script (web app). Riceve le richieste dalla pagina
  * https://bamboolounge.github.io/prenota/ e le scrive nel foglio "Prenotazioni".
  *
- * Installazione: vedi README.md (Estensioni > Apps Script, incolla, esegui setup, Distribuisci come app web).
+ * Copia storica. Per gli aggiornamenti partire dal progetto Apps Script in uso. Vedi README.md.
  */
 
 /* ======================= CONFIGURAZIONE ======================= */
