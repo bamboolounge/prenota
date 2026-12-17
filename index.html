@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-oEqBlAinah17y9Nt43JjpLNv9v/BBDroJg3MiO2YqRM='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-x2XQuzd7akfXCQ31oR36o8WB9Q8LBDw19jEddxZJWRY='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#551417">
@@ -577,8 +577,8 @@ function renderMode(){                       /* testi che cambiano tra tavolo e 
  renderList();
  $('detailsLabel').textContent=lang==='it'?'Includi anche email e note nel messaggio WhatsApp':'Include my email and notes in the WhatsApp message';
  $('fine').textContent = VERIFY ? t.fineV(VMIN) : lang==='it'
- ? 'Salviamo la richiesta e apriamo WhatsApp con nome, numero, dettagli e codice. Premi Invia dal numero indicato e attendi la nostra conferma.'
- : 'We will save your request and open WhatsApp with your name, number, booking details and code. Tap Send from the number you entered and wait for our confirmation.';
+ ? 'Salviamo la richiesta e apriamo WhatsApp con nome, dettagli della richiesta e codice. Premi Invia dal numero indicato e attendi la nostra conferma.'
+ : 'We will save your request and open WhatsApp with your name, booking details and code. Tap Send from the number you entered and wait for our confirmation.';
  document.title = 'Bamboo Lounge · ' + (l && st.step ? t.ctaList : t.cta);
 }
 function setMode(m){
@@ -867,21 +867,20 @@ async function readCalendar(){
 let last = null, doneMode = 'sent', doneMins = 10, doneWa = '', doneTicket = '';   /* doneMode: sent, verify, wait, confirmed, pending, expired, cancelled, bad, err */
 function whatsappText(b,id,en){
  const clean=x=>String(x||'').replace(/[\r\n\t]+/g,' ').trim();
- const date=b.date.split('-').reverse().join('/'), l=b.kind==='list';
- const count=b.people+' '+(en?(b.people===1?'person':'people'):(b.people===1?'persona':'persone'));
- const when='*'+date+'*'+(l?'':(en?' at ':' alle ' )+'*'+b.time+'*');
- const lines=en?[
-  'Hello Bamboo Lounge, I’m '+clean(b.name)+'.',
-  'I would like to request '+(l?'guest list entry':'a table')+' for *'+count+'* on '+when+'.',
-  '', 'Booking code · *'+id+'*', 'Phone · '+clean(b.phone)
- ]:[
-  'Ciao Bamboo Lounge, sono '+clean(b.name)+'.',
-  'Vorrei richiedere '+(l?'l’ingresso in lista':'un tavolo')+' per *'+count+'* il '+when+'.',
-  '', 'Codice richiesta · *'+id+'*', 'Cellulare · '+clean(b.phone)
- ];
+ const list=b.kind==='list', event=clean(b.waEvent);
+ const date=new Intl.DateTimeFormat(en?'en-GB':'it-IT',{
+  weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'
+ }).format(new Date(b.date+'T12:00:00Z'));
+ const lines=['*BAMBOO LOUNGE BISTROT*',list?'_Guest List Request_':'_Table Reservation Request_',''];
+ if(event) lines.push('*'+event.toUpperCase()+'*');
+ lines.push(date.charAt(0).toUpperCase()+date.slice(1));
+ if(!list) lines.push((en?'Time':'Orario')+' · '+clean(b.time));
+ lines.push('',(en?'Name':'Nominativo')+' · '+clean(b.name),
+  (en?(Number(b.people)===1?'Guest':'Guests'):'Ospiti')+' · '+b.people,
+  (en?'Reference':'Riferimento')+' · '+id);
  if(b.waDetails && b.email)lines.push('Email · '+clean(b.email));
  if(b.waDetails && b.waNotes)lines.push((en?'Notes':'Note')+' · '+clean(b.waNotes));
- lines.push('',en?'Please let me know if you can confirm. Thank you!':'Resto in attesa della vostra conferma. Grazie!');
+ lines.push('',en?'I look forward to your confirmation.':'Rimango in attesa di una vostra conferma.',en?'Thank you!':'Grazie!');
  return lines.join('\n');
 }
 function openWhatsApp(){
@@ -1001,7 +1000,7 @@ $('f').addEventListener('submit', async e => {
   if (!res.ok && res.error === 'invalid' && (res.field === 'name' || res.field === 'email')) { err(res.field, res.field === 'name' ? t.eName : isList() ? t.eEmailReq : t.eEmail); $(res.field).focus(); return; }
   if (!res.ok) { sendErr(res.error === 'dup' ? t.eDup(res.id) : res.error === 'limit' ? t.eLimit : res.error === 'invalid' ? (res.field === 'phone' ? t.ePhone : res.field === 'date' ? t.eDateNo : t.eSrv) : t.eSend); return; }
   if(!res.demo && !/^[BL]\d{4}-[A-Z0-9]{3}$/.test(String(res.id||''))) {sendErr(t.eSend);return;}
-  last = {...data,waNotes,waDetails,demo:!!res.demo};
+  last = {...data,waEvent:(evOf(data.date)||{}).name,waNotes,waDetails,demo:!!res.demo};
   const nLeft = Math.max(0, nightFree(st.date) - st.people);   /* tavolo o lista, il posto nella serata è preso */
   if (NIGHT) NIGHT = {...NIGHT, [st.date]: nLeft};
   LIST = {...LIST, [st.date]: Math.min(nLeft, isList() ? Math.max(0, listFree(st.date) - st.people) : listFree(st.date))};
