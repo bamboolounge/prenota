@@ -2,8 +2,10 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-x2XQuzd7akfXCQ31oR36o8WB9Q8LBDw19jEddxZJWRY='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-IuVmD643UQdhDR7mw/E4Mp4/rjfOnG2ZMtCn0YM+iug='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#551417">
 <meta name="color-scheme" content="light">
@@ -16,7 +18,7 @@
 <meta property="og:image" content="https://bamboobologna.it/assets/img/og.jpg">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://bamboobologna.it/prenota/">
-<link rel="preconnect" href="https://script.google.com">
+<link rel="preload" as="script" href="/assets/bamboo.js?v=8e059d708e">
 <title>Bamboo Lounge · Prenota un tavolo</title>
 <link rel="preload" href="/assets/fonts/archivo-latin.woff2?v=258a93fe" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts.css?v=cdc1a748">
@@ -370,8 +372,9 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 </div>
 
 <noscript><a href="https://wa.me/393716609596">Prenota su WhatsApp</a></noscript>
-<script src="/assets/bamboo.js?v=e7deaac8"></script>
+<script src="/assets/bamboo.js?v=8e059d708e"></script>
 <script>
+if (window.top && window.top !== window && !(() => {try{return window.parent===window.top && window.parent.location.origin===location.origin}catch{return false}})()) { document.documentElement.hidden=true; throw new Error('Apri Bamboo direttamente nel browser'); }
 {
 const { ENDPOINT, OPEN_DAYS, TIMES, SAME_DAY_UNTIL, LIST_SAME_DAY_UNTIL, MAX_AHEAD_DAYS, CAPACITY, HOLD_MIN, MAX_PEOPLE, LIST_GROUP, NIGHT_MAX, CLOSED, CONTACT_WA, RENAME, NO_BOOKING_EVENTS } = window.Bamboo;
 /* ================= CONFIGURAZIONE: modifica qui ================= */
@@ -942,7 +945,7 @@ function openDone(){
 async function confirmFromLink(c){
  doneMode = 'wait'; last = null; doneTicket = ''; openDone();
  try {
-  const j = await (await fetch(ENDPOINT + '?confirm=' + encodeURIComponent(c))).json();
+  const j = await (await fetch(ENDPOINT + '?confirm=' + encodeURIComponent(c),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})).json();
   if (j.b) { last = {kind:j.b.kind, date:j.b.date, time:j.b.time, people:j.b.people, name:j.b.name, event:j.b.event}; $('code').textContent = j.b.id; }
   doneTicket = j.ticket || '';
   doneMode = j.ok ? (j.status === 'pending' ? 'pending' : 'confirmed') : (['expired','cancelled','bad'].includes(j.error) ? j.error : 'err');
@@ -976,7 +979,7 @@ $('f').addEventListener('submit', async e => {
   if (!ENDPOINT) { await new Promise(r => setTimeout(r, 600)); res = {ok:true, id:'DEMO', demo:true}; }
   else {
    const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),35000);
-   try { res=await (await fetch(ENDPOINT,{method:'POST',body:JSON.stringify(data),signal:ctl.signal})).json(); }
+   try { res=await (await fetch(ENDPOINT,{method:'POST',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify(data),signal:ctl.signal})).json(); }
    finally { clearTimeout(timer); }
   }   /* text/plain: nessun preflight CORS */
   if(!res.ok && res.error==='retry'){sendErr(lang==='it'?'Attendi qualche secondo e riprova.':'Please wait a few seconds and try again.');return;}
@@ -1004,7 +1007,7 @@ $('f').addEventListener('submit', async e => {
   const nLeft = Math.max(0, nightFree(st.date) - st.people);   /* tavolo o lista, il posto nella serata è preso */
   if (NIGHT) NIGHT = {...NIGHT, [st.date]: nLeft};
   LIST = {...LIST, [st.date]: Math.min(nLeft, isList() ? Math.max(0, listFree(st.date) - st.people) : listFree(st.date))};
-  try {sessionStorage.removeItem('bamboo-events')}catch(e){}
+  try {sessionStorage.removeItem('bamboo-events');Bamboo.invalidate?.()}catch(e){}
   if(EMBED) parent.postMessage({bamboo:'requested'},location.origin);
   if(!$('remember').checked) store.del('bamboo-guest');
   else store.set('bamboo-guest', {name:data.name, phone:$('phone').value.trim(), email:data.email});

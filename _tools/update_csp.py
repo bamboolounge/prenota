@@ -19,12 +19,16 @@ for page in sorted([*ROOT.glob("*.html"), *ROOT.glob("gestionale/*.html")]):
         if "src=" not in attrs and body:
             digest = hashlib.sha256(body.encode()).digest()
             hashes.append("'sha256-" + base64.b64encode(digest).decode() + "'")
+    static = page.name in {"drink.html", "privacy.html", "404.html"}
+    external = bool(re.search(r'<script\b[^>]*\bsrc=',source,re.I))
+    scripts = (["'self'"] if external else []) + hashes
+    allowed_scripts = " ".join(scripts) or "'none'"
     rules = [
         "default-src 'self'", "base-uri 'none'", "object-src 'none'",
-        "script-src 'self'" + "".join(" " + value for value in hashes),
+        "script-src " + allowed_scripts, "worker-src 'none'",
         "script-src-attr 'none'", "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:", "font-src 'self' data:", "media-src 'self'",
-        "connect-src 'self' https://script.google.com https://script.googleusercontent.com",
+        "connect-src 'none'" if static else "connect-src 'self' https://script.google.com https://script.googleusercontent.com",
         "frame-src 'self'" if 'id="bookFrame"' in source else "frame-src 'none'",
         "form-action 'none'",
     ]
