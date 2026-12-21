@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-fw468eUmPF8zLkDM3fBwvyzTbtgae8YOLGBx1SE5zno='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-lXW3sBnpvNDuODUiRGfHPxjnMN5hicggSX+/+hshIyI='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -491,6 +491,12 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const fromIso = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} }, del(k){ try { localStorage.removeItem(k); } catch(e) {} } };
+const guestSession = {
+ get(){ try { return JSON.parse(sessionStorage.getItem('bamboo-guest')); } catch(e) { return null; } },
+ set(value){ try { sessionStorage.setItem('bamboo-guest', JSON.stringify(value)); } catch(e) {} },
+ del(){ try { sessionStorage.removeItem('bamboo-guest'); } catch(e) {} }
+};
+store.del('bamboo-guest'); /* Delete contact details saved by older versions. */
 const t0 = Date.now();
 
 let lang = 'it';
@@ -809,18 +815,18 @@ function validate(){
  return !first;
 }
 $('remember').addEventListener('change',()=>{
- if(!$('remember').checked){store.del('bamboo-guest'); renderSaved();}
+ if(!$('remember').checked){guestSession.del(); renderSaved();}
 });
 function renderSaved(){
- const g = store.get('bamboo-guest'), t = T[lang];
+ const g = guestSession.get(), t = T[lang];
  $('saved').hidden = !(g && g.name && $('name').value === g.name);
  $('saved').innerHTML = `${esc(t.savedTxt)} <button type="button" id="forget">${esc(t.forget)}</button>`;
 }
 $('saved').addEventListener('click', e => {
  if (e.target.id !== 'forget') return;
- $('remember').checked=false; store.del('bamboo-guest'); ['name','phone','email'].forEach(k => $(k).value = ''); renderSaved();
+ $('remember').checked=false; guestSession.del(); ['name','phone','email'].forEach(k => $(k).value = ''); renderSaved();
 });
-(() => { const g = store.get('bamboo-guest'); if (g) { $('remember').checked=true; $('name').value = g.name || ''; $('phone').value = g.phone || ''; $('email').value = g.email || ''; } })();
+(() => { const g = guestSession.get(); if (g) { $('remember').checked=true; $('name').value = g.name || ''; $('phone').value = g.phone || ''; $('email').value = g.email || ''; } })();
 
 /* ---------- lingua ---------- */
 let campaigns=false;
@@ -831,7 +837,7 @@ function setCampaigns(on){
 }
 function render(){
  const en=lang==='en';
- $('rememberLabel').textContent=en?'Remember my details on this device':'Ricorda i miei dati su questo dispositivo';
+ $('rememberLabel').textContent=en?'Remember my details for this session':'Ricorda i miei dati per questa sessione';
  $('sourceLabel').textContent=en?'Include the campaign or promoter code in aggregate request counts':'Consento di conteggiare questa richiesta nelle statistiche aggregate della campagna o del PR';
  setCampaigns(campaigns);
  $('loadingDates').querySelector('span').textContent=en?'Checking availability…':'Verifico le disponibilità…';
@@ -1023,8 +1029,8 @@ $('f').addEventListener('submit', async e => {
   LIST = {...LIST, [st.date]: Math.min(nLeft, isList() ? Math.max(0, listFree(st.date) - st.people) : listFree(st.date))};
   try {sessionStorage.removeItem('bamboo-events');Bamboo.invalidate?.()}catch(e){}
   if(EMBED) parent.postMessage({bamboo:'requested'},location.origin);
-  if(!$('remember').checked) store.del('bamboo-guest');
-  else store.set('bamboo-guest', {name:data.name, phone:$('phone').value.trim(), email:data.email});
+  if(!$('remember').checked) guestSession.del();
+  else guestSession.set({name:data.name, phone:$('phone').value.trim(), email:data.email});
   $('code').textContent = res.id;
   $('demo').hidden = !res.demo;
   doneMode = res.verify ? 'verify' : 'sent'; doneMins = res.mins || VMIN; doneWa = /^\d{8,15}$/.test(res.wa || '') ? res.wa : '';
