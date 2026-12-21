@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap">
 <style>
 /* Pannello Bamboo: la console petrolio sullo sfondo avorio, stesso linguaggio della pagina. Una mano sola, pollice sulla barra in basso. */
-:root{--petrol:#551417;--petrol-d:#2C0D0E;--ivory:#F4EAD6;--paper:#F3EBDD;--card:#FFFCF7;--ink:#551417;--mut:#6E5650;--sky:#E8B46C;
- --line:rgba(85,20,23,.16);--line2:rgba(85,20,23,.38);--soft:rgba(85,20,23,.05);--err:#B3261E;--ok:#1F6B45;--warn:#8A5A00;--r:14px;
+:root{--petrol:#251216;--petrol-d:#251216;--ivory:#fff6e8;--paper:#f6eee1;--card:#FFFCF7;--ink:#251216;--mut:#695354;--sky:#e7c89e;
+ --line:rgba(37,18,22,.16);--line2:rgba(37,18,22,.38);--soft:rgba(37,18,22,.05);--err:#B3261E;--ok:#1F6B45;--warn:#8A5A00;--r:14px;
  --sans:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -21,7 +21,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .top{position:sticky;top:0;z-index:5;background:var(--petrol);color:var(--ivory)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:52px}
 .top b{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
-.top span{font-size:12px;color:rgba(244,234,214,.78);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.top span{font-size:12px;color:rgba(255,246,232,.78);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
 main.wrap{padding:18px 16px calc(96px + env(safe-area-inset-bottom,0px))}   /* main.wrap: .wrap da solo azzerava sopra e sotto e il fondo finiva sotto il menu */
 h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;margin:0;text-align:center}
 .sub{color:var(--mut);font-size:14px;text-align:center;margin:6px 0 0}
@@ -76,7 +76,7 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
 .day.set b{text-decoration:underline;text-underline-offset:3px}
 .day.today{border-color:var(--petrol)}
 .day[aria-pressed=true]{background:var(--petrol);border-color:var(--petrol);color:var(--ivory)}
-.day[aria-pressed=true] i,.day[aria-pressed=true] em{color:rgba(244,234,214,.75)}
+.day[aria-pressed=true] i,.day[aria-pressed=true] em{color:rgba(255,246,232,.75)}
 .day.pad{visibility:hidden}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin-top:10px}
 .editor{margin-top:16px;padding:16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
@@ -84,7 +84,7 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
 .editor .hint{font-size:13px;color:var(--mut);margin:0 0 12px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--petrol);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
-.tabs button{border:0;background:none;min-height:60px;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:rgba(244,234,214,.7);border-top:2px solid transparent}
+.tabs button{border:0;background:none;min-height:60px;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,246,232,.7);border-top:2px solid transparent}
 .tabs button[aria-selected=true]{color:var(--ivory);border-top-color:var(--sky)}
 .sheet{position:fixed;inset:0;z-index:10;background:rgba(10,40,48,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet>div{width:100%;max-width:560px;background:var(--paper);border-radius:16px 16px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto}
@@ -112,8 +112,14 @@ h1{font:600 28px/1 var(--sans);letter-spacing:-.015em;text-transform:uppercase;m
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* Bamboo operator UI */
-h1{font-weight:800;letter-spacing:-.025em}.top,.tabs{background:#2C0D0E}.tabs button{letter-spacing:.025em;font-weight:600}.stat b{font-weight:800}.seg button,.linkbtn{min-height:44px}.sheet>div{max-height:88dvh}.row .n{white-space:normal;overflow-wrap:anywhere}
+h1{font-weight:800;letter-spacing:-.025em}.top,.tabs{background:#251216}.tabs button{letter-spacing:.025em;font-weight:600}.stat b{font-weight:800}.seg button,.linkbtn{min-height:44px}.sheet>div{max-height:88dvh}.row .n{white-space:normal;overflow-wrap:anywhere}
 @media(min-width:760px){main.wrap{max-width:760px}.day{min-height:86px}}
+
+.top{background:#251216;color:#fff6e8}
+.top b{letter-spacing:.14em}
+.top span{color:#e7c89e}
+h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em}
+
 </style>
 </head>
 <body>
