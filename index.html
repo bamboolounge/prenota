@@ -2,16 +2,16 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-lXW3sBnpvNDuODUiRGfHPxjnMN5hicggSX+/+hshIyI='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-VJv9hmgvSM0JQ9QXODkjgUcfmGsZwQi7ojwCgqlds28='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#251216">
 <meta name="color-scheme" content="light">
-<meta name="description" content="Tavoli e lista dopo cena. Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, Bologna.">
+<meta name="description" content="Tavoli e guestlist. Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, Bologna.">
 <meta property="og:title" content="Bamboo Lounge Bistrot · Prenota un tavolo">
-<meta property="og:description" content="Tavoli e lista dopo cena. Via Alfredo Testoni 5/A, Bologna.">
+<meta property="og:description" content="Tavoli e guestlist. Via Alfredo Testoni 5/A, Bologna.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/icon-180.png?v=796f4ce3">
 <link rel="canonical" href="https://bamboobologna.it/prenota/">
@@ -265,7 +265,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  <div class="land-bot wrap">
   <p class="next" id="next" hidden></p>
   <button type="button" class="btn cta" id="start" data-t="cta">Prenota un tavolo</button>
-  <button type="button" class="btn cta2" id="startList" data-t="ctaList">Lista dopo cena</button>
+  <button type="button" class="btn cta2" id="startList" data-t="ctaList">Guestlist</button>
   <p class="addr" data-t="addr">Via Alfredo Testoni 5/A, Bologna. Da mercoledì a domenica.</p>
  </div>
 </section>
@@ -398,9 +398,9 @@ const BIG_GROUP = 20;                /* da qui in su: si prenota lo stesso, ma c
 /* ================================================================ */
 
 const T = {
- it:{cta:'Prenota un tavolo',ctaList:'Lista dopo cena',addr:'Via Alfredo Testoni 5/A, Bologna. Da mercoledì a domenica.',tonight:'Stasera',tomorrowCap:'Domani',
+ it:{cta:'Prenota un tavolo',ctaList:'Guestlist',addr:'Via Alfredo Testoni 5/A, Bologna. Da mercoledì a domenica.',tonight:'Stasera',tomorrowCap:'Domani',
   steps:['Serata','Persone','Orario','Contatti'],stepsL:['Serata','Persone','Contatti'],
-  s1:'Tavolo',s1L:'Lista dopo cena',s2:'Quante persone',s3:'Orario di arrivo',s4:'Contatti',next:'Continua',back:'Indietro',
+  s1:'Tavolo',s1L:'Guestlist',s2:'Quante persone',s3:'Orario di arrivo',s4:'Contatti',next:'Continua',back:'Indietro',
   more:'Altre date',less:'Meno date',otherDate:'Altra data',ppl:'persone',ppl1:'persona',
   name:'Nome e cognome',phone:'Cellulare',email:'Email',occ:'Occasione',notes:'Note',notesL:'Note',
   privacy:'Ho letto l\'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per questa richiesta.',
@@ -411,9 +411,9 @@ const T = {
   again:'Nuova richiesta',menu:'Drink list',site:'bamboobologna.it',priv:'Privacy',code:'Codice',copy:'Copia',copied:'Copiato',waBtn:'Scrivici su WhatsApp',
   demo:'Modalità prova: richiesta non salvata.',
   today:'stasera',tomorrow:'domani',noEvent:'Bamboo Lounge',full:'Sold out',
-  pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'persona':'persone'}`,pickTime:t=>`alle ${t}`,pickList:'in lista dopo cena',
+  pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'persona':'persone'}`,pickTime:t=>`alle ${t}`,pickList:'in guestlist',
   meta:(time,n,name)=>`Ore ${time}, ${n} ${n===1?'persona':'persone'}, ${name}`,
-  metaL:(n,name)=>`Lista dopo cena, ${n} ${n===1?'persona':'persone'}, ${name}`,
+  metaL:(n,name)=>`Guestlist, ${n} ${n===1?'persona':'persone'}, ${name}`,
   hold:m=>`Tavolo riservato per ${m===90?"un'ora e mezza":m%60?m+' minuti':m===60?"un'ora":m/60+' ore'} dall'arrivo.`,
   big:n=>`Per gruppi da ${n} persone in su, scrivici anche`,bigWa:'su WhatsApp',
   noSlots:n=>`Nessun orario disponibile per ${n} ${n===1?'persona':'persone'}. Scegli un'altra serata o scrivici`,
@@ -428,7 +428,7 @@ const T = {
   eFull:'Orario appena esaurito. Scegline un altro.',eDateFull:'Serata sold out.',eTimeGone:'Orario non più disponibile.',
   eDateExt:ev=>`${ev} è curata da altri organizzatori: non gestiamo le prenotazioni.`,eDateNo:'Serata non prenotabile online.',
   eListFull:n=>n===0?'La serata è appena andata sold out.':n===1?'Resta un solo posto per questa serata.':`Restano solo ${n} posti per questa serata.`,
-  eOnlyList:'Quella sera solo lista dopo cena.',eOnlyTables:'Quella sera solo tavoli.',
+  eOnlyList:'Quella sera solo guestlist.',eOnlyTables:'Quella sera solo tavoli.',
   s4L:'Chi viene',person:n=>n===1?'Persona 1, chi prenota':`Persona ${n}`,lHint:m=>`Fino a ${m} persone per richiesta, ognuna con nome e cognome, cellulare ed email.`,
   eEmailReq:'Inserisci un indirizzo email valido.',ePhoneSame:'Ogni persona deve avere un numero diverso.',eGuestDup:'Questo numero è già in lista per quella serata.',
   fineV:m=>`Dopo l'invio ti arriva un messaggio WhatsApp: tocca Conferma entro ${m} minuti per rendere valida la richiesta.`,
@@ -439,9 +439,9 @@ const T = {
   cBadT:'Link non valido',cBadP:'Apri il link esattamente come arriva nel messaggio WhatsApp.',
   cErrT:'Conferma non riuscita',cErrP:'Controlla la connessione e riapri il link.',
   locale:'it-IT'},
- en:{cta:'Book a table',ctaList:'After-dinner list',addr:'Via Alfredo Testoni 5/A, Bologna. Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
+ en:{cta:'Book a table',ctaList:'Guestlist',addr:'Via Alfredo Testoni 5/A, Bologna. Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
   steps:['Night','Guests','Time','Contact'],stepsL:['Night','Guests','Contact'],
-  s1:'Table',s1L:'After-dinner list',s2:'How many guests',s3:'Arrival time',s4:'Contact details',next:'Continue',back:'Back',
+  s1:'Table',s1L:'Guestlist',s2:'How many guests',s3:'Arrival time',s4:'Contact details',next:'Continue',back:'Back',
   more:'More dates',less:'Fewer dates',otherDate:'Other date',ppl:'guests',ppl1:'guest',
   name:'Full name',phone:'Mobile',email:'Email',occ:'Occasion',notes:'Notes',notesL:'Notes',
   privacy:'I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a> and consent to the processing of my data for this request.',
@@ -452,9 +452,9 @@ const T = {
   again:'New request',menu:'Drink list',site:'bamboobologna.it',priv:'Privacy',code:'Code',copy:'Copy',copied:'Copied',waBtn:'Message us on WhatsApp',
   demo:'Test mode: request not saved.',
   today:'tonight',tomorrow:'tomorrow',noEvent:'Bamboo Lounge',full:'Sold out',
-  pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'guest':'guests'}`,pickTime:t=>`at ${t}`,pickList:'on the after-dinner list',
+  pickDate:(d,ev)=>`<b>${d}</b>${ev ? ', ' + ev : ''}`,pickPpl:n=>`${n} ${n===1?'guest':'guests'}`,pickTime:t=>`at ${t}`,pickList:'on the guestlist',
   meta:(time,n,name)=>`${time}, ${n} ${n===1?'guest':'guests'}, ${name}`,
-  metaL:(n,name)=>`After-dinner list, ${n} ${n===1?'guest':'guests'}, ${name}`,
+  metaL:(n,name)=>`Guestlist, ${n} ${n===1?'guest':'guests'}, ${name}`,
   hold:m=>`Table held for ${m===90?'an hour and a half':m%60?m+' minutes':m===60?'one hour':m/60+' hours'} from arrival.`,
   big:n=>`For groups of ${n} or more, please also message us`,bigWa:'on WhatsApp',
   noSlots:n=>`No times available for ${n} ${n===1?'guest':'guests'}. Choose another night or message us`,
@@ -469,7 +469,7 @@ const T = {
   eFull:'That time has just filled up. Choose another.',eDateFull:'This night is sold out.',eTimeGone:'That time is no longer available.',
   eDateExt:ev=>`${ev} is run by another organiser: we do not take bookings for it.`,eDateNo:'This night cannot be booked online.',
   eListFull:n=>n===0?'This night has just sold out.':n===1?'Only one spot left for this night.':`Only ${n} spots left for this night.`,
-  eOnlyList:'That night: after-dinner list only.',eOnlyTables:'That night: tables only.',
+  eOnlyList:'That night: guestlist only.',eOnlyTables:'That night: tables only.',
   s4L:"Who's coming",person:n=>n===1?'Guest 1, booking':`Guest ${n}`,lHint:m=>`Up to ${m} people per request, each with full name, mobile and email.`,
   eEmailReq:'Enter a valid email address.',ePhoneSame:'Each person needs a different number.',eGuestDup:'This number is already on the list for that night.',
   fineV:m=>`After sending you will get a WhatsApp message: tap Confirm within ${m} minutes to make the request valid.`,
@@ -502,7 +502,7 @@ const t0 = Date.now();
 let lang = 'it';
 try { lang = localStorage.getItem('bamboo-lang') || ((navigator.language||'it').toLowerCase().startsWith('it') ? 'it' : 'en'); } catch(e) {}
 if (lang !== 'en') lang = 'it';
-const st = {date:'', time:'', people:2, step:0, mode:'table', guests:[]};   /* guests: persone 2..5 della lista */   /* step 0 = copertina; mode: 'table' tavolo, 'list' lista dopo cena */
+const st = {date:'', time:'', people:2, step:0, mode:'table', guests:[]};   /* guests: persone 2..5 della lista */   /* step 0 = copertina; mode: 'table' tavolo, 'list' guestlist */
 let EVENTS = {}, CAL = {}, AVAIL = {}, LIST = {}, NIGHT = null, availAt = 0, showMore = false, VERIFY = false, VMIN = 10;
 let NEWSRV = null;   /* true = il server conosce la colonna Ospiti; altrimenti gli ospiti viaggiano anche nelle note */   /* CAL = calendario serate dal pannello */
 const isList = () => st.mode === 'list';
