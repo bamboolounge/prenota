@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-VJv9hmgvSM0JQ9QXODkjgUcfmGsZwQi7ojwCgqlds28='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-pDYBggFwHiVkIS9uIsFZqtKcxvvVEnIQ3cavXdbjM2I='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -513,8 +513,16 @@ const evOf = s => { if (CAL[s] && CAL[s].ev) return {name: CAL[s].ev, note: ''};
 const evText = s => { const e = evOf(s); return e ? (e.name || e.note) : ''; };
 
 function nowRome(){ return new Date(new Date().toLocaleString('en-US', {timeZone:'Europe/Rome'})); }
+// Solo per la serata del 26, fino alle 02:00 di Bologna.
+const extendedNight = '2026-12-26';
+function eventDay(n){
+ const d = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+ if (iso(n) === '2026-12-27' && n.getHours() < 2) d.setDate(d.getDate()-1);
+ return d;
+}
 function firstNight(mode){
- const n = nowRome(), d = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+ const n = nowRome(), d = eventDay(n);
+ if (iso(d) === extendedNight) return d;
  if (n.getHours() < 6) return d;
  const [h,m] = (['list','any'].includes(mode || st.mode) ? LIST_SAME_DAY_UNTIL : SAME_DAY_UNTIL).split(':').map(Number);
  if (n.getHours()*60+n.getMinutes() >= h*60+m) d.setDate(d.getDate()+1);
@@ -532,13 +540,20 @@ function nights(count, mode){
  for (let i=0; out.length < count && i < MAX_AHEAD_DAYS; i++, d.setDate(d.getDate()+1)) if (isOpen(d, mode)) out.push(new Date(d));
  return out;
 }
-function relDiff(d){ const n = nowRome(); return Math.round((d - new Date(n.getFullYear(), n.getMonth(), n.getDate()))/864e5); }
+function relDiff(d){ const n = nowRome(); return Math.round((d - eventDay(n))/864e5); }
 const longDate = s => cap(fromIso(s).toLocaleDateString(T[lang].locale, {weekday:'long', day:'numeric', month:'long'}));
 
 /* ---------- capienza ---------- */
 const ordOf = tm => { const [h,m] = tm.split(':').map(Number); return (h < 6 ? h+24 : h)*60 + m; };   /* dopo mezzanotte in fondo alla serata */
 function slotsFor(date){                         /* stasera niente orari già passati: almeno 30 minuti d'anticipo */
  const n = nowRome();
+ if (date === extendedNight) {
+  const slots = TIMES.concat(['00:30','01:00','01:30','01:45','01:59']);
+  const day = iso(eventDay(n));
+  if (day !== extendedNight) return day < extendedNight ? slots : [];
+  const minute = (iso(n) === extendedNight ? 0 : 1440) + n.getHours()*60 + n.getMinutes();
+  return slots.filter(tm => ordOf(tm) >= minute);
+ }
  if (n.getHours() < 6 || date !== iso(n)) return TIMES;
  const lim = n.getHours()*60 + n.getMinutes() + 30;
  return TIMES.filter(tm => ordOf(tm) >= lim);
@@ -751,7 +766,7 @@ function renderTimes(){
  const none = !!st.date && list.every(full);
  $('noSlots').hidden = !none;
  $('noSlots').innerHTML = none ? esc(t.noSlots(st.people)) + (CONTACT_WA ? ` <a href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener">${esc(t.bigWa)}</a>` : '') + '.' : '';
- $('hold').textContent = t.hold(HOLD_MIN);
+ $('hold').textContent = st.date === extendedNight ? (lang === 'en' ? 'Tables available until 02:00 at the latest.' : 'Tavoli disponibili al massimo fino alle 02:00.') : t.hold(HOLD_MIN);
  $('hold').hidden = none;
 }
 $('times').addEventListener('click', e => {
