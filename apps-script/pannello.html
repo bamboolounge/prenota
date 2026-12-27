@@ -120,6 +120,27 @@ h1{font-weight:800;letter-spacing:-.025em}.top,.tabs{background:#251216}.tabs bu
 .top span{color:#e7c89e}
 h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em}
 
+
+/* Spatial staff skin — only presentation; Apps Script deployment is separate. */
+:root{--surface:linear-gradient(145deg,#fffdf8,#f5ebdc);--lift:inset 0 1px #fff,0 3px #d9c8b6,0 8px 18px #3a151b15;--wine:linear-gradient(145deg,#77313d,#301219)}
+body{background:#f6eee1;color:#251216}
+.top,.tabs{background:var(--wine);box-shadow:0 4px 16px #25121630}
+.stat,.row,.card{background:var(--surface);border-color:#d5c1ad;box-shadow:var(--lift)}
+.stat,.row{border-radius:12px}
+.stats,.rows{gap:10px}
+.seg{background:#e8d9ca;box-shadow:inset 0 2px 5px #48121c15}
+.seg button[aria-pressed=true]{background:var(--wine);color:#fff6e8;box-shadow:0 2px #290e17,0 4px 10px #48121c30}
+.tabs button[aria-selected=true]{background:linear-gradient(#e7c89e35,transparent);border-top-color:#e7c89e}
+.btn:not(.ghost):not(:disabled){background:var(--wine);color:#fff6e8;box-shadow:0 3px #290e17,0 7px 16px #48121c30}
+.sheet>div{box-shadow:0 -4px #bfa18b,0 -18px 50px #10040955}
+.toast{box-shadow:0 4px 12px #10040955}
+@media(prefers-reduced-motion:no-preference){
+ .row,.btn,.seg button{transition:transform .18s,box-shadow .18s,background-color .18s}
+ .row:active,.btn:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px #d9c8b6}
+ .sheet:not([hidden])>div{animation:bamboo-panel-in .25s ease-out both}
+ @keyframes bamboo-panel-in{from{transform:translateY(24px)}to{transform:none}}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
