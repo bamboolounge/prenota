@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-aIA8rnNtv5OrHCyOkY9czqKTimAhVEy5q9PMtolqLl8='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-euHRHBjNqTHbr48ftnTf7zmJ/X8RNTfL3vSkmDMKIWU='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -301,7 +301,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 
   <section class="step" data-step="2" aria-labelledby="h2s" hidden>
    <p class="kick" aria-hidden="true"></p>
-   <h2 id="h2s" data-t="s2">Quante persone</h2>
+   <h2 id="h2s" data-t="s2">Ospiti</h2>
    <p class="pick" id="pick2"></p>
    <div class="tiles" id="tiles" role="radiogroup" aria-labelledby="h2s"></div>
    <div class="count">
@@ -403,7 +403,7 @@ const BIG_GROUP = 20;                /* da qui in su: si prenota lo stesso, ma c
 const T = {
  it:{cta:'Prenota un tavolo',ctaList:'Guestlist',addr:'Via Alfredo Testoni 5/A, Bologna. Da mercoledì a domenica.',tonight:'Stasera',tomorrowCap:'Domani',
   steps:['Serata','Persone','Orario','Contatti'],stepsL:['Serata','Persone','Contatti'],
-  s1:'Tavolo',s1L:'Guestlist',s2:'Quante persone',s3:'Orario di arrivo',s4:'Contatti',next:'Continua',back:'Indietro',
+  s1:'Tavolo',s1L:'Guestlist',s2:'Ospiti',s3:'Orario di arrivo',s4:'Contatti',next:'Continua',back:'Indietro',
   more:'Altre date',less:'Meno date',otherDate:'Altra data',ppl:'persone',ppl1:'persona',
   name:'Nome e cognome',phone:'Cellulare',email:'Email',occ:'Occasione',notes:'Note',notesL:'Note',
   privacy:'Ho letto l\'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per questa richiesta.',
@@ -444,7 +444,7 @@ const T = {
   locale:'it-IT'},
  en:{cta:'Book a table',ctaList:'Guestlist',addr:'Via Alfredo Testoni 5/A, Bologna. Wednesday to Sunday.',tonight:'Tonight',tomorrowCap:'Tomorrow',
   steps:['Night','Guests','Time','Contact'],stepsL:['Night','Guests','Contact'],
-  s1:'Table',s1L:'Guestlist',s2:'How many guests',s3:'Arrival time',s4:'Contact details',next:'Continue',back:'Back',
+  s1:'Table',s1L:'Guestlist',s2:'Guests',s3:'Arrival time',s4:'Contact details',next:'Continue',back:'Back',
   more:'More dates',less:'Fewer dates',otherDate:'Other date',ppl:'guests',ppl1:'guest',
   name:'Full name',phone:'Mobile',email:'Email',occ:'Occasion',notes:'Notes',notesL:'Notes',
   privacy:'I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a> and consent to the processing of my data for this request.',
