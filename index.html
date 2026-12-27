@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-euHRHBjNqTHbr48ftnTf7zmJ/X8RNTfL3vSkmDMKIWU='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-xNNqkrFGOH3ED++2rD8YztCQsyD09Rif2KMvF/jz6bg='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -618,9 +618,9 @@ function renderMode(){                       /* testi che cambiano tra tavolo e 
  $('h4s').textContent = l ? t.s4L : t.s4;
  renderList();
  $('detailsLabel').textContent=lang==='it'?'Includi anche email e note nel messaggio WhatsApp':'Include my email and notes in the WhatsApp message';
- $('fine').textContent = VERIFY ? t.fineV(VMIN) : lang==='it'
+ $('fine').textContent = (lang==='it'
  ? 'Salviamo la richiesta e apriamo WhatsApp con nome, dettagli della richiesta e codice. Premi Invia dal numero indicato e attendi la nostra conferma.'
- : 'We will save your request and open WhatsApp with your name, booking details and code. Tap Send from the number you entered and wait for our confirmation.';
+ : 'We will save your request and open WhatsApp with your name, booking details and code. Tap Send from the number you entered and wait for our confirmation.') + (VERIFY ? ' '+t.fineV(VMIN) : '');
  document.title = 'Bamboo Lounge · ' + (l && st.step ? t.ctaList : t.cta);
 }
 function setMode(m){
@@ -921,11 +921,29 @@ function whatsappText(b,id,en){
  lines.push('',en?'I look forward to your confirmation.':'Rimango in attesa di una vostra conferma.',en?'Thank you!':'Grazie!');
  return lines.join('\n');
 }
-function openWhatsApp(){
+function reserveWhatsApp(){
+ if(!ENDPOINT || !CONTACT_WA) return null;
+ let tab=null;
+ try{
+  tab=window.open('about:blank','_blank');
+  if(!tab) return null;
+  tab.opener=null;
+  tab.document.title='Bamboo · WhatsApp';
+  if(tab.document.body){
+   tab.document.body.style.cssText='margin:0;padding:40px 24px;background:#481923;color:#fff6e8;font:16px system-ui;line-height:1.6';
+   tab.document.body.textContent=lang==='it'?'Bamboo · Stiamo salvando la richiesta. WhatsApp si aprirà dopo il salvataggio.':'Bamboo · Saving your request. WhatsApp will open after it is saved.';
+  }
+ }catch(e){try{if(tab&&!tab.closed)tab.close()}catch(_){}return null}
+ return tab;
+}
+function closeReservedWhatsApp(tab){try{if(tab&&!tab.closed)tab.close()}catch(e){}}
+function openWhatsApp(tab){
  const url=$('waBtn').href;
+ if(tab){try{if(!tab.closed){tab.location.replace(url);return true}}catch(e){closeReservedWhatsApp(tab)}}
  if(EMBED && parent!==window) {
   parent.postMessage({bamboo:'openWhatsApp',url},location.origin);
  } else location.assign(url);
+ return true;
 }
 $('copyMessage').addEventListener('click',async()=>{
  const box=$('messageText');
@@ -954,18 +972,18 @@ function renderDone(){
  const wa = $('waBtn'), plain = `https://wa.me/${doneMode === 'verify' && doneWa ? doneWa : CONTACT_WA}`;
  wa.hidden = !CONTACT_WA || doneMode === 'wait' || doneMode === 'bad';
  wa.querySelector('span').textContent = doneMode === 'verify' ? t.vOpen : t.waBtn;
- const out=doneMode==='sent' && !!last && !last.demo && !!CONTACT_WA;
+ const out=['sent','verify'].includes(doneMode) && !!last && !last.demo && !!CONTACT_WA;
  $('done').classList.toggle('outbound',out);
  $('copyMessage').hidden=!out; $('messageText').hidden=true; $('copyFeedback').textContent='';
  $('messageText').value='';wa.href=plain;
  if(out){
   const en=lang==='en', msg=whatsappText(last,$('code').textContent,en);
   $('t-head').textContent=en?'Send your request':'Invia la richiesta';
-  $('okP').textContent=en?'Tap Send in WhatsApp from the number you entered. Your booking is pending until Bamboo confirms.':'Premi Invia su WhatsApp dal numero indicato nel modulo. La richiesta è in attesa finché il Bamboo non la conferma.';
+  $('okP').textContent=(en?'If WhatsApp does not open, tap the button below. Tap Send from the number you entered. Your booking is pending until Bamboo confirms.':'Se WhatsApp non si apre, tocca il pulsante qui sotto. Premi Invia dal numero indicato nel modulo e attendi la conferma del Bamboo.')+(doneMode==='verify'?' '+t.vP(doneMins):'');
   $('messageText').value=msg;
   $('copyMessage').textContent=en?'Copy message':'Copia messaggio';
   wa.querySelector('span').textContent=en?'Open WhatsApp':'Apri WhatsApp';
-  wa.href=plain+'?text='+encodeURIComponent(msg);
+  wa.href='https://wa.me/'+CONTACT_WA+'?text='+encodeURIComponent(msg);
  }
 }
 function openDone(){
@@ -1007,6 +1025,7 @@ $('f').addEventListener('submit', async e => {
   hp:$('website').value, ms:Date.now()-t0,
   guests:isList() ? st.guests.slice(0, st.people - 1).map(g => ({name:g.name.trim()})) : []};
  const btn = $('send'); busy = true; btn.setAttribute('aria-busy','true'); btn.textContent = t.sending;
+ let waTab=reserveWhatsApp();
  try {
   let res;
   if (!ENDPOINT) { await new Promise(r => setTimeout(r, 600)); res = {ok:true, id:'DEMO', demo:true}; }
@@ -1051,13 +1070,14 @@ $('f').addEventListener('submit', async e => {
   doneMode = res.verify ? 'verify' : 'sent'; doneMins = res.mins || VMIN; doneWa = /^\d{8,15}$/.test(res.wa || '') ? res.wa : '';
   $$('#steps button').forEach(b => { b.disabled = true; b.removeAttribute('aria-current'); b.className = 'ok'; });
   openDone();
-  if(doneMode==='sent' && !res.demo && CONTACT_WA){
-   try {openWhatsApp()}catch(e){ /* Restano disponibili il link e il testo copiabile. */ }
+  if(['sent','verify'].includes(doneMode) && !res.demo && CONTACT_WA){
+   try {if(openWhatsApp(waTab))waTab=null}catch(e){ /* Restano disponibili il link e il testo copiabile. */ }
   }
  } catch(ex) {
   sendErr(lang==='it'?'Esito incerto. Prima di riprovare, verifica su WhatsApp se abbiamo ricevuto la richiesta.':'Result unknown. Check with us on WhatsApp before trying again.');
  } finally {
-  busy = false; btn.removeAttribute('aria-busy'); btn.textContent = t.send;
+  closeReservedWhatsApp(waTab);
+   busy = false; btn.removeAttribute('aria-busy'); btn.textContent = t.send;
  }
 });
 $('again').addEventListener('click', () => {
