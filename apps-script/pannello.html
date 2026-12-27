@@ -141,6 +141,23 @@ body{background:#f6eee1;color:#251216}
  @keyframes bamboo-panel-in{from{transform:translateY(24px)}to{transform:none}}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Liquid finish: soft surfaces and restrained translucency, no extruded shadows. */
+:root{--surface:linear-gradient(145deg,#fffdfaeb,#fff6e8ac);--lift:0 3px 14px #48121c0b;--wine:linear-gradient(145deg,#6a303e,#30171d)}
+.top,.tabs{background:#251216f5;box-shadow:0 4px 16px #25121618}
+.stat,.row,.card{border-color:#48121c20;box-shadow:var(--lift)}
+.seg{background:#48121c0d;box-shadow:none}
+.seg button[aria-pressed=true],.btn:not(.ghost):not(:disabled){box-shadow:0 3px 12px #48121c16}
+.sheet>div{box-shadow:0 -10px 40px #10040930}
+.toast{box-shadow:0 5px 16px #10040925}
+@supports ((-webkit-backdrop-filter:blur(12px)) or (backdrop-filter:blur(12px))){
+ .tabs{background:#251216dc;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+ .sheet>div{background:#f6eee1ee;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .row:active,.btn:not(:disabled):active{transform:none;opacity:.85;box-shadow:none}
+ @keyframes bamboo-panel-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
 </style>
 </head>
 <body>
