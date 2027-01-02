@@ -258,6 +258,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 <link rel="stylesheet" href="/assets/bamboo-refine.css?v=20261227b">
 <link rel="stylesheet" href="/assets/bamboo-spatial.css?v=20261227d">
 <link rel="stylesheet" href="/assets/bamboo-liquid.css?v=20261227g">
+<link rel="stylesheet" href="/assets/bamboo-access.css?v=20270102">
 </head>
 <body data-bamboo="booking">
 
@@ -308,7 +309,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <div class="tiles" id="tiles" role="radiogroup" aria-labelledby="h2s"></div>
    <div class="count">
     <button type="button" id="minus" aria-label="−1">−</button>
-    <div class="n"><input id="pp" type="number" inputmode="numeric" min="1" max="99" value="2" aria-labelledby="h2s" enterkeyhint="done"><span class="u" id="ppU" data-t="ppl">persone</span></div>
+    <div class="n"><input id="pp" aria-describedby="e-ppl" type="number" inputmode="numeric" min="1" max="99" value="2" aria-labelledby="h2s" enterkeyhint="done"><span class="u" id="ppU" data-t="ppl">persone</span></div>
     <button type="button" id="plus" aria-label="+1">+</button>
    </div>
    <p class="note" id="bigGroup" hidden></p>
@@ -338,17 +339,17 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
     <p role="alert" class="err" id="e-lppl"></p>
     <p class="who" id="who1"></p>
    </div>
-   <label class="f"><span data-t="name">Nome e cognome</span><input type="text" id="name" autocomplete="name" autocapitalize="words" maxlength="80" enterkeyhint="next" required></label>
+   <label class="f"><span data-t="name">Nome e cognome</span><input type="text" id="name" aria-describedby="e-name" autocomplete="name" autocapitalize="words" maxlength="80" enterkeyhint="next" required></label>
    <p role="alert" class="err" id="e-name"></p>
-   <label class="f"><span data-t="phone">Cellulare</span><input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" enterkeyhint="next" required></label>
+   <label class="f"><span data-t="phone">Cellulare</span><input type="tel" id="phone" aria-describedby="e-phone" autocomplete="tel" inputmode="tel" placeholder="+39 333 123 4567" maxlength="20" enterkeyhint="next" required></label>
    <p role="alert" class="err" id="e-phone"></p>
-   <label class="f"><span data-t="email">Email</span><input type="email" id="email" autocomplete="email" autocapitalize="none" autocorrect="off" maxlength="120" enterkeyhint="next"></label>
+   <label class="f"><span data-t="email">Email</span><input type="email" id="email" aria-describedby="e-email" autocomplete="email" autocapitalize="none" autocorrect="off" maxlength="120" enterkeyhint="next"></label>
    <p role="alert" class="err" id="e-email"></p>
    <div id="guests"></div>
    <label class="f" id="occBox"><span data-t="occ">Occasione</span><select id="occ"></select></label>
    <label class="f"><span id="notesL" data-t="notes">Note</span><textarea id="notes" maxlength="500" aria-describedby="notesPrivacy"></textarea><small id="notesPrivacy" data-t="notesPrivacy">Non inserire dati sanitari o altre informazioni sensibili. Per esigenze particolari contattaci direttamente.</small></label>
    <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
-   <label class="ck"><input type="checkbox" id="privacy" required><span data-t-html="privacy">Ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e ho preso visione delle <a href="/termini.html" target="_blank" rel="noopener">condizioni di prenotazione</a>.</span></label>
+   <label class="ck"><input type="checkbox" id="privacy" aria-describedby="e-privacy" required><span data-t-html="privacy">Ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e ho preso visione delle <a href="/termini.html" target="_blank" rel="noopener">condizioni di prenotazione</a>.</span></label>
    <p role="alert" class="err" id="e-privacy"></p>
    <label class="ck"><input type="checkbox" id="remember"><span id="rememberLabel"></span></label>
    <label class="ck" id="sourceOpt" style="display:none"><input type="checkbox" id="sourceYes"><span id="sourceLabel"></span></label>
