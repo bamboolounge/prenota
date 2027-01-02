@@ -1169,31 +1169,44 @@ function setup() {
 }
 
 /** Cancella le prenotazioni più vecchie di RETENTION_DAYS (dalla data della serata). */
-function purgeOld() {
-  const sh = book_();
-  const last = sh.getLastRow();
-  if (last < 2) return;
+function privacyRetentionRows_(sheet, dateColumn, from) {
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const values = sheet.getRange(2, dateColumn, sheet.getLastRow() - 1, 1).getValues();
+  return values.flatMap((r, i) => r[0] instanceof Date &&
+    daysBetween_(ymd_(r[0]), from) > CFG.RETENTION_DAYS ? [i + 2] : []);
+}
+
+/** Verifica senza cancellare o esporre dati personali. Eseguire dall'editor del progetto attivo. */
+function privacyRetentionAudit_() {
+  const sh = book_(), ls = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.LIST);
   const from = todayNight_();
-  const vals = sh.getRange(2, C['Serata'], last - 1, 1).getValues();
-  withoutFilter_(sh, () => {
-    for (let i = vals.length - 1; i >= 0; i--) {
-      if (vals[i][0] instanceof Date && daysBetween_(ymd_(vals[i][0]), from) > CFG.RETENTION_DAYS) sh.deleteRow(i + 2);
-    }
-  });
-  const ls = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.LIST);
-  if (ls && ls.getLastRow() > 1) {
-    const lv = ls.getRange(2, CL['Serata'], ls.getLastRow() - 1, 1).getValues();
-    withoutFilter_(ls, () => {
-      for (let i = lv.length - 1; i >= 0; i--) {
-        if (lv[i][0] instanceof Date && daysBetween_(ymd_(lv[i][0]), from) > CFG.RETENTION_DAYS) ls.deleteRow(i + 2);
-      }
+  return {date:from, retentionDays:CFG.RETENTION_DAYS,
+    tables:privacyRetentionRows_(sh,C['Serata'],from).length,
+    lists:privacyRetentionRows_(ls,CL['Serata'],from).length,
+    retentionTriggers:ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='purgeOld').length};
+}
+
+function purgeOld() {
+  const lock=LockService.getScriptLock();
+  lock.waitLock(15000);
+  let removed=0;
+  try {
+    const sh=book_(), ls=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SH.LIST);
+    const from=todayNight_();
+    [[sh,C['Serata']],[ls,CL['Serata']]].forEach(([sheet,col])=>{
+      const rows=privacyRetentionRows_(sheet,col,from);
+      if(!rows.length)return;
+      withoutFilter_(sheet,()=>{
+        rows.slice().reverse().forEach(row=>{sheet.deleteRow(row);removed++;});
+      });
     });
-  }
-  // memoria delle mail ai clienti: via le prenotazioni che non esistono più
-  const left = sh.getLastRow() > 1 ? new Set(sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0]))) : new Set();
-  if (ls && ls.getLastRow() > 1) ls.getRange(2, 1, ls.getLastRow() - 1, 1).getValues().forEach(r => left.add(String(r[0])));
-  const props = PropertiesService.getScriptProperties();
-  props.getKeys().filter(k => (k.indexOf('mail:') === 0 && !left.has(k.slice(5))) || (k.indexOf('wat:') === 0 && !left.has(k.slice(4)))).forEach(k => props.deleteProperty(k));
+    const left=sh.getLastRow()>1?new Set(sh.getRange(2,1,sh.getLastRow()-1,1).getValues().map(r=>String(r[0]))):new Set();
+    if(ls&&ls.getLastRow()>1)ls.getRange(2,1,ls.getLastRow()-1,1).getValues().forEach(r=>left.add(String(r[0])));
+    const props=PropertiesService.getScriptProperties();
+    props.getKeys().filter(k=>(k.indexOf('mail:')===0&&!left.has(k.slice(5)))||(k.indexOf('wat:')===0&&!left.has(k.slice(4)))).forEach(k=>props.deleteProperty(k));
+  } finally {lock.releaseLock();}
+  // Rigenera l'anagrafica derivata, evitando che resti una copia delle righe scadute.
+  if(removed)refreshDashboard();
 }
 
 /** Prova dall'editor: inserisce una prenotazione finta per domani (poi cancellala). */
