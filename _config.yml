@@ -1,0 +1,5 @@
+# Public reservation pages only. Backend source is not a website asset.
+exclude:
+  - apps-script
+  - _tools
+  - README.md
