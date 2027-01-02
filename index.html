@@ -2,12 +2,12 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-MW5XckPVcPxt4d0FKdmS23SEwJ8qkSvOOq2ydpCoyxE='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-G8ZJoQG79mHprbCUH/swe4gUjx2HXLPCux7MRo36kK8='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#56091b">
+<meta name="theme-color" content="#2e1016">
 <meta name="color-scheme" content="light">
 <meta name="description" content="Tavoli e guestlist. Bamboo Lounge Bistrot, Via Alfredo Testoni 5/A, Bologna.">
 <meta property="og:title" content="Bamboo Lounge Bistrot · Prenota un tavolo">
@@ -259,7 +259,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 <link rel="stylesheet" href="/assets/bamboo-spatial.css?v=20261227d">
 <link rel="stylesheet" href="/assets/bamboo-liquid.css?v=20261227g">
 <link rel="stylesheet" href="/assets/bamboo-access.css?v=20270102">
-<link rel="stylesheet" href="/assets/bamboo-public.css?v=20270102-sala1">
+<link rel="stylesheet" href="/assets/bamboo-public.css?v=20270102-cristallo1">
 </head>
 <body data-bamboo="booking">
 
@@ -646,7 +646,7 @@ function show(step, opts = {}){
  if (isList() && (step === 2 || step === 3)) step = prev >= 4 ? 1 : 4;    /* la lista non ha i passi persone e orario */
  st.step = step;
  $('land').hidden = step !== 0;
- document.querySelector('meta[name=theme-color]').content = step === 0 ? '#56091b' : '#FFF6E8';
+ document.querySelector('meta[name=theme-color]').content = step === 0 ? '#2e1016' : '#FFF6E8';
  $('app').hidden = step === 0;
  $$('.step').forEach(s => {
   const on = +s.dataset.step === step;
