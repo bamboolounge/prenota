@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-xNNqkrFGOH3ED++2rD8YztCQsyD09Rif2KMvF/jz6bg='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-17T34Pk6y6DRO6Zys7sfAhiZm2M6fIpQFOORHsEMALc=' 'sha256-KD2IQCjVtw/EY/OTHeDDFrWu8cCzyhY+HliKbsDQpRc='; worker-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -346,13 +346,14 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
    <p role="alert" class="err" id="e-email"></p>
    <div id="guests"></div>
    <label class="f" id="occBox"><span data-t="occ">Occasione</span><select id="occ"></select></label>
-   <label class="f"><span id="notesL" data-t="notes">Note</span><textarea id="notes" maxlength="500"></textarea></label>
+   <label class="f"><span id="notesL" data-t="notes">Note</span><textarea id="notes" maxlength="500" aria-describedby="notesPrivacy"></textarea><small id="notesPrivacy" data-t="notesPrivacy">Non inserire dati sanitari o altre informazioni sensibili. Per esigenze particolari contattaci direttamente.</small></label>
    <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
-   <label class="ck"><input type="checkbox" id="privacy" required><span data-t-html="privacy">Ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per gestire la prenotazione.</span></label>
+   <label class="ck"><input type="checkbox" id="privacy" required><span data-t-html="privacy">Ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e ho preso visione delle <a href="/termini.html" target="_blank" rel="noopener">condizioni di prenotazione</a>.</span></label>
    <p role="alert" class="err" id="e-privacy"></p>
    <label class="ck"><input type="checkbox" id="remember"><span id="rememberLabel"></span></label>
    <label class="ck" id="sourceOpt" style="display:none"><input type="checkbox" id="sourceYes"><span id="sourceLabel"></span></label>
    <label class="ck"><input type="checkbox" id="mkt"><span data-t="mkt">Desidero ricevere il programma delle serate via email.</span></label>
+   <p class="fine" data-t="minorPrivacy">Se hai meno di 14 anni, chiedi a un genitore o a chi esercita la responsabilità genitoriale di effettuare la richiesta. I consensi facoltativi non sono necessari per prenotare.</p>
    <label class="ck"><input type="checkbox" id="withDetails"><span id="detailsLabel"></span></label>
    <button class="btn go" id="send"  type="submit" data-t="send">Continua su WhatsApp</button>
    <p class="fine" id="fine" data-t="fine">La prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.</p>
@@ -385,8 +386,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
  </main>
 
  <footer class="foot wrap">
-  <p><a class="fmt" href="/">Bamboo Lounge Bistrot</a>, Via Alfredo Testoni 5/A, 40123 Bologna</p>
-  <p><a href="/drink" data-t="menu">Drink list</a>, <a href="privacy.html" data-t="priv">Privacy</a><span class="waFoot"></span></p>
+  <p><a class="fmt" href="/">Bamboo Lounge Bistrot</a>, Via Alfredo Testoni 5/A, 40123 Bologna<br>BESTIA S.r.l. · P. IVA e C.F. 03804601205</p>
+  <p><a href="/drink" data-t="menu">Drink list</a>, <a href="privacy.html" data-t="priv">Privacy</a>, <a href="/cookie.html">Cookie</a>, <a href="/termini.html">Condizioni / Terms</a><span class="waFoot"></span></p>
  </footer>
 </div>
 
@@ -407,9 +408,9 @@ const T = {
   steps:['Serata','Persone','Orario','Contatti'],stepsL:['Serata','Persone','Contatti'],
   s1:'Tavolo',s1L:'Guestlist',s2:'Ospiti',s3:'Orario di arrivo',s4:'Contatti',next:'Continua',back:'Indietro',
   more:'Altre date',less:'Meno date',otherDate:'Altra data',ppl:'persone',ppl1:'persona',
-  name:'Nome e cognome',phone:'Cellulare',email:'Email',occ:'Occasione',notes:'Note',notesL:'Note',
-  privacy:'Ho letto l\'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e acconsento al trattamento dei dati per questa richiesta.',
-  mkt:'Desidero ricevere il programma delle serate via email.',send:'Continua su WhatsApp',sending:'Invio…',
+  name:'Nome e cognome',phone:'Cellulare',email:'Email',occ:'Occasione',notes:'Note',notesL:'Note',notesPrivacy:'Non inserire dati sanitari o altre informazioni sensibili. Per esigenze particolari contattaci direttamente.',
+  privacy:'Ho letto l\'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e ho preso visione delle <a href="/termini.html" target="_blank" rel="noopener">condizioni di prenotazione</a>.',
+  mkt:'Desidero ricevere il programma delle serate via email.',minorPrivacy:'Se hai meno di 14 anni, chiedi a un genitore o a chi esercita la responsabilità genitoriale di effettuare la richiesta. I consensi facoltativi non sono necessari per prenotare.',send:'Continua su WhatsApp',sending:'Invio…',
   fine:"La prenotazione è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
   fineL:"L'iscrizione in lista è valida solo dopo la nostra conferma su WhatsApp, da mostrare all'ingresso.",
   okT:'Richiesta ricevuta',okP:"Ti scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.",okPL:"Ti scriviamo su WhatsApp per la conferma, da mostrare all'ingresso.",
@@ -427,7 +428,7 @@ const T = {
   savedTxt:"Dati ripresi dall'ultima richiesta.",forget:'Cancella',
   eDate:'Scegli una serata.',eDateClosed:'Quella sera siamo chiusi.',eDateRange:'Data non disponibile.',eTime:'Scegli un orario.',
   eName:'Inserisci nome e cognome.',ePhone:'Numero con prefisso, ad esempio +39 333 123 4567.',ePhoneVenue:'Questo è il numero del locale. Inserisci il tuo cellulare.',
-  eEmail:'Indirizzo email non valido.',ePrivacy:'Il consenso è necessario per gestire la richiesta.',eMkt:'Per ricevere il programma serve un indirizzo email.',
+  eEmail:'Indirizzo email non valido.',ePrivacy:'Leggi l’informativa privacy e le condizioni per proseguire.',eMkt:'Per ricevere il programma serve un indirizzo email.',
   eSend:'Invio non riuscito. Riprova o scrivici su WhatsApp.',eDup:id=>`Esiste già una richiesta per questa serata. Per modificarla, scrivici su WhatsApp.`,
   eLimit:'Troppe richieste da questo numero oggi. Scrivici su WhatsApp.',eSrv:'Alcuni dati non sono validi. Controlla il modulo.',
   eFull:'Orario appena esaurito. Scegline un altro.',eDateFull:'Serata sold out.',eTimeGone:'Orario non più disponibile.',
@@ -448,9 +449,9 @@ const T = {
   steps:['Night','Guests','Time','Contact'],stepsL:['Night','Guests','Contact'],
   s1:'Table',s1L:'Guestlist',s2:'Guests',s3:'Arrival time',s4:'Contact details',next:'Continue',back:'Back',
   more:'More dates',less:'Fewer dates',otherDate:'Other date',ppl:'guests',ppl1:'guest',
-  name:'Full name',phone:'Mobile',email:'Email',occ:'Occasion',notes:'Notes',notesL:'Notes',
-  privacy:'I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a> and consent to the processing of my data for this request.',
-  mkt:'Send me the programme of nights by email.',send:'Continue on WhatsApp',sending:'Sending…',
+  name:'Full name',phone:'Mobile',email:'Email',occ:'Occasion',notes:'Notes',notesL:'Notes',notesPrivacy:'Do not enter health data or other sensitive information. Contact us directly for specific needs.',
+  privacy:'I have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a> and the <a href="/termini.html" target="_blank" rel="noopener">booking conditions</a>.',
+  mkt:'Send me the programme of nights by email.',minorPrivacy:'If you are under 14, ask a parent or legal guardian to make the request. Optional consents are not required to book.',send:'Continue on WhatsApp',sending:'Sending…',
   fine:'A booking is valid only once we confirm it on WhatsApp. Please show the confirmation at the door.',
   fineL:'Your name is on the list only once we confirm it on WhatsApp. Please show the confirmation at the door.',
   okT:'Request received',okP:'We will confirm on WhatsApp. Please show the confirmation at the door.',okPL:'We will confirm on WhatsApp. Please show the confirmation at the door.',
@@ -468,7 +469,7 @@ const T = {
   savedTxt:'Details from your last request.',forget:'Clear',
   eDate:'Choose a night.',eDateClosed:'We are closed that night.',eDateRange:'Date not available.',eTime:'Choose a time.',
   eName:'Enter your full name.',ePhone:'Number with country code, e.g. +39 333 123 4567.',ePhoneVenue:'This is the venue number. Enter your own mobile.',
-  eEmail:'Invalid email address.',ePrivacy:'Consent is required to handle the request.',eMkt:'An email address is needed to receive the programme.',
+  eEmail:'Invalid email address.',ePrivacy:'Please read the privacy notice and booking conditions to continue.',eMkt:'An email address is needed to receive the programme.',
   eSend:'Sending failed. Try again or message us on WhatsApp.',eDup:id=>`A request for this night already exists. To change it, message us on WhatsApp.`,
   eLimit:'Too many requests from this number today. Message us on WhatsApp.',eSrv:'Some details are not valid. Please check the form.',
   eFull:'That time has just filled up. Choose another.',eDateFull:'This night is sold out.',eTimeGone:'That time is no longer available.',
